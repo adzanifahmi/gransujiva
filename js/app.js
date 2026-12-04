@@ -45,11 +45,11 @@
   // 2. SWR LOADERS (TAMPILKAN CACHE 0ms + REVALIDASI LATAR BELAKANG)
   // ==========================================================================
   GS.refreshPublic = async function (showToast) {
-    const res = await GS.api('publicBootstrap', {});
+    const res = await GS.api('publicBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.publicData = res.data;
       GS.Store.set('public_boot', res.data);
-      if (showToast) GS.toast('Data 42 kamar diperbarui (' + (res.ms || 0) + ' ms).', 'success');
+      if (showToast) GS.toast('Data 42 kamar disinkronkan dari Sheets (' + (res.ms || 0) + ' ms).', 'success');
       if (location.hash === '' || location.hash === '#/' || location.hash === '#') {
         GS.renderPublicHome();
       }
@@ -59,20 +59,20 @@
   GS.refreshResident = async function (showToast) {
     const auth = GS.Store.getAuth();
     if (!auth) return;
-    const res = await GS.api('residentBootstrap', {});
+    const res = await GS.api('residentBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.residentData = res.data;
       GS.Store.set('res_boot_' + auth.user.id_user, res.data);
-      if (showToast) GS.toast('Data portal penghuni diperbarui.', 'success');
+      if (showToast) GS.toast('Data portal penghuni disinkronkan.', 'success');
     }
   };
 
   GS.refreshAdmin = async function (showToast) {
-    const res = await GS.api('adminBootstrap', {});
+    const res = await GS.api('adminBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.adminData = res.data;
       GS.Store.set('admin_boot', res.data);
-      if (showToast) GS.toast('Data manajemen diperbarui (' + (res.ms || 0) + ' ms).', 'success');
+      if (showToast) GS.toast('Data manajemen disinkronkan langsung dari Sheets (' + (res.ms || 0) + ' ms).', 'success');
       if (location.hash.startsWith('#/admin')) {
         GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
       }

@@ -561,6 +561,17 @@
           return { success: true, message: 'Data akun berhasil disimpan.' };
         }
 
+        case 'adminDeleteUser': {
+          const target = db.users.find(function (x) { return x.id_user === data.id_user; });
+          db.users = db.users.filter(function (x) { return x.id_user !== data.id_user; });
+          if (data.free_room && target && target.no_kamar_aktif) {
+            const rm = db.rooms.find(function (r) { return r.no_kamar === String(target.no_kamar_aktif); });
+            if (rm) { rm.status = 'Kosong'; rm.hold_expired_at = ''; }
+          }
+          saveDemo_(db);
+          return { success: true, message: 'Akun berhasil dihapus.' };
+        }
+
         case 'adminSavePackage': {
           const idx = db.packages.findIndex(function (p) { return p.id_paket === data.id_paket; });
           const obj = Object.assign({ id_paket: data.id_paket || 'PKT-' + Date.now().toString().slice(-3) }, data, { durasi_bulan: Number(data.durasi_bulan), harga_asli: Number(data.harga_asli), harga_promo: Number(data.harga_promo), is_aktif: data.is_aktif !== false });

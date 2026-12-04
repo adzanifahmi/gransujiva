@@ -730,9 +730,31 @@
           '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
           '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
           '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + (u.has_ktp ? '<span class="badge badge-avail">KTP Tersimpan</span>' : '<span class="badge badge-draft">Belum KTP</span>') + '</td>' +
-          '<td><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button></td></tr>';
+          '<td><div class="flex gap-xs flex-wrap">' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button>' +
+            '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
+          '</div></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
+  GS.admDelUser = async function (id) {
+    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; });
+    if (!u) return;
+    if (!confirm('Hapus permanen akun "' + u.nama_lengkap + '" (' + u.email + ')?')) return;
+    let freeRoom = false;
+    if (u.no_kamar_aktif) {
+      freeRoom = confirm('Akun ini terdaftar di Kamar ' + u.no_kamar_aktif + '. Ubah status Kamar ' + u.no_kamar_aktif + ' kembali menjadi Kosong juga?');
+    }
+    const res = await GS.api('adminDeleteUser', { id_user: id, free_room: freeRoom });
+    if (res.success) {
+      GS.closeModal();
+      GS.toast(res.message, 'success');
+      await GS.refreshAdmin(false);
+      if (freeRoom) await GS.refreshPublic(false);
+      GS.renderAdminPanel('akun');
+    } else {
+      GS.toast(res.message || 'Gagal menghapus akun.', 'error');
+    }
+  };
   GS.admEditUser = function (id) {
     const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', nama_wali: '', no_wa_wali: '' };
     GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
@@ -740,6 +762,7 @@
       '<div class="form-grid-3"><div class="field"><label>No. WA</label><input id="eu-wa" class="input" value="' + GS.esc(u.no_wa) + '"></div><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
       (u.url_ktp_ktm ? '<div id="eu-ktp-box" class="mb-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat KTP/KTM Privat</button></div>' : ''),
+      (id ? '<button type="button" class="btn btn-outline-danger" style="margin-right:auto" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 14) + ' Hapus Akun</button>' : '') +
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
     );
     document.getElementById('btn-eu-sv').onclick = async function () {
