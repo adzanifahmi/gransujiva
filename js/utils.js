@@ -236,6 +236,67 @@ window.GS = window.GS || {};
     if (root) root.innerHTML = '';
   };
 
+  // Pintasan Keyboard Global: Enter = Simpan / Terapkan di Modal & Drawer, Esc = Tutup
+  document.addEventListener('keydown', function (e) {
+    if (e.isComposing) return;
+    const camRoot = document.getElementById('camera-root');
+    const modalRoot = document.getElementById('modal-root');
+    const drawerRoot = document.getElementById('drawer-root');
+    const hasCam = camRoot && camRoot.innerHTML.trim() !== '';
+    const hasModal = modalRoot && modalRoot.innerHTML.trim() !== '';
+    const hasDrawer = drawerRoot && drawerRoot.innerHTML.trim() !== '';
+
+    if (e.key === 'Escape') {
+      if (hasCam) { e.preventDefault(); GS.closeCameraModal(); }
+      else if (hasModal) { e.preventDefault(); GS.closeModal(); }
+      else if (hasDrawer) { e.preventDefault(); GS.closeDrawer(); }
+      return;
+    }
+
+    if (e.key !== 'Enter') return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    const isModKey = e.ctrlKey || e.metaKey;
+
+    // Di dalam <textarea>, Enter tetap baris baru; tekan Ctrl+Enter untuk langsung simpan
+    if (tag === 'TEXTAREA' && !isModKey) return;
+    if (e.shiftKey) return;
+    // Jangan ganggu tombol/tautan yang memang sedang fokus (biarkan klik bawaan berjalan)
+    if (!isModKey && (tag === 'BUTTON' || tag === 'A')) return;
+
+    if (hasCam) {
+      const btnUse = document.getElementById('gs-cam-use');
+      const btnSnap = document.getElementById('gs-cam-snap');
+      if (btnUse && !btnUse.classList.contains('hidden') && !btnUse.disabled) { e.preventDefault(); btnUse.click(); }
+      else if (btnSnap && !btnSnap.classList.contains('hidden') && !btnSnap.disabled) { e.preventDefault(); btnSnap.click(); }
+      return;
+    }
+
+    if (hasModal) {
+      const primaryBtn = modalRoot.querySelector('.modal-foot .btn-primary:not(:disabled), .modal-foot .btn-danger:not(:disabled), .modal-foot .btn-gold:not(:disabled)');
+      if (primaryBtn) { e.preventDefault(); primaryBtn.click(); }
+      return;
+    }
+
+    if (hasDrawer) {
+      const primaryBtn = drawerRoot.querySelector('.modal-foot .btn-primary:not(:disabled), .modal-foot .btn-danger:not(:disabled), .modal-foot .btn-gold:not(:disabled)');
+      if (primaryBtn) { e.preventDefault(); primaryBtn.click(); }
+      return;
+    }
+
+    // Ctrl+Enter di <textarea> halaman biasa (Profil, Keluhan, Tata Tertib, Banner, WA) -> submit form
+    if (isModKey && tag === 'TEXTAREA') {
+      const f = e.target.closest('form');
+      if (f) {
+        e.preventDefault();
+        if (typeof f.requestSubmit === 'function') f.requestSubmit();
+        else {
+          const sb = f.querySelector('button[type="submit"]:not(:disabled)');
+          if (sb) sb.click();
+        }
+      }
+    }
+  });
+
   // Lazy Load External Lib (Chart.js / QRCode) hanya saat dibutuhkan (Prinsip 9)
   const _loadedScripts = {};
   GS.loadScriptOnce = function (url) {

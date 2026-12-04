@@ -714,6 +714,16 @@
       };
     }
 
+    const elBkVoucher = document.getElementById('bk-voucher');
+    if (elBkVoucher) {
+      elBkVoucher.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btn-cek-voucher').click();
+        }
+      });
+    }
+
     document.getElementById('btn-cek-voucher').onclick = async function () {
       const code = document.getElementById('bk-voucher').value.trim();
       const { hargaNet } = calcSummary_();
