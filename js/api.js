@@ -416,15 +416,35 @@
           const holdUntil = new Date(Date.now() + (db.settings.HOLD_JAM || 24) * 3600000).toISOString();
           rm.status = 'Dipesan'; rm.hold_expired_at = holdUntil;
           if (me) { me.nama_wali = data.nama_wali; me.no_wa_wali = data.no_wa_wali; me.hubungan_wali = data.hubungan_wali; if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; } }
-          const bk = { id_booking: 'BK-' + Math.floor(1000 + Math.random() * 9000), id_user: me ? me.id_user : 'USR-004', nama_pemesan: me ? me.nama_lengkap : 'Calon Penghuni', no_wa_pemesan: me ? me.no_wa : '', no_kamar: rm.no_kamar, id_paket: pk.id_paket, nama_paket: pk.nama_paket, tgl_rencana_huni: data.tgl_rencana_huni, harga_awal: hargaAwal, kode_voucher: vc, potongan_voucher: pot, total_bayar: total, dp_nominal: dp, url_bukti_dp: '', hold_until: holdUntil, status_booking: 'Menunggu Bayar', catatan_admin: '', created_at: new Date().toISOString() };
-          db.bookings.unshift(bk); saveDemo_(db);
-          return { success: true, message: 'Kamar ' + rm.no_kamar + ' dikunci 24 jam! Silakan unggah bukti DP.', data: bk };
+          const hasDp = !!data.bukti_dp_base64;
+          const bk = { id_booking: 'BK-' + Math.floor(1000 + Math.random() * 9000), id_user: me ? me.id_user : 'USR-004', nama_pemesan: me ? me.nama_lengkap : 'Calon Penghuni', no_wa_pemesan: me ? me.no_wa : '', no_kamar: rm.no_kamar, id_paket: pk.id_paket, nama_paket: pk.nama_paket, tgl_rencana_huni: data.tgl_rencana_huni, harga_awal: hargaAwal, kode_voucher: vc, potongan_voucher: pot, total_bayar: total, dp_nominal: dp, url_bukti_dp: data.bukti_dp_base64 || '', hold_until: holdUntil, status_booking: hasDp ? 'Menunggu Verifikasi' : 'Menunggu Bayar', catatan_admin: '', created_at: new Date().toISOString() };
+          db.bookings.unshift(bk);
+          if (hasDp) {
+            const per = String(data.tgl_rencana_huni || new Date().toISOString()).slice(0, 7);
+            db.bills.unshift({ id_tagihan: 'INV-DP' + Date.now().toString().slice(-4), id_kontrak: '', id_user: bk.id_user, nama_penghuni: bk.nama_pemesan, no_kamar: bk.no_kamar, periode_bulan: per, jenis_tagihan: 'DP Booking (' + pk.nama_paket + ')', harga_asli: hargaAwal, potongan_promo_voucher: pot, nominal_tagihan: dp, jatuh_tempo: data.tgl_rencana_huni, status_bayar: 'Lunas', url_bukti_bayar: data.bukti_dp_base64, tgl_lunas: new Date().toISOString(), qr_token_hmac: 'GSQR_DEMO_DP', terakhir_reminder_at: '', catatan: 'DP Booking ' + bk.id_booking });
+            if (total > dp) {
+              db.bills.unshift({ id_tagihan: 'INV-PL' + Date.now().toString().slice(-4), id_kontrak: '', id_user: bk.id_user, nama_penghuni: bk.nama_pemesan, no_kamar: bk.no_kamar, periode_bulan: per, jenis_tagihan: 'Pelunasan Sewa (' + pk.nama_paket + ')', harga_asli: total - dp, potongan_promo_voucher: 0, nominal_tagihan: total - dp, jatuh_tempo: data.tgl_rencana_huni, status_bayar: 'Belum Lunas', url_bukti_bayar: '', tgl_lunas: '', qr_token_hmac: '', terakhir_reminder_at: '', catatan: 'Sisa pelunasan setelah DP Booking ' + bk.id_booking });
+            }
+          }
+          saveDemo_(db);
+          return { success: true, message: hasDp ? 'Booking & DP berhasil! DP tercatat masuk laporan & tagihan pelunasan tersedia terpisah.' : 'Kamar ' + rm.no_kamar + ' dikunci 24 jam! Silakan unggah bukti DP.', data: bk };
         }
 
         case 'uploadBookingProof': {
           const b = db.bookings.find(function (x) { return x.id_booking === data.id_booking; });
-          if (b) { b.url_bukti_dp = data.bukti_base64; b.status_booking = 'Menunggu Verifikasi'; saveDemo_(db); }
-          return { success: true, message: 'Bukti DP berhasil diunggah!' };
+          if (b) {
+            b.url_bukti_dp = data.bukti_base64; b.status_booking = 'Menunggu Verifikasi';
+            const exists = db.bills.some(function (x) { return String(x.catatan || '').indexOf(b.id_booking) !== -1; });
+            if (!exists) {
+              const per = String(b.tgl_rencana_huni || new Date().toISOString()).slice(0, 7);
+              db.bills.unshift({ id_tagihan: 'INV-DP' + Date.now().toString().slice(-4), id_kontrak: '', id_user: b.id_user, nama_penghuni: b.nama_pemesan, no_kamar: b.no_kamar, periode_bulan: per, jenis_tagihan: 'DP Booking (' + b.nama_paket + ')', harga_asli: b.harga_awal, potongan_promo_voucher: b.potongan_voucher, nominal_tagihan: b.dp_nominal, jatuh_tempo: b.tgl_rencana_huni, status_bayar: 'Lunas', url_bukti_bayar: data.bukti_base64, tgl_lunas: new Date().toISOString(), qr_token_hmac: 'GSQR_DEMO_DP', terakhir_reminder_at: '', catatan: 'DP Booking ' + b.id_booking });
+              if (b.total_bayar > b.dp_nominal) {
+                db.bills.unshift({ id_tagihan: 'INV-PL' + Date.now().toString().slice(-4), id_kontrak: '', id_user: b.id_user, nama_penghuni: b.nama_pemesan, no_kamar: b.no_kamar, periode_bulan: per, jenis_tagihan: 'Pelunasan Sewa (' + b.nama_paket + ')', harga_asli: b.total_bayar - b.dp_nominal, potongan_promo_voucher: 0, nominal_tagihan: b.total_bayar - b.dp_nominal, jatuh_tempo: b.tgl_rencana_huni, status_bayar: 'Belum Lunas', url_bukti_bayar: '', tgl_lunas: '', qr_token_hmac: '', terakhir_reminder_at: '', catatan: 'Sisa pelunasan setelah DP Booking ' + b.id_booking });
+              }
+            }
+            saveDemo_(db);
+          }
+          return { success: true, message: 'Bukti DP berhasil diunggah & tercatat masuk laporan!' };
         }
 
         case 'signEContract': {

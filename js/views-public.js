@@ -641,7 +641,21 @@
                       '</div>' +
 
                       '<div id="bk-summary" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin:14px 0;font-size:13px"></div>' +
-                      '<button type="submit" id="btn-submit-bk" class="btn btn-primary btn-lg w-full">' + GS.icon('lock', 16) + ' Ajukan Booking &amp; Kunci Kamar</button>' +
+
+                      '<div style="background:var(--secondary-tint);border:1.5px solid var(--secondary-border);border-radius:12px;padding:14px;margin-bottom:14px">' +
+                        '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:8px">' + GS.icon('receipt', 13) + ' Pembayaran DP Booking (Wajib untuk Kunci Kamar)</div>' +
+                        '<div style="font-size:12.5px;margin-bottom:10px;line-height:1.55">' +
+                          '<div>Rekening Resmi: <strong>' + GS.esc(s.REKENING_BANK || 'Hubungi Admin') + '</strong></div>' +
+                          '<div>Nominal DP (' + (s.DP_MIN_PERSEN || 30) + '%): <strong id="bk-dp-val" style="color:var(--primary);font-size:14px">-</strong></div>' +
+                          '<div class="text-muted">Sisa Pelunasan (<span id="bk-sisa-val">-</span>) diunggah terpisah di menu <strong>Booking / Tagihan</strong>.</div>' +
+                        '</div>' +
+                        '<div class="field" style="margin-bottom:0">' +
+                          '<label>Unggah Bukti Transfer DP (Wajib)</label>' +
+                          GS.mediaInputHtml({ id: 'bk-dp-file', accept: 'image/*', hint: 'Unggah screenshot transfer atau foto struk DP langsung lewat kamera. DP otomatis tercatat masuk laporan.' }) +
+                        '</div>' +
+                      '</div>' +
+
+                      '<button type="submit" id="btn-submit-bk" class="btn btn-primary btn-lg w-full">' + GS.icon('lock', 16) + ' Ajukan Booking &amp; Kirim Bukti DP</button>' +
                     '</form>')
                 )
               ) +
@@ -669,17 +683,25 @@
       const potVoucher = pubState.appliedVoucher ? pubState.appliedVoucher.potongan : 0;
       const total = Math.max(0, hargaNet - potVoucher);
       const dp = Math.round(total * dpPersen / 100);
+      const sisa = Math.max(0, total - dp);
       document.getElementById('bk-summary').innerHTML =
         '<div class="flex justify-between mb-sm"><span class="text-muted">Harga Asli (' + GS.esc(pk.nama_paket) + ')</span><span class="tabular-nums">' + GS.rp(hargaAsli) + '</span></div>' +
         (diskonPaket > 0 ? '<div class="flex justify-between mb-sm"><span class="text-secondary">Diskon Harga Promo</span><span class="text-secondary tabular-nums">- ' + GS.rp(diskonPaket) + '</span></div>' : '') +
         (potVoucher > 0 ? '<div class="flex justify-between mb-sm"><span class="text-primary">Voucher (' + GS.esc(pubState.appliedVoucher.kode_voucher) + ')</span><span class="text-primary tabular-nums">- ' + GS.rp(potVoucher) + '</span></div>' : '') +
         '<div class="flex justify-between" style="border-top:1px solid var(--outline);padding-top:8px;font-weight:700;font-size:15px"><span>Total Sewa</span><span class="text-primary tabular-nums">' + GS.rp(total) + '</span></div>' +
-        '<div class="flex justify-between mt-sm" style="font-size:12.5px"><span class="text-muted">Minimal DP (' + dpPersen + '%)</span><strong class="tabular-nums">' + GS.rp(dp) + '</strong></div>';
-      return { total: total, dp: dp, hargaNet: hargaNet };
+        '<div class="flex justify-between mt-sm" style="font-size:12.5px"><span class="text-muted">DP Booking (' + dpPersen + '% — dibayar sekarang)</span><strong class="tabular-nums" style="color:var(--primary)">' + GS.rp(dp) + '</strong></div>' +
+        '<div class="flex justify-between" style="font-size:12.5px"><span class="text-muted">Sisa Pelunasan (unggah terpisah)</span><strong class="tabular-nums">' + GS.rp(sisa) + '</strong></div>';
+      const elDpVal = document.getElementById('bk-dp-val');
+      const elSisaVal = document.getElementById('bk-sisa-val');
+      if (elDpVal) elDpVal.textContent = GS.rp(dp);
+      if (elSisaVal) elSisaVal.textContent = GS.rp(sisa);
+      return { total: total, dp: dp, sisa: sisa, hargaNet: hargaNet };
     }
 
     calcSummary_();
     selPaket.onchange = function () { pubState.appliedVoucher = null; document.getElementById('bk-voucher-msg').textContent = 'Paket berubah — klik Terapkan lagi jika memakai voucher.'; calcSummary_(); };
+
+    const dpMedia = GS.bindMediaInput('bk-dp-file', null, { cameraTitle: 'Foto Bukti Transfer DP', facingMode: 'environment', maxW: 1000, quality: 0.78 });
 
     const elBkKtp = document.getElementById('bk-ktp');
     if (elBkKtp) {
@@ -711,7 +733,14 @@
     form.onsubmit = async function (e) {
       e.preventDefault();
       const btn = document.getElementById('btn-submit-bk');
-      btn.disabled = true; btn.textContent = 'Mengunci Kamar...';
+      btn.disabled = true; btn.textContent = 'Memproses bukti DP...';
+      await dpMedia.waitReady();
+      const dpB64 = dpMedia.getValue();
+      if (!dpB64) {
+        btn.disabled = false; btn.innerHTML = GS.icon('lock', 16) + ' Ajukan Booking &amp; Kirim Bukti DP';
+        return GS.toast('Wajib unggah bukti transfer DP terlebih dahulu untuk mengunci kamar!', 'error');
+      }
+      btn.textContent = 'Mengirim Booking & Mencatat DP...';
       const res = await GS.api('createBooking', {
         no_kamar: room.no_kamar,
         id_paket: selPaket.value,
@@ -720,15 +749,16 @@
         nama_wali: document.getElementById('bk-wali').value,
         hubungan_wali: document.getElementById('bk-hub').value,
         no_wa_wali: document.getElementById('bk-wa-wali').value,
-        ktp_base64: ktpBase64
+        ktp_base64: ktpBase64,
+        bukti_dp_base64: dpB64
       });
       if (res.success) {
-        GS.toast(res.message || 'Booking berhasil!', 'success');
-        await GS.refreshPublic(false);
+        GS.toast(res.message || 'Booking & DP berhasil dikirim!', 'success');
+        await Promise.all([GS.refreshPublic(false), GS.refreshResident(false)]);
         location.hash = '#/penghuni/booking';
       } else {
         GS.toast(res.message || 'Booking gagal.', 'error');
-        btn.disabled = false; btn.innerHTML = GS.icon('lock', 16) + ' Ajukan Booking &amp; Kunci Kamar';
+        btn.disabled = false; btn.innerHTML = GS.icon('lock', 16) + ' Ajukan Booking &amp; Kirim Bukti DP';
       }
     };
   };
