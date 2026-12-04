@@ -58,6 +58,10 @@
             '<button type="button" class="nav-item" onclick="location.hash=\'#/\'">' +
               '<span class="nav-item-left">' + GS.icon('building', 16) + '<span>Lihat Katalog 42 Kamar</span></span>' +
             '</button>' +
+            (!GS.isStandaloneApp()
+              ? '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);GS.promptInstallApp()">' +
+                  '<span class="nav-item-left">' + GS.icon('download', 16) + '<span>Pasang Aplikasi di HP</span></span>' +
+                '</button>' : '') +
           '</nav>' +
           '<div style="padding:14px;border-top:1px solid var(--outline)">' +
             '<button type="button" class="btn btn-outline-danger w-full btn-sm" onclick="GS.logout()">' + GS.icon('logout', 15) + ' Keluar</button>' +

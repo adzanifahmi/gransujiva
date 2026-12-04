@@ -92,6 +92,10 @@
             '<button type="button" class="nav-item" onclick="location.hash=\'#/\'">' +
               '<span class="nav-item-left">' + GS.icon('home', 15) + '<span>Lihat Situs Publik</span></span>' +
             '</button>' +
+            (!GS.isStandaloneApp()
+              ? '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);GS.promptInstallApp()">' +
+                  '<span class="nav-item-left">' + GS.icon('download', 15) + '<span>Pasang Aplikasi di HP</span></span>' +
+                '</button>' : '') +
           '</nav>' +
         '</aside>' +
         '<div class="portal-main">' +

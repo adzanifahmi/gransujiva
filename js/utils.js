@@ -53,7 +53,8 @@ window.GS = window.GS || {};
     alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
-    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>'
   };
 
   GS.icon = function (name, size) {
@@ -863,4 +864,115 @@ window.GS = window.GS || {};
     }
     _lastTouchEnd = now;
   }, { passive: false });
+
+  // ==========================================================================
+  // PWA INSTALLER (SHORTCUT APLIKASI DI SEMUA HP: ANDROID, IPHONE & DESKTOP)
+  // ==========================================================================
+  let _deferredPwaPrompt = null;
+  const PWA_DISMISS_KEY = 'gs_pwa_dismiss_ts';
+
+  GS.isStandaloneApp = function () {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  };
+
+  function isIosDevice_() {
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function hidePwaBanner_(remember) {
+    const root = document.getElementById('pwa-install-root');
+    if (root) root.innerHTML = '';
+    if (remember) {
+      try { localStorage.setItem(PWA_DISMISS_KEY, String(Date.now())); } catch (e) {}
+    }
+  }
+
+  function showPwaBanner_() {
+    if (GS.isStandaloneApp()) return;
+    try {
+      const last = Number(localStorage.getItem(PWA_DISMISS_KEY) || 0);
+      if (last && (Date.now() - last) < 5 * 86400000) return;
+    } catch (e) {}
+    const root = document.getElementById('pwa-install-root');
+    if (!root || root.innerHTML) return;
+
+    const isIos = isIosDevice_();
+    if (!_deferredPwaPrompt && !isIos) return;
+
+    root.innerHTML =
+      '<div class="pwa-banner" role="region" aria-label="Pasang Aplikasi Grand Sujiva">' +
+        '<img src="assets/icon-192.png" alt="Grand Sujiva" class="pwa-banner-ico">' +
+        '<div class="pwa-banner-txt">' +
+          '<div class="pwa-banner-title">Pasang Aplikasi Grand Sujiva</div>' +
+          '<div class="pwa-banner-sub">' + (isIos ? 'Buka langsung dari Layar Utama iPhone seperti aplikasi.' : 'Tambahkan ke layar utama HP — buka 1 klik tanpa browser.') + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-gold btn-sm" id="btn-pwa-go">' + (isIos ? 'Cara Pasang' : 'Pasang') + '</button>' +
+        '<button type="button" class="pwa-banner-x" id="btn-pwa-x" aria-label="Tutup">&times;</button>' +
+      '</div>';
+
+    document.getElementById('btn-pwa-x').onclick = function () { hidePwaBanner_(true); };
+    document.getElementById('btn-pwa-go').onclick = function () { GS.promptInstallApp(); };
+  }
+
+  GS.promptInstallApp = async function () {
+    if (GS.isStandaloneApp()) {
+      return GS.toast('Aplikasi Grand Sujiva sudah terpasang & sedang dibuka langsung!', 'success');
+    }
+    if (_deferredPwaPrompt) {
+      try {
+        _deferredPwaPrompt.prompt();
+        const choice = await _deferredPwaPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          GS.toast('Aplikasi Grand Sujiva sedang dipasang ke layar utama HP Anda!', 'success');
+          hidePwaBanner_(false);
+        }
+        _deferredPwaPrompt = null;
+        return;
+      } catch (e) {}
+    }
+
+    const isIos = isIosDevice_();
+    GS.openModal(
+      'Pasang Shortcut Aplikasi Grand Sujiva',
+      (isIos
+        ? '<div style="font-size:13.5px;line-height:1.6">' +
+            '<p style="margin:0 0 12px">Ikuti 3 langkah cepat di <strong>Safari iPhone / iPad</strong> agar Grand Sujiva muncul sebagai ikon aplikasi di layar utama:</p>' +
+            '<ol style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:10px">' +
+              '<li>Ketuk tombol <strong>Bagikan (Share)</strong> <strong>⬆️</strong> (ikon kotak dengan panah ke atas) di bagian bawah Safari.</li>' +
+              '<li>Gulir ke bawah lalu pilih <strong>Tambah ke Layar Utama</strong> (<em>Add to Home Screen</em>).</li>' +
+              '<li>Ketuk <strong>Tambah (Add)</strong> di pojok kanan atas — ikon <strong>Grand Sujiva</strong> langsung muncul di layar utama HP Anda!</li>' +
+            '</ol>' +
+          '</div>'
+        : '<div style="font-size:13.5px;line-height:1.6">' +
+            '<p style="margin:0 0 12px">Ikuti langkah cepat berikut di <strong>Chrome / Browser HP Anda</strong> agar Grand Sujiva muncul seperti aplikasi di layar utama:</p>' +
+            '<ol style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:10px">' +
+              '<li>Ketuk menu <strong>titik tiga (⋮)</strong> di pojok kanan atas browser.</li>' +
+              '<li>Pilih <strong>Tambahkan ke layar utama</strong> (<em>Add to Home screen</em>) atau <strong>Instal aplikasi</strong>.</li>' +
+              '<li>Ketuk <strong>Instal / Tambah</strong> — ikon <strong>Grand Sujiva</strong> langsung tampil di layar HP dan terbuka layar penuh!</li>' +
+            '</ol>' +
+          '</div>'),
+      '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Mengerti</button>'
+    );
+  };
+
+  if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    _deferredPwaPrompt = e;
+    setTimeout(showPwaBanner_, 1800);
+  });
+  window.addEventListener('appinstalled', function () {
+    _deferredPwaPrompt = null;
+    hidePwaBanner_(false);
+    GS.toast('Aplikasi Grand Sujiva berhasil dipasang di layar utama!', 'success');
+  });
+  if (isIosDevice_() && !GS.isStandaloneApp()) {
+    window.addEventListener('load', function () { setTimeout(showPwaBanner_, 2500); });
+  }
 })(window.GS);

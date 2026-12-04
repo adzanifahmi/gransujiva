@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Grand Sujiva — Kos Putri Eksklusif Malang</title>
   <meta name="description" content="Grand Sujiva — Kos Putri Eksklusif 42 Kamar di Jl. Indah Dieng D No. 6, Malang. Ketersediaan real-time, harga promo & voucher, booking aman, E-Kontrak & kwitansi QR resmi.">
-  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0D3B2E">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Grand Sujiva">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
 
   <!-- Preconnect untuk memangkas latensi GAS REST & Google Fonts (Prinsip 9) -->
   <link rel="preconnect" href="https://script.google.com">
@@ -15,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Design System CSS murni (tanpa runtime CDN compiler berat) -->
-  <link rel="stylesheet" href="css/style.css?v=2.25">
+  <link rel="stylesheet" href="css/style.css?v=2.26">
 </head>
 <body>
   <!-- Banner Status Offline / Mode Pratinjau -->
@@ -30,20 +37,21 @@
     </div>
   </div>
 
-  <!-- Layer Modal, Drawer, Kamera Langsung, Toast & Print Area -->
+  <!-- Layer Modal, Drawer, Kamera Langsung, PWA Install, Toast & Print Area -->
   <div id="modal-root"></div>
   <div id="drawer-root"></div>
   <div id="camera-root"></div>
+  <div id="pwa-install-root"></div>
   <div id="toast-root" aria-live="polite"></div>
   <div id="print-root" class="print-only"></div>
 
   <!-- Modular Vanilla JS (Cache-busted v2.21 agar update Vercel selalu instan) -->
-  <script src="js/config.js?v=2.25"></script>
-  <script src="js/utils.js?v=2.25"></script>
-  <script src="js/api.js?v=2.25"></script>
-  <script src="js/views-public.js?v=2.25"></script>
-  <script src="js/views-resident.js?v=2.25"></script>
-  <script src="js/views-admin.js?v=2.25"></script>
-  <script src="js/app.js?v=2.25"></script>
+  <script src="js/config.js?v=2.26"></script>
+  <script src="js/utils.js?v=2.26"></script>
+  <script src="js/api.js?v=2.26"></script>
+  <script src="js/views-public.js?v=2.26"></script>
+  <script src="js/views-resident.js?v=2.26"></script>
+  <script src="js/views-admin.js?v=2.26"></script>
+  <script src="js/app.js?v=2.26"></script>
 </body>
 </html>

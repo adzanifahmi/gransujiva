@@ -87,6 +87,7 @@
                 '<li><a href="#/survey">Jadwal Survey &amp; Tata Tertib</a></li>' +
                 '<li><a href="#/masuk">Masuk / Daftar Akun</a></li>' +
                 '<li><a href="#/verifikasi">Verifikasi QR Kwitansi</a></li>' +
+                (!GS.isStandaloneApp() ? '<li><a href="javascript:void(0)" onclick="GS.promptInstallApp()" style="color:#C6A463;font-weight:700">📲 Pasang Aplikasi di HP</a></li>' : '') +
               '</ul>' +
             '</div>' +
             '<div>' +
