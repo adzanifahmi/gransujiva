@@ -1716,10 +1716,17 @@
         '<div class="card"><div class="card-body"><form id="form-secrets">' +
           '<div class="flex items-center gap-xs mb-sm">' + GS.icon('lock', 18) + '<h3 style="margin:0">Rahasia Integrasi (Script Properties)</h3></div>' +
           '<p class="text-muted" style="font-size:12.5px;margin:0 0 14px">Token tersimpan terisolasi di <strong>Script Properties GAS</strong> (tidak pernah masuk ke Sheets/Git/Browser). Biarkan kosong bila tidak ingin mengubah; isi <code>__HAPUS__</code> untuk menghapus.</p>' +
-          ['FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].map(function (k) {
+          [
+            { key: 'GEMINI_API_KEY', hint: 'Wajib untuk fitur <strong>Validasi AI Foto e-KTP</strong> di Dokumen 1 (otomatis tolak foto non-KTP). Buat API Key gratis di <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:underline;font-weight:600">Google AI Studio</a>.' },
+            { key: 'FONNTE_TOKEN', hint: 'Opsional — untuk pengiriman notifikasi WhatsApp otomatis lewat Fonnte API.' },
+            { key: 'WEBHOOK_SECRET', hint: 'Opsional — kunci keamanan integrasi webhook pihak ketiga.' },
+            { key: 'GOOGLE_CLIENT_ID', hint: 'Opsional — untuk integrasi OAuth Google Sign-In.' }
+          ].map(function (item) {
+            const k = item.key;
             const st = sec[k] || { ada: false, tersamar: '' };
-            return '<div class="field"><label>' + k + ' ' + (st.ada ? '<span class="badge badge-avail">Tersimpan: ' + GS.esc(st.tersamar) + '</span>' : '<span class="badge badge-draft">Belum diisi</span>') + '</label>' +
-              '<input id="sec-' + k + '" type="password" class="input" placeholder="Masukkan nilai baru (opsional)"></div>';
+            return '<div class="field"><label>' + k + ' ' + (st.ada ? '<span class="badge badge-avail">Aktif: ' + GS.esc(st.tersamar) + '</span>' : '<span class="badge badge-draft">Belum diisi</span>') + '</label>' +
+              '<input id="sec-' + k + '" type="password" class="input" placeholder="Tempel ' + k + ' baru (opsional)">' +
+              '<span class="field-hint">' + item.hint + '</span></div>';
           }).join('') +
           '<button type="submit" class="btn btn-gold">' + GS.icon('shield', 15) + ' Simpan Rahasia Secara Aman</button>' +
         '</form></div></div>' +
@@ -1737,7 +1744,7 @@
     document.getElementById('form-secrets').onsubmit = async function (e) {
       e.preventDefault();
       const payload = {};
-      ['FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) { const v = document.getElementById('sec-' + k).value.trim(); if (v) payload[k] = v; });
+      ['GEMINI_API_KEY', 'FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) { const v = document.getElementById('sec-' + k).value.trim(); if (v) payload[k] = v; });
       const res = await GS.api('adminSaveSecrets', payload);
       if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('promo'); }
     };

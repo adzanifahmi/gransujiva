@@ -542,6 +542,7 @@ window.GS = window.GS || {};
     const maxW = opts.maxW || 1000;
     const quality = opts.quality || 0.78;
     const title = opts.title || 'Ambil Foto dari Kamera';
+    const guideFrame = opts.guideFrame || '';
     let capturedDataUrl = '';
 
     const root = document.getElementById('camera-root');
@@ -556,6 +557,9 @@ window.GS = window.GS || {};
           '</div>' +
           '<div class="cam-stage">' +
             '<video id="gs-cam-video" class="cam-video" autoplay playsinline muted></video>' +
+            (guideFrame === 'ktp'
+              ? '<div id="gs-cam-guide" class="cam-guide-wrap"><div class="cam-guide-ktp"></div><div class="cam-guide-label">Posisikan kartu e-KTP di dalam bingkai • Pastikan terang &amp; jelas</div></div>'
+              : '') +
             '<img id="gs-cam-prev" class="cam-preview hidden" alt="Hasil foto">' +
             '<div id="gs-cam-msg" class="cam-status">Mengaktifkan kamera perangkat...</div>' +
           '</div>' +
@@ -576,6 +580,7 @@ window.GS = window.GS || {};
 
     const video = document.getElementById('gs-cam-video');
     const prev = document.getElementById('gs-cam-prev');
+    const guide = document.getElementById('gs-cam-guide');
     const msg = document.getElementById('gs-cam-msg');
     const btnSnap = document.getElementById('gs-cam-snap');
     const btnRetake = document.getElementById('gs-cam-retake');
@@ -588,6 +593,7 @@ window.GS = window.GS || {};
       capturedDataUrl = '';
       prev.classList.add('hidden');
       video.classList.remove('hidden');
+      if (guide) guide.classList.remove('hidden');
       btnSnap.classList.remove('hidden');
       btnRetake.classList.add('hidden');
       btnUse.classList.add('hidden');
@@ -652,6 +658,7 @@ window.GS = window.GS || {};
       stopCamStream_();
       prev.src = capturedDataUrl;
       video.classList.add('hidden');
+      if (guide) guide.classList.add('hidden');
       prev.classList.remove('hidden');
       btnSnap.classList.add('hidden');
       btnRetake.classList.remove('hidden');
@@ -700,7 +707,50 @@ window.GS = window.GS || {};
     const prevImg = document.getElementById(id + '-img');
     const prevTxt = document.getElementById(id + '-prev-txt');
 
-    function setPreview_(dataUrl, label) {
+    function clearPreview_(errMsg) {
+      currentVal = '';
+      if (fileEl) fileEl.value = '';
+      if (typeof onDataUrl === 'function') onDataUrl('');
+      if (prevBox) prevBox.classList.remove('show');
+      if (prevImg) prevImg.src = '';
+      if (stEl) {
+        stEl.innerHTML = errMsg
+          ? '<div class="ktp-err-box"><strong>✕ ' + GS.esc(errMsg) + '</strong></div>'
+          : '';
+      }
+    }
+
+    function applyCandidate_(dataUrl, label) {
+      if (typeof opts.onValidate === 'function') {
+        currentVal = '';
+        if (prevBox && prevImg && prevTxt) {
+          if (String(dataUrl).startsWith('data:image/')) {
+            prevImg.src = dataUrl;
+            prevImg.style.display = 'block';
+          }
+          prevTxt.innerHTML = '<strong>' + GS.esc(label) + '</strong><br><span style="color:var(--primary);font-weight:600">⏳ Memeriksa keaslian e-KTP dengan AI...</span>';
+          prevBox.classList.add('show');
+        }
+        if (stEl) stEl.innerHTML = '<strong style="color:var(--primary)">⏳ Memindai &amp; memverifikasi foto e-KTP...</strong>';
+        return Promise.resolve(opts.onValidate(dataUrl)).then(function (v) {
+          if (v && v.valid) {
+            currentVal = dataUrl;
+            if (typeof onDataUrl === 'function') onDataUrl(dataUrl);
+            const okTxt = v.message || (label + ' terverifikasi & siap disimpan.');
+            if (stEl) stEl.innerHTML = '<strong style="color:#166534">✓ ' + GS.esc(okTxt) + '</strong>';
+            if (prevTxt) prevTxt.innerHTML = '<strong>' + GS.esc(label) + '</strong><br><span style="color:#166534;font-weight:600">✓ ' + GS.esc(okTxt) + '</span>';
+          } else {
+            const msg = (v && v.message) || 'Foto ditolak. Wajib unggah foto e-KTP asli yang jelas.';
+            clearPreview_(msg);
+            GS.toast(msg, 'error');
+          }
+        }).catch(function () {
+          const msg = 'Gagal memverifikasi foto KTP. Silakan coba lagi.';
+          clearPreview_(msg);
+          GS.toast(msg, 'error');
+        });
+      }
+
       currentVal = dataUrl;
       if (typeof onDataUrl === 'function') onDataUrl(dataUrl);
       if (stEl) stEl.innerHTML = '<strong style="color:#166534">✓ ' + GS.esc(label) + ' siap disimpan.</strong>';
@@ -714,6 +764,7 @@ window.GS = window.GS || {};
         prevTxt.innerHTML = '<strong>' + GS.esc(label) + '</strong><br><span class="text-muted">Siap diunggah saat Anda klik Simpan.</span>';
         prevBox.classList.add('show');
       }
+      return Promise.resolve();
     }
 
     if (btnFile && fileEl) btnFile.onclick = function () { fileEl.click(); };
@@ -723,17 +774,18 @@ window.GS = window.GS || {};
         if (!f) return;
         if (stEl) stEl.textContent = 'Memproses berkas...';
         pendingJob = GS.compressImage(f, maxW, quality).then(function (dataUrl) {
-          setPreview_(dataUrl, f.name);
+          return applyCandidate_(dataUrl, f.name);
         });
       };
     }
     if (btnCam) {
       btnCam.onclick = function () {
         GS.openCameraModal(function (dataUrl, label) {
-          setPreview_(dataUrl, label || 'Foto Kamera');
+          pendingJob = applyCandidate_(dataUrl, label || 'Foto Kamera');
         }, {
           title: opts.cameraTitle || 'Ambil Foto Kamera',
           facingMode: opts.facingMode || 'environment',
+          guideFrame: opts.guideFrame || '',
           maxW: maxW,
           quality: quality
         });
@@ -742,7 +794,8 @@ window.GS = window.GS || {};
 
     return {
       waitReady: function () { return pendingJob; },
-      getValue: function () { return currentVal; }
+      getValue: function () { return currentVal; },
+      clear: clearPreview_
     };
   };
 

@@ -126,7 +126,7 @@
   }
 
   GS.api = async function (action, data) {
-    const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|batch|validateVoucher|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
+    const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|batch|validateVoucher|validateKtp|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
     if (GS.isDemoMode()) {
       const r = await DemoEngine.handle(action, data || {});
       if (!isRead && r && r.success) GS.broadcastSync(action);
@@ -143,6 +143,7 @@
         _pendingWrites = Math.max(0, _pendingWrites - 1);
       }
     }
+    if (action === 'validateKtp') return fetchGas_(action, data, true, '');
     const key = _writeEpoch + '|' + action + '|' + JSON.stringify(data || {});
     if (_inflight[key]) return _inflight[key];
     const p = fetchGas_(action, data, true, '');
@@ -758,8 +759,11 @@
           saveDemo_(db);
           return { success: true, message: 'Pengaturan situs berhasil disimpan.' };
 
+        case 'validateKtp':
+          return { success: true, data: { valid: true, skipped: true }, message: 'Foto KTP siap disimpan (Mode Pratinjau — verifikasi AI aktif saat terhubung ke GAS & GEMINI_API_KEY).' };
+
         case 'adminSaveSecrets':
-          ['FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) {
+          ['GEMINI_API_KEY', 'FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) {
             if (!data[k]) return;
             if (data[k] === '__HAPUS__') db.secretsMasked[k] = { ada: false, tersamar: '' };
             else {

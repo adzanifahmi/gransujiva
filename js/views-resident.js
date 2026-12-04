@@ -509,10 +509,10 @@
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
               '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
-                '<label>Dokumen 1 (Wajib): Foto KTP Asli ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
+                '<label>Dokumen 1 (Wajib): Foto e-KTP Asli <span class="badge badge-sand">Verifikasi AI KTP</span> ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
                 GS.mediaInputHtml({
-                  id: 'pr-ktp', accept: 'image/*,.pdf',
-                  hint: p.has_ktp ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Bisa pilih file (JPG/PNG/PDF) atau langsung foto KTP dengan kamera.'
+                  id: 'pr-ktp', accept: 'image/*',
+                  hint: p.has_ktp ? 'Tersimpan aman di Drive privat. Pilih foto e-KTP asli atau ambil kamera jika ingin mengganti.' : 'Wajib foto kartu e-KTP Indonesia asli (JPG/PNG). Foto selain KTP akan otomatis ditolak sistem.'
                 }) +
               '</div>' +
               '<div class="field" style="margin-bottom:0">' +
@@ -556,7 +556,20 @@
       '</div>';
 
     renderResidentShell_('profil', body);
-    const ktpMedia = GS.bindMediaInput('pr-ktp', null, { cameraTitle: 'Foto KTP Asli (Dokumen 1)', facingMode: 'environment', maxW: 1000, quality: 0.76 });
+    const ktpMedia = GS.bindMediaInput('pr-ktp', null, {
+      cameraTitle: 'Foto e-KTP Asli (Dokumen 1)',
+      facingMode: 'environment',
+      guideFrame: 'ktp',
+      maxW: 1100,
+      quality: 0.82,
+      onValidate: async function (dataUrl) {
+        const res = await GS.api('validateKtp', { ktp_base64: dataUrl });
+        if (res.success && res.data && res.data.valid) {
+          return { valid: true, message: res.message || 'Terverifikasi e-KTP Indonesia asli.' };
+        }
+        return { valid: false, message: (res && res.message) || 'Foto Dokumen 1 ditolak: Wajib unggah foto kartu e-KTP Indonesia asli.' };
+      }
+    });
     const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', maxW: 1000, quality: 0.76 });
     const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', maxW: 1000, quality: 0.76 });
 
