@@ -625,6 +625,11 @@
 
         case 'adminContractAction': {
           const k = db.contracts.find(function (x) { return x.id_kontrak === data.id_kontrak; });
+          if (data.mode === 'DELETE') {
+            db.contracts = db.contracts.filter(function (x) { return x.id_kontrak !== data.id_kontrak; });
+            saveDemo_(db);
+            return { success: true, message: 'Riwayat kontrak dihapus.' };
+          }
           if (k && data.mode === 'UPDATE_DATES') {
             k.tgl_mulai = data.tgl_mulai || k.tgl_mulai;
             k.tgl_selesai = data.tgl_selesai || k.tgl_selesai;

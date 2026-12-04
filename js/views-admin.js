@@ -257,11 +257,42 @@
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditContract(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('edit', 13) + ' Edit Masa Sewa</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(c.no_kamar) + '\',\'' + GS.esc(c.id_kontrak) + '\')">Inventaris</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'COMPLETE_MOVEOUT\')">Check-out</button>' : '') +
+                '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelContract(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
               '</div></td>' +
             '</tr>';
           }).join('') + '</tbody></table></div>');
   }
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
+  GS.admDelContract = async function (idKontrak) {
+    const adm = getAdm_();
+    const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (!c) return;
+    const msg = c.status_kontrak === 'Selesai'
+      ? ('Hapus permanen riwayat kontrak Kamar ' + c.no_kamar + ' (' + c.nama_penghuni + ')?')
+      : ('Hapus kontrak aktif Kamar ' + c.no_kamar + ' (' + c.nama_penghuni + ')? Kamar akan otomatis dikembalikan menjadi Kosong.');
+    if (!confirm(msg)) return;
+
+    // Optimistic UI 0ms!
+    adm.contracts = (adm.contracts || []).filter(function (x) { return x.id_kontrak !== idKontrak; });
+    if (c.status_kontrak !== 'Selesai') {
+      const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
+      if (rm) { rm.status = 'Kosong'; rm.hold_expired_at = ''; }
+      const usr = (adm.users || []).find(function (u) { return String(u.id_user) === String(c.id_user); });
+      if (usr && String(usr.no_kamar_aktif) === String(c.no_kamar)) { usr.no_kamar_aktif = ''; usr.role = 'Calon'; }
+    }
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('kontrak');
+
+    const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'DELETE' });
+    if (res.success) {
+      GS.toast(res.message, 'success');
+      GS.refreshAdmin(false);
+      if (c.status_kontrak !== 'Selesai') GS.refreshPublic(false);
+    } else {
+      GS.toast(res.message || 'Gagal menghapus kontrak.', 'error');
+      GS.refreshAdmin(true);
+    }
+  };
   GS.admEditContract = function (idKontrak) {
     const adm = getAdm_();
     const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
@@ -852,6 +883,7 @@
               '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admSurveyAct(\'' + GS.esc(s.id_survey) + '\',\'Dikonfirmasi\')">Konfirmasi</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSurveyAct(\'' + GS.esc(s.id_survey) + '\',\'Selesai\')">Selesai</button>' +
               '<a href="' + wa + '" target="_blank" class="btn btn-outline-gold btn-sm">WA</a>' +
+              '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelSurvey(\'' + GS.esc(s.id_survey) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>');
   }
@@ -862,6 +894,16 @@
     GS.recomputeAdminKpi();
     GS.renderAdminPanel('survey');
     const res = await GS.api('adminSurveyAction', { id_survey: id, status_survey: st });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
+  GS.admDelSurvey = async function (id) {
+    if (!confirm('Hapus permanen data jadwal survey ini?')) return;
+    const adm = getAdm_();
+    adm.surveys = (adm.surveys || []).filter(function (x) { return x.id_survey !== id; });
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('survey');
+    const res = await GS.api('adminSurveyAction', { id_survey: id, mode: 'DELETE' });
     if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
     else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
   };
@@ -943,7 +985,11 @@
             ? '<div class="flex gap-sm" style="flex-direction:column">' +
                 '<button type="button" class="btn btn-primary w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'APPROVE\')">' + GS.icon('check', 16) + ' Setujui Booking &amp; Aktifkan Kontrak</button>' +
                 '<button type="button" class="btn btn-outline-danger w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'REJECT\')">Tolak Booking &amp; Buka Kembali Kamar</button>' +
-              '</div>' : '<div class="text-muted" style="font-size:12.5px">Catatan Admin: ' + GS.esc(active.catatan_admin || '-') + '</div>') +
+              '</div>'
+            : '<div class="flex items-center justify-between gap-sm flex-wrap">' +
+                '<div class="text-muted" style="font-size:12.5px">Catatan Admin: ' + GS.esc(active.catatan_admin || '-') + '</div>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelBooking(\'' + GS.esc(active.id_booking) + '\')">' + GS.icon('trash', 13) + ' Hapus Riwayat</button>' +
+              '</div>') +
         '</div></div>' +
       '</div>';
   }
@@ -986,6 +1032,17 @@
       GS.toast(res.message, 'error');
       GS.refreshAdmin(true);
     }
+  };
+  GS.admDelBooking = async function (id) {
+    if (!confirm('Hapus permanen riwayat booking ' + id + '?')) return;
+    const adm = getAdm_();
+    adm.bookings = (adm.bookings || []).filter(function (x) { return x.id_booking !== id; });
+    admState.selectedBookingId = (adm.bookings[0] && adm.bookings[0].id_booking) || '';
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('booking');
+    const res = await GS.api('adminVerifyBooking', { id_booking: id, decision: 'DELETE' });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
   };
 
   // ==========================================================================
@@ -1213,9 +1270,22 @@
             '<td style="max-width:260px"><span class="badge badge-sand">' + GS.esc(c.kategori) + '</span><div style="margin-top:4px;font-size:12.5px">' + GS.esc(c.deskripsi) + '</div></td>' +
             '<td>' + GS.statusBadge(c.status) + '</td>' +
             '<td style="max-width:200px;font-size:12px">' + GS.esc(c.tanggapan_admin || '-') + '</td>' +
-            '<td><button type="button" class="btn btn-primary btn-sm" onclick="GS.admReplyComplaint(\'' + GS.esc(c.id_keluhan) + '\')">Tindak Lanjut</button></td></tr>';
+            '<td><div class="flex gap-xs flex-wrap">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admReplyComplaint(\'' + GS.esc(c.id_keluhan) + '\')">Tindak Lanjut</button>' +
+              '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelComplaint(\'' + GS.esc(c.id_keluhan) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
+            '</div></td></tr>';
         }).join('') + '</tbody></table></div>');
   }
+  GS.admDelComplaint = async function (id) {
+    if (!confirm('Hapus permanen tiket keluhan ' + id + '?')) return;
+    const adm = getAdm_();
+    adm.complaints = (adm.complaints || []).filter(function (x) { return x.id_keluhan !== id; });
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('keluhan');
+    const res = await GS.api('adminComplaintAction', { id_keluhan: id, mode: 'DELETE' });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
   GS.admReplyComplaint = function (id) {
     const c = (getAdm_().complaints || []).find(function (x) { return x.id_keluhan === id; });
     if (!c) return;
