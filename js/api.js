@@ -766,8 +766,23 @@
           saveDemo_(db);
           return { success: true, message: 'Pengaturan situs berhasil disimpan.' };
 
-        case 'validateKtp':
-          return { success: true, data: { valid: true, skipped: true }, message: 'Foto KTP siap disimpan (Mode Pratinjau — verifikasi AI aktif saat terhubung ke GAS & GEMINI_API_KEY).' };
+        case 'validateKtp': {
+          const demoNama = (me && me.nama_lengkap ? me.nama_lengkap : 'AULIA PUTRI').toUpperCase();
+          return {
+            success: true,
+            data: {
+              valid: true,
+              skipped: true,
+              ktp_data: {
+                nik: '3573015708040001', nama: demoNama, tempat_lahir: 'MALANG', tgl_lahir: '17-08-2004',
+                jenis_kelamin: 'PEREMPUAN', alamat: 'JL. INDAH DIENG NO. 6', rt_rw: '002/005',
+                kel_desa: 'KALISONGO', kecamatan: 'DAU', kab_kota: 'KABUPATEN MALANG',
+                provinsi: 'JAWA TIMUR', agama: 'ISLAM', status_perkawinan: 'BELUM KAWIN', pekerjaan: 'PELAJAR/MAHASISWA'
+              }
+            },
+            message: 'Terverifikasi e-KTP asli & data terisi otomatis (Mode Pratinjau).'
+          };
+        }
 
         case 'adminSaveSecrets':
           ['GEMINI_API_KEY', 'FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) {

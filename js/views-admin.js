@@ -1381,6 +1381,21 @@
           GS.mediaInputHtml({ id: 'eu-kend', accept: 'image/*', hint: 'Bisa pilih file atau langsung foto kendaraan dengan kamera.' }) +
         '</div>' +
       '</div>' +
+      (u.ktp_data || u.nik_ktp
+        ? (function () {
+            const kd = u.ktp_data || {};
+            const ttl = [kd.tempat_lahir, kd.tgl_lahir].filter(Boolean).join(', ');
+            const alm = [kd.alamat, kd.rt_rw ? ('RT/RW ' + kd.rt_rw) : '', kd.kel_desa, kd.kecamatan, kd.kab_kota, kd.provinsi].filter(Boolean).join(', ');
+            return '<div style="background:var(--st-avail-bg);border:1px solid var(--st-avail-tx);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12.5px">' +
+              '<div style="font-weight:700;color:var(--primary);text-transform:uppercase;font-size:11.5px;margin-bottom:6px">' + GS.icon('shield', 13) + ' Data e-KTP Terverifikasi (Auto-Scan AI)</div>' +
+              '<div><strong>NIK:</strong> <span class="tabular-nums">' + GS.esc(kd.nik || u.nik_ktp || '-') + '</span></div>' +
+              (kd.nama ? '<div><strong>Nama KTP:</strong> ' + GS.esc(kd.nama) + '</div>' : '') +
+              (ttl ? '<div><strong>TTL:</strong> ' + GS.esc(ttl) + (kd.jenis_kelamin ? ' • ' + GS.esc(kd.jenis_kelamin) : '') + '</div>' : '') +
+              (alm ? '<div><strong>Alamat KTP:</strong> ' + GS.esc(alm) + '</div>' : '') +
+              ((kd.agama || kd.status_perkawinan || kd.pekerjaan) ? '<div><strong>Lainnya:</strong> ' + GS.esc([kd.agama, kd.status_perkawinan, kd.pekerjaan].filter(Boolean).join(' • ')) + '</div>' : '') +
+            '</div>';
+          })()
+        : '') +
       '<div class="flex gap-xs flex-wrap mb-sm">' +
         (u.url_ktp_ktm ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 1 (KTP)</button>' : '') +
         (u.url_doc2 ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_doc2) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 2 (Pendukung)</button>' : '') +

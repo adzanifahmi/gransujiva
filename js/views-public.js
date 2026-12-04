@@ -945,7 +945,7 @@
             '</div>' +
 
             '<form id="form-reg" class="hidden">' +
-              '<div class="field"><label>Nama Lengkap</label><input id="rg-nama" class="input" required placeholder="Sesuai KTP / KTM"></div>' +
+              '<div class="field"><label>Nama Lengkap (Wajib Sama Persis Seperti e-KTP)</label><input id="rg-nama" class="input" required placeholder="Nama lengkap sesuai kartu e-KTP asli"><span class="field-hint">Harus sama persis dengan nama di e-KTP — diverifikasi otomatis oleh AI untuk mencegah penyalahgunaan akun.</span></div>' +
               '<div class="field"><label>Username (untuk Login)</label><input id="rg-username" class="input" required placeholder="contoh: syifa101" autocomplete="username"><span class="field-hint">Huruf kecil, angka, titik, atau garis bawah tanpa spasi (min. 3 karakter).</span></div>' +
               '<div class="field"><label>Email Aktif</label><input id="rg-email" type="email" class="input" required placeholder="nama@email.com"></div>' +
               '<div class="field"><label>Nomor WhatsApp Aktif</label><input id="rg-wa" class="input" required placeholder="08xxxxxxxxxx"></div>' +

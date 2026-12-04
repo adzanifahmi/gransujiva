@@ -488,6 +488,12 @@
     let invItems = [];
     try { invItems = inv ? JSON.parse(inv.item_checklist_json || '[]') : []; } catch (e) {}
 
+    const kd = (p.ktp_data && typeof p.ktp_data === 'object') ? p.ktp_data : null;
+    const hasKtpInfo = !!(kd && (kd.nik || kd.nama));
+    const isAdminUser = p.role === 'Admin';
+    const roStyle = 'background:var(--surface);color:var(--ink);font-weight:600;cursor:default';
+    const ttlInit = kd ? [kd.tempat_lahir, kd.tgl_lahir].filter(Boolean).join(', ') : '';
+
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 14px;font-size:24px">Profil Identitas (2 Dokumen Wajib) &amp; Kontak Darurat Wali</h2>' +
       (locked
@@ -495,25 +501,60 @@
             '<div style="color:var(--error);margin-top:2px">' + GS.icon('lock', 22) + '</div>' +
             '<div>' +
               '<strong style="color:#991B1B;font-size:14.5px">Lengkapi 2 Dokumen Identitas untuk Booking &amp; Fitur Penghuni</strong>' +
-              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Anda sudah bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700;color:#991B1B">Jadwalkan Survey lokasi</a> tanpa KTP. Untuk <strong>Booking Kamar</strong>, <strong>E-Kontrak</strong>, <strong>Tagihan</strong>, dan <strong>Keluhan</strong>, wajib unggah <strong>Dokumen 1 (Foto KTP Asli)</strong> &amp; <strong>Dokumen 2 (KTM / Kartu Kerja / Selfie Pegang KTP)</strong> di bawah ini.</div>' +
+              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Anda sudah bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700;color:#991B1B">Jadwalkan Survey lokasi</a> tanpa KTP. Untuk <strong>Booking Kamar</strong>, <strong>E-Kontrak</strong>, <strong>Tagihan</strong>, dan <strong>Keluhan</strong>, wajib unggah <strong>Dokumen 1 (Foto e-KTP Asli — nama wajib sama dengan nama akun)</strong> &amp; <strong>Dokumen 2 (KTM / Kartu Kerja / Selfie Pegang KTP)</strong> di bawah ini.</div>' +
             '</div>' +
           '</div>' : '') +
       '<div class="split-50-50">' +
         '<div class="card"><div class="card-body">' +
           '<form id="form-profile">' +
             '<div class="form-grid-2">' +
-              '<div class="field"><label>Nama Lengkap</label><input id="pr-nama" class="input" required value="' + GS.esc(p.nama_lengkap || '') + '"></div>' +
+              '<div class="field">' +
+                '<label>Nama Lengkap ' + (!isAdminUser ? '<span class="badge badge-sand">' + GS.icon('lock', 11) + ' Sesuai e-KTP</span>' : '') + '</label>' +
+                '<input id="pr-nama" class="input" required ' + (!isAdminUser ? 'readonly style="' + roStyle + '"' : '') + ' value="' + GS.esc(p.nama_lengkap || '') + '">' +
+                (!isAdminUser ? '<span class="field-hint">Terkunci agar wajib sama persis dengan e-KTP (anti penyalahgunaan akun). Hubungi Admin jika salah ketik saat daftar.</span>' : '') +
+              '</div>' +
               '<div class="field"><label>Username (untuk Login)</label><input id="pr-username" class="input" placeholder="contoh: syifa101" value="' + GS.esc(p.username || '') + '"><span class="field-hint">Bisa dipakai masuk selain Email/WA (tanpa spasi).</span></div>' +
             '</div>' +
             '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
               '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
-                '<label>Dokumen 1 (Wajib): Foto e-KTP Asli <span class="badge badge-sand">Verifikasi AI KTP</span> ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
+                '<label>Dokumen 1 (Wajib): Foto e-KTP Asli <span class="badge badge-sand">Scan AI &amp; Isi Otomatis</span> ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
                 GS.mediaInputHtml({
                   id: 'pr-ktp', accept: 'image/*',
-                  hint: p.has_ktp ? 'Tersimpan aman di Drive privat. Pilih foto e-KTP asli atau ambil kamera jika ingin mengganti.' : 'Wajib foto kartu e-KTP Indonesia asli (JPG/PNG). Foto selain KTP akan otomatis ditolak sistem.'
+                  hint: p.has_ktp ? 'Tersimpan aman di Drive privat. Pilih foto e-KTP asli atau ambil kamera jika ingin memperbarui.' : 'Wajib foto kartu e-KTP asli milik sendiri (nama wajib sama dengan Nama Akun). Data KTP otomatis terisi setelah dipindai.'
                 }) +
+              '</div>' +
+              '<div id="ktp-autofill-card" class="' + (hasKtpInfo ? '' : 'hidden') + '" style="background:#FFFFFF;border:1.5px solid var(--st-avail-tx);border-radius:12px;padding:14px;margin:10px 0 14px">' +
+                '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+                  '<strong style="font-size:12.5px;color:var(--primary);text-transform:uppercase">' + GS.icon('check', 14) + ' Data e-KTP Terpindai Otomatis</strong>' +
+                  '<span id="ktp-autofill-badge" class="badge badge-avail">✓ Cocok dengan Nama Akun</span>' +
+                '</div>' +
+                '<div class="form-grid-2">' +
+                  '<div class="field"><label>NIK (16 Digit)</label><input id="ktp-nik" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.nik) || p.nik_ktp || '') + '"></div>' +
+                  '<div class="field"><label>Nama Lengkap (e-KTP)</label><input id="ktp-nama" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.nama) || '') + '"></div>' +
+                '</div>' +
+                '<div class="form-grid-2">' +
+                  '<div class="field"><label>Tempat / Tanggal Lahir</label><input id="ktp-ttl" class="input" readonly style="' + roStyle + '" value="' + GS.esc(ttlInit) + '"></div>' +
+                  '<div class="field"><label>Jenis Kelamin</label><input id="ktp-jk" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.jenis_kelamin) || '') + '"></div>' +
+                '</div>' +
+                '<div class="field"><label>Alamat (Sesuai e-KTP)</label><input id="ktp-alamat" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.alamat) || '') + '"></div>' +
+                '<div class="form-grid-2">' +
+                  '<div class="field"><label>RT / RW</label><input id="ktp-rtrw" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.rt_rw) || '') + '"></div>' +
+                  '<div class="field"><label>Kelurahan / Desa</label><input id="ktp-kel" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.kel_desa) || '') + '"></div>' +
+                '</div>' +
+                '<div class="form-grid-2">' +
+                  '<div class="field"><label>Kecamatan</label><input id="ktp-kec" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.kecamatan) || '') + '"></div>' +
+                  '<div class="field"><label>Kabupaten / Kota</label><input id="ktp-kab" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.kab_kota) || '') + '"></div>' +
+                '</div>' +
+                '<div class="form-grid-2">' +
+                  '<div class="field"><label>Provinsi</label><input id="ktp-prov" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.provinsi) || '') + '"></div>' +
+                  '<div class="field"><label>Agama</label><input id="ktp-agama" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.agama) || '') + '"></div>' +
+                '</div>' +
+                '<div class="form-grid-2" style="margin-bottom:0">' +
+                  '<div class="field" style="margin-bottom:0"><label>Status Perkawinan</label><input id="ktp-status" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.status_perkawinan) || '') + '"></div>' +
+                  '<div class="field" style="margin-bottom:0"><label>Pekerjaan</label><input id="ktp-kerja" class="input" readonly style="' + roStyle + '" value="' + GS.esc((kd && kd.pekerjaan) || '') + '"></div>' +
+                '</div>' +
               '</div>' +
               '<div class="field" style="margin-bottom:0">' +
                 '<label>Dokumen 2 (Wajib): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
@@ -556,6 +597,26 @@
       '</div>';
 
     renderResidentShell_('profil', body);
+    function fillKtpFields_(ktp) {
+      if (!ktp || typeof ktp !== 'object') return;
+      const card = document.getElementById('ktp-autofill-card');
+      if (card) card.classList.remove('hidden');
+      const setV = function (id, val) { const el = document.getElementById(id); if (el) el.value = val || ''; };
+      setV('ktp-nik', ktp.nik || '');
+      setV('ktp-nama', ktp.nama || '');
+      setV('ktp-ttl', [ktp.tempat_lahir, ktp.tgl_lahir].filter(Boolean).join(', '));
+      setV('ktp-jk', ktp.jenis_kelamin || '');
+      setV('ktp-alamat', ktp.alamat || '');
+      setV('ktp-rtrw', ktp.rt_rw || '');
+      setV('ktp-kel', ktp.kel_desa || '');
+      setV('ktp-kec', ktp.kecamatan || '');
+      setV('ktp-kab', ktp.kab_kota || '');
+      setV('ktp-prov', ktp.provinsi || '');
+      setV('ktp-agama', ktp.agama || '');
+      setV('ktp-status', ktp.status_perkawinan || '');
+      setV('ktp-kerja', ktp.pekerjaan || '');
+    }
+
     const ktpMedia = GS.bindMediaInput('pr-ktp', null, {
       cameraTitle: 'Foto e-KTP Asli (Dokumen 1)',
       facingMode: 'environment',
@@ -565,6 +626,10 @@
       onValidate: async function (dataUrl) {
         const res = await GS.api('validateKtp', { ktp_base64: dataUrl });
         if (res.success && res.data && res.data.valid) {
+          if (res.data.ktp_data) {
+            fillKtpFields_(res.data.ktp_data);
+            GS.toast('Data e-KTP berhasil dipindai & diisi otomatis!', 'success');
+          }
           return { valid: true, message: res.message || 'Terverifikasi e-KTP Indonesia asli.' };
         }
         return { valid: false, message: (res && res.message) || 'Foto Dokumen 1 ditolak: Wajib unggah foto kartu e-KTP Indonesia asli.' };
