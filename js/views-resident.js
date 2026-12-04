@@ -1,0 +1,479 @@
+/**
+ * ============================================================================
+ * GRAND SUJIVA — PORTAL PENGHUNI & CALON PENGHUNI (js/views-resident.js)
+ * Beranda & E-Kontrak Digital (TTD Layar + PDF), Tagihan & Kwitansi QR,
+ * Keluhan Fasilitas (Foto + Stepper), Booking/Survey, Profil & Perpanjangan/Pindah.
+ * ============================================================================
+ */
+(function (GS) {
+  'use strict';
+
+  function getRes_() {
+    return GS.state.residentData || { profile: {}, room: null, contract: null, bills: [], bookings: [], surveys: [], complaints: [], inventories: [], pengumuman: [], settings: {} };
+  }
+
+  function renderResidentShell_(activeTab, contentHtml) {
+    document.body.classList.remove('has-mobile-bar');
+    const rd = getRes_();
+    const u = rd.profile || (GS.Store.getAuth() ? GS.Store.getAuth().user : {});
+    const unpaidCnt = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; }).length;
+
+    const menus = [
+      { id: 'beranda', icon: 'home', label: 'Beranda & E-Kontrak' },
+      { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Kwitansi QR', badge: unpaidCnt },
+      { id: 'booking', icon: 'calendar', label: 'Booking & Survey Saya', badge: (rd.bookings || []).filter(function (b) { return b.status_booking === 'Menunggu Bayar'; }).length },
+      { id: 'keluhan', icon: 'wrench', label: 'Keluhan Fasilitas' },
+      { id: 'profil', icon: 'users', label: 'Profil & Kontak Wali' },
+      { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Pindah' }
+    ];
+
+    document.getElementById('app-shell').innerHTML =
+      '<div class="sidebar-backdrop" id="res-sb-bg" onclick="GS.toggleSidebar(false)"></div>' +
+      '<div class="portal-layout">' +
+        '<aside class="sidebar sidebar-resident" id="portal-sidebar">' +
+          '<div class="sidebar-brand">' +
+            '<img src="assets/logo.png" alt="Grand Sujiva" class="brand-logo">' +
+            '<div><div class="brand-name">GRAND SUJIVA</div><div class="brand-sub">Portal Penghuni</div></div>' +
+          '</div>' +
+          '<div class="sidebar-menu-label">MENU PENGHUNI</div>' +
+          '<nav class="sidebar-nav">' +
+            menus.map(function (m) {
+              return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'">' +
+                '<span class="nav-item-left">' + GS.icon(m.icon, 16) + '<span>' + m.label + '</span></span>' +
+                (m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
+              '</button>';
+            }).join('') +
+            '<div style="border-top:1px solid var(--outline);margin:12px 0"></div>' +
+            '<button type="button" class="nav-item" onclick="location.hash=\'#/\'">' +
+              '<span class="nav-item-left">' + GS.icon('building', 16) + '<span>Lihat Katalog 42 Kamar</span></span>' +
+            '</button>' +
+          '</nav>' +
+          '<div style="padding:14px;border-top:1px solid var(--outline)">' +
+            '<button type="button" class="btn btn-outline-danger w-full btn-sm" onclick="GS.logout()">' + GS.icon('logout', 15) + ' Keluar</button>' +
+          '</div>' +
+        '</aside>' +
+        '<div class="portal-main">' +
+          '<header class="portal-topbar">' +
+            '<div class="flex items-center gap-sm">' +
+              '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
+              '<div>' +
+                '<div style="font-weight:700;font-size:15px">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
+                '<div class="text-muted" style="font-size:11.5px">' + (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Grand Sujiva') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-xs">' +
+              (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-hold">Calon Penghuni</span>') +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
+              '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
+            '</div>' +
+          '</header>' +
+          '<div class="portal-content">' + contentHtml + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  GS.renderResidentPortal = function (subTab) {
+    const tab = subTab || 'beranda';
+    const rd = getRes_();
+    if (tab === 'beranda') return renderResHome_(rd);
+    if (tab === 'tagihan') return renderResBills_(rd);
+    if (tab === 'booking') return renderResBookings_(rd);
+    if (tab === 'keluhan') return renderResComplaints_(rd);
+    if (tab === 'profil') return renderResProfile_(rd);
+    if (tab === 'perpanjangan') return renderResRenewal_(rd);
+    return renderResHome_(rd);
+  };
+
+  function renderResHome_(rd) {
+    const k = rd.contract;
+    const unpaid = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; });
+    const unpaidTotal = unpaid.reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
+    const daysLeft = k ? GS.daysUntil(k.tgl_selesai) : null;
+    const rules = (rd.settings && Array.isArray(rd.settings.TATA_TERTIB)) ? rd.settings.TATA_TERTIB : [];
+
+    const body =
+      '<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        '<div class="kpi-card kpi-navy">' +
+          '<div class="kpi-label">UNIT KAMAR AKTIF</div>' +
+          '<div class="kpi-val">' + (rd.profile.no_kamar_aktif ? ('Kamar ' + GS.esc(rd.profile.no_kamar_aktif)) : 'Belum Ada') + '</div>' +
+          '<div class="kpi-sub">' + (rd.room ? ('Lantai ' + rd.room.lantai + ' • ' + GS.esc(rd.room.ukuran)) : 'Pilih kamar di Katalog 42 Kamar') + '</div>' +
+        '</div>' +
+        '<div class="kpi-card">' +
+          '<div class="kpi-label">MASA SEWA &amp; KONTRAK</div>' +
+          '<div class="kpi-val">' + (k ? (daysLeft > 0 ? (daysLeft + ' Hari') : 'Jatuh Tempo') : '-') + '</div>' +
+          '<div class="kpi-sub">' + (k ? ('Berakhir: ' + GS.fmtDate(k.tgl_selesai) + ' (' + GS.esc(k.nama_paket) + ')') : 'Belum memiliki kontrak aktif') + '</div>' +
+        '</div>' +
+        '<div class="kpi-card">' +
+          '<div class="kpi-label">TAGIHAN BELUM LUNAS</div>' +
+          '<div class="kpi-val tabular-nums" style="color:' + (unpaidTotal > 0 ? 'var(--error)' : 'var(--primary)') + '">' + GS.rp(unpaidTotal) + '</div>' +
+          '<div class="kpi-sub"><a href="#/penghuni/tagihan" style="color:var(--primary);font-weight:700">' + unpaid.length + ' Tagihan → Lihat &amp; Bayar</a></div>' +
+        '</div>' +
+      '</div>' +
+
+      // Pengumuman
+      ((rd.pengumuman && rd.pengumuman.length)
+        ? '<div class="notice-strip mt-md">' +
+            '<div class="flex items-center gap-sm">' + GS.icon('megaphone', 18) +
+              '<div><div class="notice-strip-title">' + GS.esc(rd.pengumuman[0].judul) + '</div><div class="notice-strip-sub">' + GS.esc(rd.pengumuman[0].isi) + '</div></div>' +
+            '</div>' +
+          '</div>' : '') +
+
+      // E-Kontrak & Persetujuan Tata Tertib Digital
+      '<div class="card mt-lg"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+          '<div>' +
+            '<h2 class="font-display" style="margin:0;font-size:22px">E-Kontrak &amp; Persetujuan Tata Tertib Digital</h2>' +
+            '<p class="text-muted" style="margin:2px 0 0;font-size:13px">Dokumen perjanjian hunian resmi Grand Sujiva Malang dengan tanda tangan layar.</p>' +
+          '</div>' +
+          (k && k.setuju_tatib_at ? '<span class="badge badge-avail">' + GS.icon('check', 13) + ' Ditandatangani ' + GS.fmtDate(k.setuju_tatib_at) + '</span>' : '<span class="badge badge-hold">Menunggu Tanda Tangan</span>') +
+        '</div>' +
+
+        (!k
+          ? '<div class="empty-state"><p class="text-muted">E-Kontrak akan otomatis tersedia setelah booking kamar Anda disetujui Admin.</p><a href="#/" class="btn btn-primary btn-sm">Jelajahi 42 Kamar</a></div>'
+          : '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:16px;max-height:200px;overflow-y:auto;font-size:13px;margin-bottom:16px">' +
+              '<strong>PERJANJIAN SEWA KAMAR NO. ' + GS.esc(k.id_kontrak) + '</strong><br>' +
+              'Penghuni: <strong>' + GS.esc(k.nama_penghuni) + '</strong> • Unit: <strong>Kamar ' + GS.esc(k.no_kamar) + '</strong> • Periode: <strong>' + GS.fmtDate(k.tgl_mulai) + ' s/d ' + GS.fmtDate(k.tgl_selesai) + '</strong><br><br>' +
+              '<strong>Butir Tata Tertib Grand Sujiva:</strong>' +
+              '<ol style="margin:6px 0 0;padding-left:18px">' + rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') + '</ol>' +
+            '</div>' +
+            (k.setuju_tatib_at
+              ? '<div class="flex items-center justify-between flex-wrap gap-sm" style="background:var(--primary-tint);border:1px solid var(--primary-border);padding:14px 16px;border-radius:12px">' +
+                  '<div><strong style="color:var(--primary)">E-Kontrak Resmi Aktif &amp; Terarsip</strong><div class="text-muted" style="font-size:12.5px">Disetujui pada ' + GS.fmtDateTime(k.setuju_tatib_at) + '</div></div>' +
+                  '<button type="button" class="btn btn-gold" id="btn-dl-econtract">' + GS.icon('download', 15) + ' Unduh E-Kontrak PDF + QR</button>' +
+                '</div>'
+              : '<label class="flex items-center gap-sm mb-md" style="cursor:pointer;font-size:13.5px">' +
+                  '<input type="checkbox" id="chk-tatib" style="width:18px;height:18px;accent-color:var(--primary)">' +
+                  '<span>Saya telah membaca dan menyetujui seluruh <strong>Tata Tertib &amp; Kontrak Sewa Grand Sujiva</strong>.</span>' +
+                '</label>' +
+                '<div class="field"><label>Tanda Tangan Digital di Layar</label>' +
+                  '<div class="sig-canvas-wrap"><canvas id="sig-pad" class="sig-canvas"></canvas></div>' +
+                '</div>' +
+                '<div class="flex gap-sm flex-wrap">' +
+                  '<button type="button" class="btn btn-outline" id="btn-clear-sig">Hapus TTD</button>' +
+                  '<button type="button" class="btn btn-primary" id="btn-save-sig">' + GS.icon('check', 16) + ' Simpan &amp; Terbitkan E-Kontrak PDF</button>' +
+                '</div>'
+            )
+        ) +
+      '</div></div>';
+
+    renderResidentShell_('beranda', body);
+
+    if (k && !k.setuju_tatib_at) {
+      const pad = GS.initSignaturePad(document.getElementById('sig-pad'));
+      document.getElementById('btn-clear-sig').onclick = function () { pad.clear(); };
+      document.getElementById('btn-save-sig').onclick = async function () {
+        if (!document.getElementById('chk-tatib').checked) return GS.toast('Centang persetujuan tata tertib terlebih dahulu.', 'warning');
+        if (pad.isEmpty()) return GS.toast('Bubuhkan tanda tangan Anda pada area kanvas.', 'warning');
+        const btn = document.getElementById('btn-save-sig');
+        btn.disabled = true; btn.textContent = 'Menerbitkan E-Kontrak...';
+        const res = await GS.api('signEContract', { id_kontrak: k.id_kontrak, ttd_base64: pad.toDataURL() });
+        if (res.success) {
+          GS.toast(res.message, 'success');
+          await GS.refreshResident(false);
+          GS.renderResidentPortal('beranda');
+        } else {
+          GS.toast(res.message, 'error');
+          btn.disabled = false; btn.textContent = 'Simpan & Terbitkan E-Kontrak PDF';
+        }
+      };
+    }
+
+    const btnDl = document.getElementById('btn-dl-econtract');
+    if (btnDl && k) {
+      btnDl.onclick = function () {
+        const baseUrl = window.location.origin + window.location.pathname;
+        const vUrl = baseUrl + '#/verifikasi?type=KONTRAK&id=' + encodeURIComponent(k.id_kontrak) + '&sig=' + encodeURIComponent(k.qr_sig || 'VALID');
+        const docHtml =
+          '<div class="receipt-card" style="max-width:680px">' +
+            '<div class="receipt-header">' +
+              '<div class="brand-lockup"><img src="assets/logo.png" class="brand-logo"><div><div class="brand-name">GRAND SUJIVA</div><div class="brand-sub">Perjanjian Sewa Hunian Putri Eksklusif Malang</div></div></div>' +
+              '<div class="receipt-stamp">AKTIF</div>' +
+            '</div>' +
+            '<h2 class="font-display" style="text-align:center;margin:0 0 14px">E-KONTRAK HUNIAN (' + GS.esc(k.id_kontrak) + ')</h2>' +
+            '<div class="receipt-grid mb-md">' +
+              '<div><strong>Penghuni:</strong> ' + GS.esc(k.nama_penghuni) + '</div>' +
+              '<div><strong>Unit Kamar:</strong> Kamar ' + GS.esc(k.no_kamar) + '</div>' +
+              '<div><strong>Paket Sewa:</strong> ' + GS.esc(k.nama_paket) + '</div>' +
+              '<div><strong>Masa Berlaku:</strong> ' + GS.fmtDate(k.tgl_mulai) + ' – ' + GS.fmtDate(k.tgl_selesai) + '</div>' +
+            '</div>' +
+            '<strong>Tata Tertib yang Disetujui:</strong><ol style="font-size:12px;line-height:1.5">' + rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') + '</ol>' +
+            '<div class="receipt-qr-box">' +
+              '<div class="gs-qr-slot"></div>' +
+              '<div style="font-size:12px"><strong>Ditandatangani Secara Digital</strong><br>Waktu Persetujuan: ' + GS.fmtDateTime(k.setuju_tatib_at) + '<br>Pindai QR untuk verifikasi keaslian E-Kontrak di sistem Grand Sujiva.</div>' +
+            '</div>' +
+          '</div>';
+        GS.printHtml(docHtml, [{ sel: '.gs-qr-slot', text: vUrl, size: 96 }]);
+      };
+    }
+  }
+
+  function renderResBills_(rd) {
+    const bills = rd.bills || [];
+    const rek = (rd.settings && rd.settings.REKENING_BANK) || 'BCA 1234-567-890 a.n. Manajemen Grand Sujiva';
+
+    const body =
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+        '<div><h2 class="font-display" style="margin:0;font-size:24px">Tagihan, Cicilan &amp; Kwitansi QR</h2><p class="text-muted" style="margin:2px 0 0;font-size:13px">Rekening resmi: <strong>' + GS.esc(rek) + '</strong></p></div>' +
+      '</div>' +
+      (!bills.length
+        ? '<div class="empty-state"><div class="empty-icon">' + GS.icon('receipt', 24) + '</div><h3>Belum ada tagihan</h3><p class="text-muted">Seluruh riwayat tagihan &amp; kwitansi digital Anda akan muncul di sini.</p></div>'
+        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID &amp; Periode</th><th>Jenis</th><th>Harga Asli / Potongan</th><th>Total Tagihan</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+          bills.map(function (b) {
+            return '<tr>' +
+              '<td><strong>' + GS.esc(b.id_tagihan) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.periode_bulan) + '</span></td>' +
+              '<td>' + GS.esc(b.jenis_tagihan) + '</td>' +
+              '<td class="tabular-nums">' + GS.rp(b.harga_asli || b.nominal_tagihan) + (b.potongan_promo_voucher > 0 ? '<br><span class="text-secondary" style="font-size:11.5px">- ' + GS.rp(b.potongan_promo_voucher) + '</span>' : '') + '</td>' +
+              '<td class="tabular-nums"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
+              '<td>' + GS.fmtDate(b.jatuh_tempo) + '</td>' +
+              '<td>' + GS.statusBadge(b.status_bayar) + '</td>' +
+              '<td>' +
+                (b.status_bayar === 'Lunas'
+                  ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openResidentReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 14) + ' Kwitansi QR</button>'
+                  : '<button type="button" class="btn btn-primary btn-sm" onclick="GS.openUploadBillModal(\'' + GS.esc(b.id_tagihan) + '\')">Unggah Bukti</button>') +
+              '</td>' +
+            '</tr>';
+          }).join('') +
+          '</tbody></table></div>');
+
+    renderResidentShell_('tagihan', body);
+  }
+
+  GS.openResidentReceipt = function (idTagihan) {
+    const b = (getRes_().bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (b) GS.openReceiptModal(b);
+  };
+
+  GS.openUploadBillModal = function (idTagihan) {
+    const rd = getRes_();
+    const b = (rd.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (!b) return;
+    let b64 = '';
+    GS.openModal(
+      'Unggah Bukti Pembayaran (' + b.id_tagihan + ')',
+      '<div style="background:var(--surface);padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:13px">' +
+        '<div>Rekening Transfer: <strong>' + GS.esc((rd.settings && rd.settings.REKENING_BANK) || '') + '</strong></div>' +
+        '<div>Total Tagihan: <strong style="color:var(--primary);font-size:16px">' + GS.rp(b.nominal_tagihan) + '</strong></div>' +
+      '</div>' +
+      '<div class="field"><label>Foto / Screenshot Bukti Transfer</label><input id="up-bill-file" type="file" accept="image/*" class="input" style="padding-top:7px"><span id="up-bill-st" class="field-hint">Otomatis dikompresi agar cepat terkirim.</span></div>' +
+      '<div class="field"><label>Catatan (Opsional)</label><input id="up-bill-note" class="input" placeholder="Misal: Transfer dari rekening a.n. ..."></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-send-bill">Kirim Bukti Pembayaran</button>'
+    );
+    document.getElementById('up-bill-file').onchange = async function (e) {
+      if (!e.target.files[0]) return;
+      b64 = await GS.compressImage(e.target.files[0], 1000, 0.78);
+      document.getElementById('up-bill-st').innerHTML = '<strong style="color:#166534">✓ Gambar siap dikirim.</strong>';
+    };
+    document.getElementById('btn-send-bill').onclick = async function () {
+      if (!b64) return GS.toast('Pilih gambar bukti transfer terlebih dahulu.', 'warning');
+      const btn = this; btn.disabled = true; btn.textContent = 'Mengirim...';
+      const res = await GS.api('uploadBillProof', { id_tagihan: idTagihan, bukti_base64: b64, catatan: document.getElementById('up-bill-note').value });
+      if (res.success) {
+        GS.closeModal(); GS.toast(res.message, 'success');
+        await GS.refreshResident(false); GS.renderResidentPortal('tagihan');
+      } else { GS.toast(res.message, 'error'); btn.disabled = false; btn.textContent = 'Kirim Bukti Pembayaran'; }
+    };
+  };
+
+  function renderResBookings_(rd) {
+    const bks = rd.bookings || [];
+    const srvs = rd.surveys || [];
+    const body =
+      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Booking &amp; Jadwal Survey Saya</h2>' +
+      '<div class="card mb-lg"><div class="card-body">' +
+        '<h3 style="margin:0 0 12px;font-size:16px">Riwayat Booking (Auto-Lock 24 Jam)</h3>' +
+        (!bks.length
+          ? '<p class="text-muted">Belum ada pengajuan booking. <a href="#/" style="color:var(--primary);font-weight:700">Pilih kamar sekarang →</a></p>'
+          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID &amp; Kamar</th><th>Paket &amp; Voucher</th><th>Total / DP Min.</th><th>Batas Kunci (Hold)</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+            bks.map(function (b) {
+              return '<tr>' +
+                '<td><strong>' + GS.esc(b.id_booking) + '</strong><br>Kamar ' + GS.esc(b.no_kamar) + '</td>' +
+                '<td>' + GS.esc(b.nama_paket) + (b.kode_voucher ? '<br><span class="badge badge-promo">' + GS.esc(b.kode_voucher) + ' (-' + GS.rp(b.potongan_voucher) + ')</span>' : '') + '</td>' +
+                '<td class="tabular-nums">' + GS.rp(b.total_bayar) + '<br><span class="text-muted" style="font-size:11.5px">DP: ' + GS.rp(b.dp_nominal) + '</span></td>' +
+                '<td>' + (b.status_booking === 'Menunggu Bayar' ? '<span class="badge badge-hold">' + GS.fmtCountdown(b.hold_until) + '</span>' : '-') + '</td>' +
+                '<td>' + GS.statusBadge(b.status_booking) + '</td>' +
+                '<td>' + (b.status_booking === 'Menunggu Bayar' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.openUploadDpModal(\'' + GS.esc(b.id_booking) + '\')">Unggah Bukti DP</button>' : '<span class="text-muted">-</span>') + '</td>' +
+              '</tr>';
+            }).join('') + '</tbody></table></div>') +
+      '</div></div>' +
+      '<div class="card"><div class="card-body">' +
+        '<div class="flex items-center justify-between mb-sm"><h3 style="margin:0;font-size:16px">Jadwal Survey Saya</h3><a href="#/survey" class="btn btn-outline-primary btn-sm">+ Jadwalkan Survey</a></div>' +
+        (!srvs.length ? '<p class="text-muted">Belum ada jadwal survey.</p>'
+          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Kamar Minat</th><th>Tanggal &amp; Jam</th><th>Status</th></tr></thead><tbody>' +
+            srvs.map(function (s) { return '<tr><td>' + GS.esc(s.id_survey) + '</td><td>' + GS.esc(s.no_kamar_minat) + '</td><td>' + GS.fmtDate(s.tgl_survey) + ' • ' + GS.esc(s.jam_survey) + '</td><td>' + GS.statusBadge(s.status_survey) + '</td></tr>'; }).join('') +
+            '</tbody></table></div>') +
+      '</div></div>';
+    renderResidentShell_('booking', body);
+  }
+
+  GS.openUploadDpModal = function (idBooking) {
+    let b64 = '';
+    GS.openModal(
+      'Unggah Bukti Transfer DP (' + idBooking + ')',
+      '<p class="text-muted" style="font-size:13px">Transfer ke: <strong>' + GS.esc((getRes_().settings || {}).REKENING_BANK || '') + '</strong></p>' +
+      '<div class="field"><label>Foto Bukti Transfer DP</label><input id="dp-file" type="file" accept="image/*" class="input" style="padding-top:7px"><span id="dp-st" class="field-hint">Pilih file gambar bukti transfer.</span></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-dp-send">Kirim Bukti DP</button>'
+    );
+    document.getElementById('dp-file').onchange = async function (e) {
+      if (!e.target.files[0]) return;
+      b64 = await GS.compressImage(e.target.files[0], 1000, 0.78);
+      document.getElementById('dp-st').innerHTML = '<strong style="color:#166534">✓ Gambar siap dikirim.</strong>';
+    };
+    document.getElementById('btn-dp-send').onclick = async function () {
+      if (!b64) return GS.toast('Pilih foto bukti transfer DP.', 'warning');
+      const res = await GS.api('uploadBookingProof', { id_booking: idBooking, bukti_base64: b64 });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('booking'); }
+      else GS.toast(res.message, 'error');
+    };
+  };
+
+  function renderResComplaints_(rd) {
+    const list = rd.complaints || [];
+    const body =
+      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Keluhan &amp; Perbaikan Fasilitas</h2>' +
+      '<div class="split-60-40">' +
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 12px;font-size:16px">Riwayat Tiket Keluhan</h3>' +
+          (!list.length
+            ? '<div class="empty-state"><div class="empty-icon">' + GS.icon('check', 24) + '</div><p class="text-muted">Semua fasilitas kamar Anda dalam kondisi prima.</p></div>'
+            : list.map(function (c) {
+                const st = c.status;
+                return '<div style="border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff">' +
+                  '<div class="flex items-center justify-between flex-wrap gap-xs"><strong>' + GS.esc(c.id_keluhan) + ' • ' + GS.esc(c.kategori) + '</strong><span class="text-muted" style="font-size:11.5px">' + GS.fmtDateTime(c.created_at) + '</span></div>' +
+                  '<p style="margin:8px 0;font-size:13.5px">' + GS.esc(c.deskripsi) + '</p>' +
+                  '<div class="stepper">' +
+                    '<span class="step-dot ' + (st === 'Dilaporkan' ? 'current' : 'done') + '">1. Dilaporkan</span>' +
+                    '<span class="step-dot ' + (st === 'Diproses' ? 'current' : (st === 'Selesai' ? 'done' : '')) + '">2. Diproses</span>' +
+                    '<span class="step-dot ' + (st === 'Selesai' ? 'done' : '') + '">3. Selesai</span>' +
+                  '</div>' +
+                  (c.tanggapan_admin ? '<div style="background:var(--surface);border-left:3px solid var(--secondary);padding:10px 12px;border-radius:6px;font-size:12.5px;margin-top:8px"><strong>Tanggapan Pengelola:</strong> ' + GS.esc(c.tanggapan_admin) + '</div>' : '') +
+                '</div>';
+              }).join('')) +
+        '</div></div>' +
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 12px;font-size:16px">Kirim Laporan Kendala</h3>' +
+          '<form id="form-complaint">' +
+            '<div class="field"><label>Kategori Fasilitas</label><select id="cl-kat" class="select"><option>AC</option><option>WiFi</option><option>Water Heater</option><option>Smart TV</option><option>Listrik / Air</option><option>Kebersihan</option><option>Lainnya</option></select></div>' +
+            '<div class="field"><label>Deskripsi Kendala</label><textarea id="cl-desk" class="textarea" required placeholder="Jelaskan kendala di kamar Anda..."></textarea></div>' +
+            '<div class="field"><label>Foto Kendala (Opsional)</label><input id="cl-foto" type="file" accept="image/*" class="input" style="padding-top:7px"></div>' +
+            '<button type="submit" class="btn btn-primary w-full">' + GS.icon('wrench', 15) + ' Kirim Laporan</button>' +
+          '</form>' +
+        '</div></div>' +
+      '</div>';
+
+    renderResidentShell_('keluhan', body);
+    let fotoB64 = '';
+    document.getElementById('cl-foto').onchange = async function (e) { if (e.target.files[0]) fotoB64 = await GS.compressImage(e.target.files[0], 900, 0.75); };
+    document.getElementById('form-complaint').onsubmit = async function (e) {
+      e.preventDefault();
+      const res = await GS.api('createComplaint', { kategori: document.getElementById('cl-kat').value, deskripsi: document.getElementById('cl-desk').value, foto_base64: fotoB64 });
+      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('keluhan'); }
+      else GS.toast(res.message, 'error');
+    };
+  }
+
+  function renderResProfile_(rd) {
+    const p = rd.profile || {};
+    const inv = (rd.inventories || [])[0];
+    let invItems = [];
+    try { invItems = inv ? JSON.parse(inv.item_checklist_json || '[]') : []; } catch (e) {}
+
+    const body =
+      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Profil Identitas &amp; Kontak Darurat Wali</h2>' +
+      '<div class="split-50-50">' +
+        '<div class="card"><div class="card-body">' +
+          '<form id="form-profile">' +
+            '<div class="field"><label>Nama Lengkap</label><input id="pr-nama" class="input" required value="' + GS.esc(p.nama_lengkap || '') + '"></div>' +
+            '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
+            '<div class="field"><label>Status Arsip KTP / KTM (Privat)</label>' +
+              '<div class="mb-sm">' + (p.has_ktp ? '<span class="badge badge-avail">' + GS.icon('lock', 12) + ' Tersimpan Aman di Drive Privat Admin</span>' : '<span class="badge badge-hold">Belum Diunggah</span>') + '</div>' +
+              '<input id="pr-ktp" type="file" accept="image/*" class="input" style="padding-top:7px">' +
+            '</div>' +
+            '<div class="form-grid-2">' +
+              '<div class="field"><label>Nama Orang Tua / Wali</label><input id="pr-wali" class="input" value="' + GS.esc(p.nama_wali || '') + '"></div>' +
+              '<div class="field"><label>Hubungan</label><input id="pr-hub" class="input" value="' + GS.esc(p.hubungan_wali || 'Orang Tua') + '"></div>' +
+            '</div>' +
+            '<div class="field"><label>No. WA Darurat Orang Tua / Wali</label><input id="pr-wa-wali" class="input" value="' + GS.esc(p.no_wa_wali || '') + '"></div>' +
+            '<button type="submit" class="btn btn-primary w-full">Simpan Profil &amp; Kontak Wali</button>' +
+          '</form>' +
+        '</div></div>' +
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 10px;font-size:16px">Checklist Inventaris Serah Terima Kamar</h3>' +
+          (!invItems.length ? '<p class="text-muted">Belum ada catatan serah terima inventaris kamar.</p>'
+            : '<div class="text-muted mb-sm" style="font-size:12px">' + GS.esc(inv.jenis_cek) + ' • ' + GS.fmtDate(inv.tgl_cek) + '</div>' +
+              invItems.map(function (it) {
+                return '<div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--outline);font-size:13px"><span>' + GS.esc(it.item) + '</span><span class="badge badge-avail">' + GS.esc(it.kondisi) + '</span></div>';
+              }).join('')) +
+        '</div></div>' +
+      '</div>';
+
+    renderResidentShell_('profil', body);
+    let ktpB64 = '';
+    document.getElementById('pr-ktp').onchange = async function (e) { if (e.target.files[0]) ktpB64 = await GS.compressImage(e.target.files[0], 1000, 0.75); };
+    document.getElementById('form-profile').onsubmit = async function (e) {
+      e.preventDefault();
+      const res = await GS.api('updateResidentProfile', {
+        nama_lengkap: document.getElementById('pr-nama').value,
+        no_wa: document.getElementById('pr-wa').value,
+        nama_wali: document.getElementById('pr-wali').value,
+        hubungan_wali: document.getElementById('pr-hub').value,
+        no_wa_wali: document.getElementById('pr-wa-wali').value,
+        ktp_base64: ktpB64
+      });
+      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('profil'); }
+      else GS.toast(res.message, 'error');
+    };
+  }
+
+  function renderResRenewal_(rd) {
+    const k = rd.contract;
+    const pakets = (GS.state.publicData && GS.state.publicData.paket) || [];
+    const body =
+      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Pindah (Check-out)</h2>' +
+      (!k
+        ? '<div class="empty-state"><p class="text-muted">Fitur ini aktif bagi penghuni dengan kontrak berjalan.</p></div>'
+        : '<div class="split-50-50">' +
+            '<div class="card"><div class="card-body">' +
+              '<h3 style="margin:0 0 10px;font-size:17px">Ajukan Perpanjangan Sewa</h3>' +
+              '<p class="text-muted" style="font-size:12.5px">Kontrak aktif Kamar ' + GS.esc(k.no_kamar) + ' berakhir pada <strong>' + GS.fmtDate(k.tgl_selesai) + '</strong>.</p>' +
+              '<form id="form-renew">' +
+                '<div class="field"><label>Pilih Paket Perpanjangan</label><select id="rn-pkt" class="select">' +
+                  pakets.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' — ' + GS.rp(p.harga_promo || p.harga_asli) + '</option>'; }).join('') +
+                '</select></div>' +
+                '<div class="field"><label>Kode Voucher Promo (Opsional)</label><input id="rn-vc" class="input" placeholder="Contoh: SUJIVA200" style="text-transform:uppercase"></div>' +
+                '<div class="field"><label>Catatan</label><input id="rn-note" class="input" placeholder="Catatan tambahan..."></div>' +
+                '<button type="submit" class="btn btn-primary w-full">Ajukan Perpanjangan Sewa</button>' +
+              '</form>' +
+            '</div></div>' +
+            '<div class="card"><div class="card-body">' +
+              '<h3 style="margin:0 0 10px;font-size:17px;color:var(--error)">Lapor Rencana Pindah (Check-out)</h3>' +
+              '<p class="text-muted" style="font-size:12.5px">Sampaikan minimal H-14 agar pengelola dapat menjadwalkan pemeriksaan Checklist Inventaris Kamar.</p>' +
+              '<form id="form-moveout">' +
+                '<div class="field"><label>Tanggal Rencana Keluar</label><input id="mo-tgl" type="date" class="input" required></div>' +
+                '<div class="field"><label>Alasan / Catatan Check-out</label><textarea id="mo-alasan" class="textarea" placeholder="Misal: lulus kuliah / pindah kota..."></textarea></div>' +
+                '<button type="submit" class="btn btn-outline-danger w-full">Kirim Laporan Rencana Pindah</button>' +
+              '</form>' +
+            '</div></div>' +
+          '</div>');
+
+    renderResidentShell_('perpanjangan', body);
+    const fR = document.getElementById('form-renew');
+    if (fR && k) {
+      fR.onsubmit = async function (e) {
+        e.preventDefault();
+        const res = await GS.api('requestRenewal', { id_kontrak: k.id_kontrak, id_paket: document.getElementById('rn-pkt').value, kode_voucher: document.getElementById('rn-vc').value, catatan: document.getElementById('rn-note').value });
+        if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('beranda'); }
+        else GS.toast(res.message, 'error');
+      };
+    }
+    const fM = document.getElementById('form-moveout');
+    if (fM && k) {
+      fM.onsubmit = async function (e) {
+        e.preventDefault();
+        const res = await GS.api('requestMoveOut', { id_kontrak: k.id_kontrak, tgl_rencana_keluar: document.getElementById('mo-tgl').value, alasan: document.getElementById('mo-alasan').value });
+        if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('beranda'); }
+        else GS.toast(res.message, 'error');
+      };
+    }
+  }
+})(window.GS);

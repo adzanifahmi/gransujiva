@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Grand Sujiva — Kos Putri Eksklusif Malang</title>
+  <meta name="description" content="Grand Sujiva — Kos Putri Eksklusif 42 Kamar di Jl. Indah Dieng D No. 6, Malang. Ketersediaan real-time, harga promo & voucher, booking aman, E-Kontrak & kwitansi QR resmi.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+
+  <!-- Preconnect untuk memangkas latensi GAS REST & Google Fonts (Prinsip 9) -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Design System CSS murni (tanpa runtime CDN compiler berat) -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Banner Status Offline / Mode Pratinjau -->
+  <div id="top-status-banner" class="hidden"></div>
+
+  <!-- Wadah Utama Single Page Application -->
+  <div id="app-shell">
+    <div class="boot-splash">
+      <img src="assets/logo.png" alt="Logo Grand Sujiva" class="boot-logo">
+      <div class="boot-title">GRAND SUJIVA</div>
+      <div class="boot-sub">Memuat ketersediaan 42 kamar...</div>
+    </div>
+  </div>
+
+  <!-- Layer Modal, Drawer, Toast & Print Area -->
+  <div id="modal-root"></div>
+  <div id="drawer-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <div id="print-root" class="print-only"></div>
+
+  <!-- Modular Vanilla JS (Urutan Wajib: config -> utils -> api -> views -> app) -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/views-public.js"></script>
+  <script src="js/views-resident.js"></script>
+  <script src="js/views-admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

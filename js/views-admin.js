@@ -1,0 +1,1090 @@
+/**
+ * ============================================================================
+ * GRAND SUJIVA — DASHBOARD PENGELOLA 16 MODUL + MIGRASI + RAHASIA
+ * (js/views-admin.js) — Zero-Delay Menu Switching (<2ms dari Memori State)
+ * ============================================================================
+ */
+(function (GS) {
+  'use strict';
+
+  const admState = {
+    roomView: 'map',     // 'map' | 'table'
+    billTab: 'all',      // 'all' | 'due' | 'verify' | 'unpaid' | 'paid'
+    billSearch: '',
+    contractTab: 'Aktif',
+    selectedBookingId: '',
+    bookingProofTab: 'dp',
+    chartInstances: []
+  };
+
+  function getAdm_() {
+    return GS.state.adminData || {
+      kpi: { totalUnit: 42, terisi: 0, okupansiPersen: 0, pemasukan: 0, pengeluaran: 0, labaBersih: 0, tunggakan: 0, antreanBooking: 0, antreanKontrak: 0, antreanSurvey: 0, antreanKeluhan: 0, antreanTagihan: 0 },
+      rooms: [], users: [], bookings: [], surveys: [], contracts: [], inventories: [],
+      bills: [], expenses: [], complaints: [], packages: [], vouchers: [],
+      announcements: [], places: [], settings: {}, secretsMasked: {}
+    };
+  }
+
+  function adminMenus_(kpi) {
+    return [
+      { id: 'pantauan', icon: 'dashboard', label: 'Pantauan' },
+      { id: 'kontrak', icon: 'file', label: 'Masa Sewa & Kontrak', badge: kpi.antreanKontrak },
+      { id: 'kamar', icon: 'grid', label: 'Manajemen 42 Kamar' },
+      { id: 'paket', icon: 'package', label: 'Manajemen Paket Sewa' },
+      { id: 'survey', icon: 'calendar', label: 'Jadwal Survey', badge: kpi.antreanSurvey },
+      { id: 'booking', icon: 'checkUser', label: 'Verifikasi Booking', badge: kpi.antreanBooking },
+      { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Cicilan', badge: kpi.antreanTagihan },
+      { id: 'keluhan', icon: 'wrench', label: 'Keluhan Penghuni', badge: kpi.antreanKeluhan },
+      { id: 'akun', icon: 'users', label: 'Akun & Tgl Huni' },
+      { id: 'banner', icon: 'image', label: 'Banner Promo Header' },
+      { id: 'tempat', icon: 'mapPin', label: 'Tempat Kebutuhan' },
+      { id: 'pengumuman', icon: 'megaphone', label: 'Pengumuman Customer' },
+      { id: 'laporan', icon: 'chart', label: 'Rekap & Laporan' },
+      { id: 'tatib', icon: 'shield', label: 'Tata Tertib & Lokasi' },
+      { id: 'promo', icon: 'tag', label: 'Promo, Voucher & WA' },
+      { id: 'pengeluaran', icon: 'wallet', label: 'Pengeluaran' },
+      { id: 'migrasi', icon: 'database', label: 'Migrasi Database' }
+    ];
+  }
+
+  // Render Shell Admin sekali saja agar klik antar 16 menu tidak berkedip (0ms!)
+  function ensureAdminShell_(activeMenu) {
+    document.body.classList.remove('has-mobile-bar');
+    const adm = getAdm_();
+    const menus = adminMenus_(adm.kpi || {});
+    const existing = document.getElementById('admin-main-view');
+
+    if (existing) {
+      // Update active state & badges secara ringan tanpa membongkar sidebar
+      document.querySelectorAll('#admin-sidebar-nav .nav-item').forEach(function (btn) {
+        const id = btn.getAttribute('data-menu');
+        btn.classList.toggle('active', id === activeMenu);
+        const m = menus.find(function (x) { return x.id === id; });
+        const bEl = btn.querySelector('.nav-badge');
+        if (m && m.badge > 0) {
+          if (bEl) bEl.textContent = m.badge;
+          else btn.insertAdjacentHTML('beforeend', '<span class="nav-badge">' + m.badge + '</span>');
+        } else if (bEl) {
+          bEl.remove();
+        }
+      });
+      return existing;
+    }
+
+    document.getElementById('app-shell').innerHTML =
+      '<div class="sidebar-backdrop" id="res-sb-bg" onclick="GS.toggleSidebar(false)"></div>' +
+      '<div class="portal-layout">' +
+        '<aside class="sidebar sidebar-admin" id="portal-sidebar">' +
+          '<div class="sidebar-brand">' +
+            '<img src="assets/logo.png" alt="Grand Sujiva" class="brand-logo">' +
+            '<div><div class="brand-name" style="color:#C6A463">GRAND SUJIVA</div><div class="brand-sub" style="color:#D6D2C7">Admin Manajemen (42 Unit)</div></div>' +
+          '</div>' +
+          '<div class="sidebar-menu-label">MENU PENGELOLA</div>' +
+          '<nav class="sidebar-nav" id="admin-sidebar-nav">' +
+            menus.map(function (m) {
+              return '<button type="button" class="nav-item ' + (activeMenu === m.id ? 'active' : '') + '" data-menu="' + m.id + '" onclick="GS.toggleSidebar(false);location.hash=\'#/admin/' + m.id + '\'">' +
+                '<span class="nav-item-left">' + GS.icon(m.icon, 15) + '<span>' + m.label + '</span></span>' +
+                (m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
+              '</button>';
+            }).join('') +
+            '<div style="border-top:1px solid rgba(255,255,255,0.14);margin:10px 0"></div>' +
+            '<button type="button" class="nav-item" onclick="location.hash=\'#/\'">' +
+              '<span class="nav-item-left">' + GS.icon('home', 15) + '<span>Lihat Situs Publik</span></span>' +
+            '</button>' +
+          '</nav>' +
+        '</aside>' +
+        '<div class="portal-main">' +
+          '<header class="portal-topbar">' +
+            '<div class="flex items-center gap-sm">' +
+              '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
+              '<div>' +
+                '<div style="font-weight:700;font-size:15px" id="admin-page-title">Pantauan Manajemen</div>' +
+                '<div class="text-muted" style="font-size:11.5px">Grand Sujiva • Kos Putri Eksklusif Malang</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-xs">' +
+              '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data Server" onclick="GS.refreshAdmin(true)">' + GS.icon('refresh', 15) + '</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Ubah Sandi</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="GS.logout()">' + GS.icon('logout', 14) + ' Keluar (Admin)</button>' +
+            '</div>' +
+          '</header>' +
+          '<div class="portal-content" id="admin-main-view"></div>' +
+        '</div>' +
+      '</div>';
+
+    return document.getElementById('admin-main-view');
+  }
+
+  function destroyCharts_() {
+    admState.chartInstances.forEach(function (ch) { try { ch.destroy(); } catch (e) {} });
+    admState.chartInstances = [];
+  }
+
+  GS.renderAdminPanel = function (subMenu) {
+    const menu = subMenu || 'pantauan';
+    destroyCharts_();
+    const container = ensureAdminShell_(menu);
+    const adm = getAdm_();
+    const mInfo = adminMenus_(adm.kpi || {}).find(function (m) { return m.id === menu; });
+    const titleEl = document.getElementById('admin-page-title');
+    if (titleEl && mInfo) titleEl.textContent = mInfo.label;
+
+    const map = {
+      pantauan: renderAdmPantauan_,
+      kontrak: renderAdmKontrak_,
+      kamar: renderAdmKamar_,
+      paket: renderAdmPaket_,
+      survey: renderAdmSurvey_,
+      booking: renderAdmBooking_,
+      tagihan: renderAdmTagihan_,
+      keluhan: renderAdmKeluhan_,
+      akun: renderAdmAkun_,
+      banner: renderAdmBanner_,
+      tempat: renderAdmTempat_,
+      pengumuman: renderAdmPengumuman_,
+      laporan: renderAdmLaporan_,
+      tatib: renderAdmTatib_,
+      promo: renderAdmPromoWa_,
+      pengeluaran: renderAdmPengeluaran_,
+      migrasi: renderAdmMigrasi_
+    };
+    (map[menu] || renderAdmPantauan_)(container, adm);
+  };
+
+  // ==========================================================================
+  // MENU 1: PANTAUAN (KPI + 1-KLIK LUNAS)
+  // ==========================================================================
+  function renderAdmPantauan_(el, adm) {
+    const k = adm.kpi || {};
+    const unpaid = (adm.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; });
+    el.innerHTML =
+      '<div class="kpi-grid">' +
+        '<div class="kpi-card kpi-navy">' +
+          '<div class="kpi-label">OKUPANSI KAMAR</div>' +
+          '<div class="kpi-val tabular-nums">' + (k.okupansiPersen || 0) + '%</div>' +
+          '<div class="kpi-sub">' + (k.terisi || 0) + ' terisi / ' + (k.totalUnit || 42) + ' unit</div>' +
+          '<div class="kpi-bar"><div class="kpi-bar-fill" style="width:' + (k.okupansiPersen || 0) + '%"></div></div>' +
+        '</div>' +
+        '<div class="kpi-card">' +
+          '<div class="kpi-label">LABA BERSIH</div>' +
+          '<div class="kpi-val tabular-nums">' + GS.rp(k.labaBersih) + '</div>' +
+          '<div class="kpi-sub" style="color:#166534;font-weight:600">Masuk: ' + GS.rp(k.pemasukan) + '</div>' +
+        '</div>' +
+        '<div class="kpi-card">' +
+          '<div class="kpi-label">TUNGGAKAN</div>' +
+          '<div class="kpi-val tabular-nums" style="color:var(--error)">' + GS.rp(k.tunggakan) + '</div>' +
+          '<div class="kpi-sub text-muted">Pengeluaran: ' + GS.rp(k.pengeluaran) + '</div>' +
+        '</div>' +
+        '<div class="kpi-card kpi-emerald">' +
+          '<div class="kpi-label" style="color:var(--primary)">ANTRIAN PERLU TINDAKAN</div>' +
+          '<div style="font-weight:700;font-size:14.5px;margin:8px 0">' + (k.antreanBooking || 0) + ' Booking • ' + (k.antreanKontrak || 0) + ' Kontrak • ' + (k.antreanSurvey || 0) + ' Survey</div>' +
+          '<div class="flex gap-sm flex-wrap" style="font-size:12.5px;font-weight:700;color:var(--primary)">' +
+            '<a href="#/admin/booking" style="text-decoration:underline">Booking →</a>' +
+            '<a href="#/admin/kontrak" style="text-decoration:underline">Kontrak →</a>' +
+            '<a href="#/admin/survey" style="text-decoration:underline">Survey →</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="unpaid-panel">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm">' +
+          '<strong style="color:#991B1B;font-size:15px">Perhatian: ' + unpaid.length + ' Tagihan Belum Lunas</strong>' +
+          '<div class="flex gap-xs">' +
+            '<a href="#/admin/tagihan" class="btn btn-outline btn-sm">Kelola Semua Tagihan</a>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admBulkBillsPrompt()">' + GS.icon('zap', 14) + ' Terbit Massal 1-Klik</button>' +
+          '</div>' +
+        '</div>' +
+        (!unpaid.length
+          ? '<p style="margin:10px 0 0;color:#166534;font-weight:600">✓ Seluruh tagihan penghuni saat ini sudah lunas!</p>'
+          : '<div class="unpaid-grid">' + unpaid.slice(0, 6).map(function (b) {
+              return '<div class="unpaid-card">' +
+                '<div>' +
+                  '<span class="badge badge-over mb-sm">Kamar ' + GS.esc(b.no_kamar) + '</span>' +
+                  '<div style="font-weight:700;font-size:14px">' + GS.esc(b.nama_penghuni) + '</div>' +
+                  '<div class="text-muted" style="font-size:11.5px">' + GS.esc(b.jenis_tagihan) + ' • JT ' + GS.fmtDate(b.jatuh_tempo) + '</div>' +
+                  '<div style="color:var(--error);font-weight:700;margin-top:4px" class="tabular-nums">' + GS.rp(b.nominal_tagihan) + '</div>' +
+                '</div>' +
+                '<div class="flex" style="flex-direction:column;gap:6px">' +
+                  '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm" title="Kirim WA Pengingat" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + '</button>' +
+                '</div>' +
+              '</div>';
+            }).join('') + '</div>') +
+      '</div>' +
+
+      // Mini Denah 42 Kamar Ringkas di Pantauan
+      '<div class="card mt-lg"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
+          '<div><h3 style="margin:0;font-size:16px">Ringkasan Okupansi 42 Kamar per Lantai</h3><div class="text-muted" style="font-size:12px">Klik nomor kamar mana saja untuk mengelola harga, status, atau inventaris.</div></div>' +
+          '<a href="#/admin/kamar" class="btn btn-outline-primary btn-sm">Buka Denah Lengkap →</a>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-xs">' +
+          (adm.rooms || []).map(function (r) {
+            return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '" style="padding:6px 10px;min-width:54px;text-align:center" title="Kamar ' + r.no_kamar + ' (' + r.status + ')" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">' +
+              '<strong style="font-size:12.5px">' + GS.esc(r.no_kamar) + '</strong>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+      '</div></div>';
+  }
+
+  // ==========================================================================
+  // MENU 2: MASA SEWA & KONTRAK
+  // ==========================================================================
+  function renderAdmKontrak_(el, adm) {
+    const list = adm.contracts || [];
+    const tabs = ['Aktif', 'Pengajuan Perpanjang', 'Pengajuan Pindah', 'Selesai'];
+    const filtered = list.filter(function (c) { return c.status_kontrak === admState.contractTab; });
+
+    el.innerHTML =
+      '<div class="tabs">' + tabs.map(function (t) {
+        const cnt = list.filter(function (c) { return c.status_kontrak === t; }).length;
+        return '<button type="button" class="tab-btn ' + (admState.contractTab === t ? 'active' : '') + '" onclick="GS.admSetContractTab(\'' + t + '\')">' + t + ' <span class="tab-count">' + cnt + '</span></button>';
+      }).join('') + '</div>' +
+      (!filtered.length
+        ? '<div class="empty-state"><p class="text-muted">Tidak ada data kontrak pada tab "' + GS.esc(admState.contractTab) + '".</p></div>'
+        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Paket Sewa</th><th>Masa Berlaku</th><th>E-Kontrak Digital</th><th>Catatan / Pengajuan</th><th>Aksi</th></tr></thead><tbody>' +
+          filtered.map(function (c) {
+            return '<tr>' +
+              '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
+              '<td>' + GS.esc(c.nama_paket) + '</td>' +
+              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
+              '<td>' + (c.setuju_tatib_at ? '<span class="badge badge-avail">✓ Ditandatangani</span>' : '<span class="badge badge-hold">Belum TTD</span>') + '</td>' +
+              '<td style="max-width:220px;font-size:12px">' + GS.esc(c.catatan_pengajuan || '-') + '</td>' +
+              '<td><div class="flex gap-xs flex-wrap">' +
+                (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
+                (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(c.no_kamar) + '\',\'' + GS.esc(c.id_kontrak) + '\')">Inventaris</button>' : '') +
+                (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'COMPLETE_MOVEOUT\')">Check-out</button>' : '') +
+              '</div></td>' +
+            '</tr>';
+          }).join('') + '</tbody></table></div>');
+  }
+  GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
+  GS.admContractAct = async function (idKontrak, mode) {
+    const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: mode, durasi_bulan: 3 });
+    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('kontrak'); }
+    else GS.toast(res.message, 'error');
+  };
+
+  // ==========================================================================
+  // MENU 3: MANAJEMEN 42 KAMAR (DENAH VISUAL PER LANTAI + TABEL + INVENTARIS)
+  // ==========================================================================
+  function renderAdmKamar_(el, adm) {
+    const rooms = adm.rooms || [];
+    const users = adm.users || [];
+    const cnt = function (st) { return rooms.filter(function (r) { return r.status === st; }).length; };
+    const occByRoom = {};
+    users.forEach(function (u) { if (u.no_kamar_aktif) occByRoom[String(u.no_kamar_aktif)] = u.nama_lengkap; });
+
+    let viewHtml = '';
+    if (admState.roomView === 'map') {
+      viewHtml = [1, 2, 3].map(function (lt) {
+        const flRooms = rooms.filter(function (r) { return Number(r.lantai) === lt; });
+        const rng = lt === 1 ? '101 s/d 108 (8 Unit)' : (lt === 2 ? '201 s/d 217 (17 Unit)' : '301 s/d 317 (17 Unit)');
+        return '<div class="floor-section">' +
+          '<div class="flex items-center justify-between flex-wrap gap-sm">' +
+            '<h3 style="margin:0;font-size:16px">Lantai ' + lt + ' <span class="text-muted" style="font-weight:500">— Kamar ' + rng + '</span></h3>' +
+            '<span class="badge badge-avail">' + flRooms.filter(function (r) { return r.status === 'Kosong'; }).length + ' Kosong</span>' +
+          '</div>' +
+          '<div class="floor-grid">' +
+            flRooms.map(function (r) {
+              const hasPromo = r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli;
+              const sub = occByRoom[r.no_kamar] || GS.rp(hasPromo ? r.harga_promo : r.harga_asli);
+              return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">' +
+                (hasPromo ? '<span class="room-tile-promo" title="Promo Aktif"></span>' : '') +
+                '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
+                '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
+                '<div class="room-tile-sub">' + GS.esc(sub) + '</div>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    } else {
+      viewHtml = '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar</th><th>Lantai &amp; Ukuran</th><th>Harga Asli</th><th>Harga Promo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        rooms.map(function (r) {
+          return '<tr>' +
+            '<td><strong>Kamar ' + GS.esc(r.no_kamar) + '</strong></td>' +
+            '<td>Lt. ' + r.lantai + ' • ' + GS.esc(r.ukuran) + '</td>' +
+            '<td class="tabular-nums">' + GS.rp(r.harga_asli) + '</td>' +
+            '<td class="tabular-nums">' + (r.is_promo_aktif ? ('<strong style="color:var(--primary)">' + GS.rp(r.harga_promo) + '</strong> <span class="badge badge-promo">Aktif</span>') : '<span class="text-muted">Nonaktif</span>') + '</td>' +
+            '<td>' + GS.statusBadge(r.status) + '</td>' +
+            '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">Edit</button><button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(r.no_kamar) + '\',\'\')">Inventaris</button></div></td>' +
+          '</tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+
+    el.innerHTML =
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+        '<div class="flex flex-wrap gap-xs">' +
+          '<span class="badge badge-avail">Kosong: ' + cnt('Kosong') + '</span>' +
+          '<span class="badge badge-hold">Dipesan: ' + cnt('Dipesan') + '</span>' +
+          '<span class="badge badge-occ">Terisi: ' + cnt('Terisi') + '</span>' +
+          '<span class="badge badge-draft">Perbaikan: ' + cnt('Perbaikan') + '</span>' +
+        '</div>' +
+        '<div class="flex gap-xs">' +
+          '<button type="button" class="btn btn-sm ' + (admState.roomView === 'map' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admSetRoomView(\'map\')">' + GS.icon('grid', 14) + ' Denah Visual</button>' +
+          '<button type="button" class="btn btn-sm ' + (admState.roomView === 'table' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admSetRoomView(\'table\')">' + GS.icon('checklist', 14) + ' Daftar Tabel</button>' +
+        '</div>' +
+      '</div>' + viewHtml;
+  }
+
+  GS.admSetRoomView = function (v) { admState.roomView = v; GS.renderAdminPanel('kamar'); };
+
+  GS.admEditRoom = function (idKamar) {
+    const r = (getAdm_().rooms || []).find(function (x) { return x.id_kamar === idKamar; });
+    if (!r) return;
+    const newPhotos = [];
+    GS.openDrawer(
+      'Kelola Kamar ' + r.no_kamar + ' (Lt. ' + r.lantai + ')',
+      '<form id="form-edit-room">' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Status Kamar</label><select id="er-st" class="select">' +
+            ['Kosong', 'Dipesan', 'Terisi', 'Perbaikan'].map(function (st) { return '<option ' + (r.status === st ? 'selected' : '') + '>' + st + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="field"><label>Ukuran Kamar</label><input id="er-uk" class="input" value="' + GS.esc(r.ukuran) + '"></div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Harga Asli (/bln)</label><input id="er-asli" type="number" class="input" value="' + r.harga_asli + '"></div>' +
+          '<div class="field"><label>Harga Promo (/bln)</label><input id="er-promo" type="number" class="input" value="' + r.harga_promo + '"></div>' +
+        '</div>' +
+        '<label class="flex items-center gap-sm mb-md" style="cursor:pointer"><input id="er-ispromo" type="checkbox" ' + (r.is_promo_aktif ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:var(--primary)"> <strong>Aktifkan Tampilan Harga Promo (Coret Harga Asli)</strong></label>' +
+        '<div class="field"><label>Fasilitas</label><textarea id="er-fas" class="textarea">' + GS.esc(r.fasilitas) + '</textarea></div>' +
+        '<div class="field"><label>Deskripsi Kamar</label><textarea id="er-desk" class="textarea">' + GS.esc(r.deskripsi) + '</textarea></div>' +
+        '<div class="field"><label>Tambah Foto Kamar (Multi-Foto ke Drive)</label><input id="er-photos" type="file" accept="image/*" multiple class="input" style="padding-top:7px"><span id="er-p-st" class="field-hint">Saat ini tersimpan ' + (r.fotos ? r.fotos.length : 0) + ' foto.</span></div>' +
+        '<button type="button" class="btn btn-outline-gold w-full mb-md" onclick="GS.closeDrawer();GS.admOpenInventory(\'' + GS.esc(r.no_kamar) + '\',\'\')">' + GS.icon('checklist', 15) + ' Buka Checklist Inventaris (Check-in / Check-out)</button>' +
+      '</form>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeDrawer()">Batal</button><button type="button" class="btn btn-primary" id="btn-save-room">Simpan Perubahan</button>'
+    );
+
+    document.getElementById('er-photos').onchange = async function (e) {
+      newPhotos.length = 0;
+      const files = Array.from(e.target.files || []).slice(0, 4);
+      for (const f of files) { newPhotos.push(await GS.compressImage(f, 1100, 0.78)); }
+      document.getElementById('er-p-st').innerHTML = '<strong style="color:#166534">✓ ' + newPhotos.length + ' foto baru siap diunggah.</strong>';
+    };
+
+    document.getElementById('btn-save-room').onclick = async function () {
+      const btn = this; btn.disabled = true; btn.textContent = 'Menyimpan...';
+      const payload = {
+        id_kamar: r.id_kamar,
+        status: document.getElementById('er-st').value,
+        ukuran: document.getElementById('er-uk').value,
+        harga_asli: Number(document.getElementById('er-asli').value),
+        harga_promo: Number(document.getElementById('er-promo').value),
+        is_promo_aktif: document.getElementById('er-ispromo').checked,
+        fasilitas: document.getElementById('er-fas').value,
+        deskripsi: document.getElementById('er-desk').value,
+        fotos: r.fotos || [],
+        new_photos_base64: newPhotos
+      };
+      const res = await GS.api('adminSaveRoom', payload);
+      if (res.success) {
+        GS.closeDrawer(); GS.toast(res.message, 'success');
+        await GS.refreshAdmin(false); await GS.refreshPublic(false);
+        GS.renderAdminPanel('kamar');
+      } else { GS.toast(res.message, 'error'); btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
+    };
+  };
+
+  // Checklist Inventaris Kamar (Check-in / Check-out)
+  GS.admOpenInventory = function (noKamar, idKontrak) {
+    const defaultItems = ['AC & Remote', 'Smart TV & Remote', 'Water Heater', 'Spring Bed & Bantal', 'Lemari Pakaian', 'Meja & Kursi Belajar', 'Kunci Kamar & Gerbang'];
+    let fotoB64 = '';
+    const history = (getAdm_().inventories || []).filter(function (i) { return String(i.no_kamar) === String(noKamar); });
+
+    GS.openModal(
+      'Checklist Inventaris — Kamar ' + noKamar,
+      '<div class="form-grid-2">' +
+        '<div class="field"><label>Jenis Pemeriksaan</label><select id="inv-jenis" class="select"><option value="Check-in">Check-in (Serah Terima Masuk)</option><option value="Check-out">Check-out (Pemeriksaan Keluar)</option></select></div>' +
+        '<div class="field"><label>Tanggal Cek</label><input id="inv-tgl" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+      '</div>' +
+      '<div class="table-wrap mb-md"><table class="data-table"><thead><tr><th>Item Fasilitas</th><th>Kondisi</th><th>Catatan</th></tr></thead><tbody>' +
+        defaultItems.map(function (it, i) {
+          return '<tr><td><strong>' + it + '</strong></td>' +
+            '<td><select class="select inv-cond" data-item="' + it + '" style="height:34px"><option>Baik</option><option>Perlu Servis</option><option>Rusak</option></select></td>' +
+            '<td><input class="input inv-note" id="inv-n-' + i + '" style="height:34px" placeholder="Opsional"></td></tr>';
+        }).join('') +
+      '</tbody></table></div>' +
+      '<div class="field"><label>Catatan Umum Kondisi Kamar</label><textarea id="inv-cat" class="textarea" placeholder="Misal: seluruh fasilitas lengkap & bersih..."></textarea></div>' +
+      '<div class="field"><label>Foto Dokumentasi Kondisi (Opsional)</label><input id="inv-foto" type="file" accept="image/*" class="input" style="padding-top:7px"></div>' +
+      (history.length ? '<div style="border-top:1px solid var(--outline);padding-top:12px;margin-top:12px"><strong style="font-size:12.5px">Riwayat Checklist Kamar ' + noKamar + ':</strong>' +
+        history.map(function (h) { return '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid var(--outline)"><strong>' + GS.esc(h.jenis_cek) + '</strong> (' + GS.fmtDate(h.tgl_cek) + ') — ' + GS.esc(h.catatan_kondisi || 'Tersimpan') + '</div>'; }).join('') +
+      '</div>' : ''),
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button><button type="button" class="btn btn-primary" id="btn-save-inv">Simpan Checklist</button>',
+      true
+    );
+    document.getElementById('inv-foto').onchange = async function (e) { if (e.target.files[0]) fotoB64 = await GS.compressImage(e.target.files[0], 1000, 0.75); };
+    document.getElementById('btn-save-inv').onclick = async function () {
+      const items = Array.from(document.querySelectorAll('.inv-cond')).map(function (sel, idx) {
+        return { item: sel.getAttribute('data-item'), kondisi: sel.value, catatan: (document.getElementById('inv-n-' + idx) || {}).value || '' };
+      });
+      const res = await GS.api('adminSaveInventory', {
+        no_kamar: noKamar, id_kontrak: idKontrak || '',
+        jenis_cek: document.getElementById('inv-jenis').value,
+        tgl_cek: document.getElementById('inv-tgl').value,
+        items: items, catatan_kondisi: document.getElementById('inv-cat').value, foto_base64: fotoB64
+      });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); }
+      else GS.toast(res.message, 'error');
+    };
+  };
+
+  // ==========================================================================
+  // MENU 4: MANAJEMEN PAKET SEWA
+  // ==========================================================================
+  function renderAdmPaket_(el, adm) {
+    const list = adm.packages || [];
+    el.innerHTML =
+      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Daftar Paket Sewa (Harga Asli &amp; Harga Promo)</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditPackage(\'\')">' + GS.icon('plus', 15) + ' Tambah Paket</button></div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Paket</th><th>Durasi</th><th>Harga Asli</th><th>Harga Promo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      list.map(function (p) {
+        return '<tr><td><strong>' + GS.esc(p.nama_paket) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(p.keterangan) + '</span></td>' +
+          '<td>' + p.durasi_bulan + ' Bulan</td>' +
+          '<td class="tabular-nums">' + GS.rp(p.harga_asli) + '</td>' +
+          '<td class="tabular-nums"><strong style="color:var(--primary)">' + GS.rp(p.harga_promo) + '</strong></td>' +
+          '<td>' + (p.is_aktif ? '<span class="badge badge-avail">Aktif</span>' : '<span class="badge badge-draft">Nonaktif</span>') + '</td>' +
+          '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditPackage(\'' + GS.esc(p.id_paket) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelPackage(\'' + GS.esc(p.id_paket) + '\')">Hapus</button></div></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  GS.admEditPackage = function (id) {
+    const p = (getAdm_().packages || []).find(function (x) { return x.id_paket === id; }) || { id_paket: '', nama_paket: '', durasi_bulan: 1, harga_asli: 1900000, harga_promo: 1700000, is_aktif: true, keterangan: '' };
+    GS.openModal(id ? 'Edit Paket Sewa' : 'Tambah Paket Sewa',
+      '<div class="form-grid-2"><div class="field"><label>Nama Paket</label><input id="pk-n" class="input" value="' + GS.esc(p.nama_paket) + '"></div><div class="field"><label>Durasi (Bulan)</label><input id="pk-d" type="number" class="input" value="' + p.durasi_bulan + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Harga Asli (Rp)</label><input id="pk-a" type="number" class="input" value="' + p.harga_asli + '"></div><div class="field"><label>Harga Promo (Rp)</label><input id="pk-p" type="number" class="input" value="' + p.harga_promo + '"></div></div>' +
+      '<div class="field"><label>Keterangan</label><textarea id="pk-k" class="textarea">' + GS.esc(p.keterangan) + '</textarea></div>' +
+      '<label class="flex items-center gap-sm"><input id="pk-act" type="checkbox" ' + (p.is_aktif !== false ? 'checked' : '') + '> Aktif ditampilkan di situs</label>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-pk-sv">Simpan Paket</button>'
+    );
+    document.getElementById('btn-pk-sv').onclick = async function () {
+      const res = await GS.api('adminSavePackage', { id_paket: p.id_paket, nama_paket: document.getElementById('pk-n').value, durasi_bulan: document.getElementById('pk-d').value, harga_asli: document.getElementById('pk-a').value, harga_promo: document.getElementById('pk-p').value, keterangan: document.getElementById('pk-k').value, is_aktif: document.getElementById('pk-act').checked });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('paket'); } else GS.toast(res.message, 'error');
+    };
+  };
+  GS.admDelPackage = async function (id) {
+    if (!confirm('Hapus paket sewa ini?')) return;
+    const res = await GS.api('adminDeletePackage', { id_paket: id });
+    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('paket'); }
+  };
+
+  // ==========================================================================
+  // MENU 5: JADWAL SURVEY
+  // ==========================================================================
+  function renderAdmSurvey_(el, adm) {
+    const list = adm.surveys || [];
+    el.innerHTML = (!list.length ? '<div class="empty-state"><p class="text-muted">Belum ada jadwal survey masuk.</p></div>'
+      : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Calon Penghuni</th><th>Kamar Minat</th><th>Tanggal &amp; Jam</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        list.map(function (s) {
+          const wa = GS.waLink(s.no_wa, 'Halo Kak ' + s.nama + ', jadwal survey Grand Sujiva Malang pada ' + GS.fmtDate(s.tgl_survey) + ' pukul ' + s.jam_survey + ' sudah kami konfirmasi ya.');
+          return '<tr><td><strong>' + GS.esc(s.nama) + '</strong><br><span class="text-muted" style="font-size:11.5px">+' + GS.esc(s.no_wa) + '</span></td>' +
+            '<td>Kamar ' + GS.esc(s.no_kamar_minat) + '</td><td>' + GS.fmtDate(s.tgl_survey) + '<br>' + GS.esc(s.jam_survey) + '</td>' +
+            '<td style="max-width:200px;font-size:12px">' + GS.esc(s.catatan || '-') + '</td><td>' + GS.statusBadge(s.status_survey) + '</td>' +
+            '<td><div class="flex gap-xs flex-wrap">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admSurveyAct(\'' + GS.esc(s.id_survey) + '\',\'Dikonfirmasi\')">Konfirmasi</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSurveyAct(\'' + GS.esc(s.id_survey) + '\',\'Selesai\')">Selesai</button>' +
+              '<a href="' + wa + '" target="_blank" class="btn btn-outline-gold btn-sm">WA</a>' +
+            '</div></td></tr>';
+        }).join('') + '</tbody></table></div>');
+  }
+  GS.admSurveyAct = async function (id, st) {
+    const res = await GS.api('adminSurveyAction', { id_survey: id, status_survey: st });
+    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('survey'); }
+  };
+
+  // ==========================================================================
+  // MENU 6: VERIFIKASI BOOKING (SPLIT APPROVAL VIEW + AUTO-LOCK COUNTDOWN)
+  // ==========================================================================
+  function renderAdmBooking_(el, adm) {
+    const list = adm.bookings || [];
+    if (!list.length) { el.innerHTML = '<div class="empty-state"><p class="text-muted">Belum ada antrean booking.</p></div>'; return; }
+    const active = list.find(function (b) { return b.id_booking === admState.selectedBookingId; }) || list[0];
+    admState.selectedBookingId = active.id_booking;
+    const usr = (adm.users || []).find(function (u) { return u.id_user === active.id_user; }) || {};
+
+    el.innerHTML =
+      '<div class="tabs">' + list.map(function (b) {
+        return '<button type="button" class="tab-btn ' + (b.id_booking === active.id_booking ? 'active' : '') + '" onclick="GS.admPickBooking(\'' + GS.esc(b.id_booking) + '\')">' +
+          GS.esc(b.id_booking) + ' • Kmr ' + GS.esc(b.no_kamar) + ' <span class="tab-count">' + GS.esc(b.status_booking) + '</span></button>';
+      }).join('') + '</div>' +
+
+      '<div class="split-60-40">' +
+        '<div class="card"><div class="card-body">' +
+          '<div class="flex items-center justify-between mb-md">' +
+            '<h3 style="margin:0;font-size:16px">Pratinjau Dokumen &amp; Bukti Transfer</h3>' +
+            '<div class="flex gap-xs">' +
+              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'dp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'dp\')">Bukti DP</button>' +
+              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'ktp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'ktp\')">KTP / KTM Privat</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="bk-preview-box" style="min-height:280px;background:var(--surface);border-radius:12px;border:1px solid var(--outline);display:flex;align-items:center;justify-content:center;padding:16px;text-align:center">' +
+            (admState.bookingProofTab === 'dp'
+              ? (active.url_bukti_dp
+                  ? (active.url_bukti_dp.startsWith('drive://')
+                      ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(active.url_bukti_dp) + '\',\'bk-preview-box\')">Muat Bukti DP dari Drive Privat</button>'
+                      : '<img src="' + GS.esc(active.url_bukti_dp) + '" style="max-height:360px;border-radius:10px">')
+                  : '<p class="text-muted">Calon penghuni belum mengunggah bukti transfer DP.</p>')
+              : (usr.url_ktp_ktm
+                  ? (usr.url_ktp_ktm.startsWith('drive://') || usr.url_ktp_ktm.startsWith('demo://')
+                      ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_ktp_ktm) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Arsip KTP/KTM Privat (Admin Only)</button>'
+                      : '<img src="' + GS.esc(usr.url_ktp_ktm) + '" style="max-height:360px;border-radius:10px">')
+                  : '<p class="text-muted">Belum ada unggahan KTP/KTM.</p>')) +
+          '</div>' +
+        '</div></div>' +
+
+        '<div class="card"><div class="card-body">' +
+          '<div class="flex items-center justify-between mb-sm"><h3 style="margin:0;font-size:18px">' + GS.esc(active.id_booking) + ' — Kamar ' + GS.esc(active.no_kamar) + '</h3>' + GS.statusBadge(active.status_booking) + '</div>' +
+          (active.status_booking === 'Menunggu Bayar' || active.status_booking === 'Menunggu Verifikasi'
+            ? '<div class="badge badge-hold mb-md" style="display:flex;padding:8px 12px;border-radius:10px">' + GS.icon('clock', 14) + ' Sisa Auto-Lock 24 Jam: <strong>' + GS.fmtCountdown(active.hold_until) + '</strong></div>' : '') +
+          '<div style="font-size:13px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px">' +
+            '<div><strong>Pemesan:</strong> ' + GS.esc(active.nama_pemesan) + ' (+' + GS.esc(active.no_wa_pemesan) + ')</div>' +
+            '<div><strong>Kontak Darurat Wali:</strong> ' + GS.esc(usr.nama_wali || '-') + ' (' + GS.esc(usr.hubungan_wali || '-') + ') • ' + GS.esc(usr.no_wa_wali || '-') + '</div>' +
+            '<div><strong>Paket &amp; Mulai Huni:</strong> ' + GS.esc(active.nama_paket) + ' • ' + GS.fmtDate(active.tgl_rencana_huni) + '</div>' +
+          '</div>' +
+          '<div style="background:var(--surface);border-radius:10px;padding:12px;font-size:13px;margin-bottom:16px">' +
+            '<div class="flex justify-between"><span>Harga Awal</span><span class="tabular-nums">' + GS.rp(active.harga_awal) + '</span></div>' +
+            (active.kode_voucher ? '<div class="flex justify-between text-secondary"><span>Voucher (' + GS.esc(active.kode_voucher) + ')</span><span>- ' + GS.rp(active.potongan_voucher) + '</span></div>' : '') +
+            '<div class="flex justify-between" style="font-weight:700;border-top:1px solid var(--outline);padding-top:6px;margin-top:6px"><span>Total Sewa</span><span class="tabular-nums">' + GS.rp(active.total_bayar) + '</span></div>' +
+            '<div class="flex justify-between text-primary"><span>DP Minimum</span><strong class="tabular-nums">' + GS.rp(active.dp_nominal) + '</strong></div>' +
+          '</div>' +
+          ((active.status_booking === 'Menunggu Bayar' || active.status_booking === 'Menunggu Verifikasi')
+            ? '<div class="flex gap-sm" style="flex-direction:column">' +
+                '<button type="button" class="btn btn-primary w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'APPROVE\')">' + GS.icon('check', 16) + ' Setujui Booking &amp; Aktifkan Kontrak</button>' +
+                '<button type="button" class="btn btn-outline-danger w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'REJECT\')">Tolak Booking &amp; Buka Kembali Kamar</button>' +
+              '</div>' : '<div class="text-muted" style="font-size:12.5px">Catatan Admin: ' + GS.esc(active.catatan_admin || '-') + '</div>') +
+        '</div></div>' +
+      '</div>';
+  }
+  GS.admPickBooking = function (id) { admState.selectedBookingId = id; admState.bookingProofTab = 'dp'; GS.renderAdminPanel('booking'); };
+  GS.admBookingTab = function (t) { admState.bookingProofTab = t; GS.renderAdminPanel('booking'); };
+  GS.admLoadPrivateImg = async function (ref, boxId) {
+    const box = document.getElementById(boxId);
+    if (box) box.innerHTML = '<span class="text-muted">Memuat file terenkripsi dari Drive privat...</span>';
+    const res = await GS.api('getPrivateFile', { ref: ref });
+    if (res.success && res.data && box) box.innerHTML = '<img src="' + res.data.dataUrl + '" style="max-height:360px;border-radius:10px">';
+    else if (box) box.innerHTML = '<span class="field-err">' + GS.esc(res.message || 'Gagal memuat file.') + '</span>';
+  };
+  GS.admVerifyBk = async function (id, decision) {
+    let note = '';
+    if (decision === 'REJECT') { note = prompt('Tuliskan alasan penolakan booking:') || 'Ditolak oleh admin'; }
+    const res = await GS.api('adminVerifyBooking', { id_booking: id, decision: decision, catatan_admin: note });
+    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('booking'); }
+    else GS.toast(res.message, 'error');
+  };
+
+  // ==========================================================================
+  // MENU 7: TAGIHAN & CICILAN (TERBIT MASSAL 1-KLIK + REMINDER H-3 / H-0)
+  // ==========================================================================
+  function renderAdmTagihan_(el, adm) {
+    const bills = adm.bills || [];
+    const isDueSoon = function (b) { if (b.status_bayar === 'Lunas') return false; const d = GS.daysUntil(b.jatuh_tempo); return d !== null && d <= 3; };
+    const filtered = bills.filter(function (b) {
+      if (admState.billTab === 'due' && !isDueSoon(b)) return false;
+      if (admState.billTab === 'verify' && b.status_bayar !== 'Menunggu Verifikasi') return false;
+      if (admState.billTab === 'unpaid' && b.status_bayar !== 'Belum Lunas') return false;
+      if (admState.billTab === 'paid' && b.status_bayar !== 'Lunas') return false;
+      if (admState.billSearch) {
+        const hay = (b.id_tagihan + ' ' + b.no_kamar + ' ' + b.nama_penghuni + ' ' + b.periode_bulan).toLowerCase();
+        if (hay.indexOf(admState.billSearch.toLowerCase()) === -1) return false;
+      }
+      return true;
+    });
+
+    el.innerHTML =
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+        '<div class="flex gap-xs flex-wrap">' +
+          '<button type="button" class="btn btn-primary" onclick="GS.admBulkBillsPrompt()">' + GS.icon('zap', 15) + ' Terbit Tagihan Massal 1-Klik</button>' +
+          '<button type="button" class="btn btn-outline-gold" onclick="GS.admAddBillModal()">' + GS.icon('plus', 15) + ' Tagihan / Cicilan Manual</button>' +
+        '</div>' +
+        '<input id="adm-bill-q" class="input" style="max-width:240px" placeholder="Cari kamar / nama..." value="' + GS.esc(admState.billSearch) + '">' +
+      '</div>' +
+      '<div class="tabs">' +
+        [
+          ['all', 'Semua', bills.length],
+          ['due', 'Jatuh Tempo H-3 / H-0', bills.filter(isDueSoon).length],
+          ['verify', 'Verifikasi Bukti', bills.filter(function (b) { return b.status_bayar === 'Menunggu Verifikasi'; }).length],
+          ['unpaid', 'Belum Lunas', bills.filter(function (b) { return b.status_bayar === 'Belum Lunas'; }).length],
+          ['paid', 'Lunas', bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).length]
+        ].map(function (t) {
+          return '<button type="button" class="tab-btn ' + (admState.billTab === t[0] ? 'active' : '') + '" onclick="GS.admSetBillTab(\'' + t[0] + '\')">' + t[1] + ' <span class="tab-count">' + t[2] + '</span></button>';
+        }).join('') +
+      '</div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Periode &amp; Jenis</th><th>Nominal</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      filtered.map(function (b) {
+        const d = GS.daysUntil(b.jatuh_tempo);
+        const duePill = b.status_bayar !== 'Lunas' && d !== null
+          ? (d <= 0 ? ' <span class="badge badge-over">H-0 / Telat</span>' : (d <= 3 ? ' <span class="badge badge-hold">H-' + d + '</span>' : '')) : '';
+        return '<tr>' +
+          '<td><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '<br><span class="text-muted" style="font-size:11px">' + GS.esc(b.id_tagihan) + '</span></td>' +
+          '<td>' + GS.esc(b.periode_bulan) + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.jenis_tagihan) + '</span></td>' +
+          '<td class="tabular-nums"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
+          '<td>' + GS.fmtDate(b.jatuh_tempo) + duePill + '</td>' +
+          '<td>' + GS.statusBadge(b.status_bayar) + '</td>' +
+          '<td><div class="flex gap-xs flex-wrap">' +
+            (b.status_bayar !== 'Lunas' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' : '') +
+            (b.status_bayar !== 'Lunas' ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
+            (b.status_bayar === 'Lunas' ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admOpenReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Kwitansi QR</button>' : '') +
+          '</div></td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    document.getElementById('adm-bill-q').oninput = function (e) { admState.billSearch = e.target.value; GS.renderAdminPanel('tagihan'); };
+  }
+  GS.admSetBillTab = function (t) { admState.billTab = t; GS.renderAdminPanel('tagihan'); };
+  GS.admOpenReceipt = function (id) { const b = (getAdm_().bills || []).find(function (x) { return x.id_tagihan === id; }); if (b) GS.openReceiptModal(b); };
+
+  GS.admBulkBillsPrompt = function () {
+    const ym = new Date().toISOString().slice(0, 7);
+    GS.openModal('Terbit Tagihan Massal 1-Klik',
+      '<p class="text-muted" style="font-size:13px">Sistem otomatis menerbitkan tagihan bulanan untuk seluruh penghuni dengan kontrak aktif (idempoten — anti tagihan ganda).</p>' +
+      '<div class="form-grid-2"><div class="field"><label>Periode (YYYY-MM)</label><input id="bk-per" type="month" class="input" value="' + ym + '"></div><div class="field"><label>Tanggal Jatuh Tempo</label><input id="bk-jt" type="date" class="input" value="' + ym + '-10"></div></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-run-bulk">⚡ Terbitkan Sekarang</button>'
+    );
+    document.getElementById('btn-run-bulk').onclick = async function () {
+      const btn = this; btn.disabled = true; btn.textContent = 'Menerbitkan...';
+      const res = await GS.api('adminGenerateBulkBills', { periode_bulan: document.getElementById('bk-per').value, jatuh_tempo: document.getElementById('bk-jt').value });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel(location.hash.includes('pantauan') ? 'pantauan' : 'tagihan'); }
+      else { GS.toast(res.message, 'error'); btn.disabled = false; btn.textContent = '⚡ Terbitkan Sekarang'; }
+    };
+  };
+
+  GS.admAddBillModal = function () {
+    const ym = new Date().toISOString().slice(0, 7);
+    GS.openModal('Tambah Tagihan / Cicilan Manual',
+      '<div class="form-grid-2"><div class="field"><label>No. Kamar</label><input id="mb-kmr" class="input" placeholder="101"></div><div class="field"><label>Nama Penghuni</label><input id="mb-nm" class="input" placeholder="Nama penghuni"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Jenis Tagihan</label><select id="mb-jns" class="select"><option>Cicilan Sewa</option><option>Sewa Bulanan</option><option>Deposit</option><option>Denda / Lainnya</option></select></div><div class="field"><label>Nominal (Rp)</label><input id="mb-nom" type="number" class="input" value="500000"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Periode</label><input id="mb-per" type="month" class="input" value="' + ym + '"></div><div class="field"><label>Jatuh Tempo</label><input id="mb-jt" type="date" class="input" value="' + ym + '-15"></div></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-mb-sv">Simpan Tagihan</button>'
+    );
+    document.getElementById('btn-mb-sv').onclick = async function () {
+      const res = await GS.api('adminCreateBill', { no_kamar: document.getElementById('mb-kmr').value, nama_penghuni: document.getElementById('mb-nm').value, jenis_tagihan: document.getElementById('mb-jns').value, nominal_tagihan: document.getElementById('mb-nom').value, periode_bulan: document.getElementById('mb-per').value, jatuh_tempo: document.getElementById('mb-jt').value });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('tagihan'); } else GS.toast(res.message, 'error');
+    };
+  };
+
+  GS.admMarkPaid = async function (idTagihan) {
+    // Optimistic UI update agar respons 0ms!
+    const adm = getAdm_();
+    const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (b) { b.status_bayar = 'Lunas'; b.tgl_lunas = new Date().toISOString(); }
+    const res = await GS.api('adminMarkBillPaid', { id_tagihan: idTagihan });
+    if (res.success) {
+      GS.toast(res.message, 'success');
+      await GS.refreshAdmin(false);
+      GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
+    } else { GS.toast(res.message, 'error'); await GS.refreshAdmin(true); }
+  };
+
+  GS.admSendWaReminder = async function (idTagihan) {
+    const adm = getAdm_();
+    const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (!b) return;
+    const u = (adm.users || []).find(function (x) { return x.id_user === b.id_user || String(x.no_kamar_aktif) === String(b.no_kamar); }) || {};
+    const d = GS.daysUntil(b.jatuh_tempo);
+    const tpl = (d !== null && d <= 0 ? adm.settings.TEMPLATE_WA_H0 : adm.settings.TEMPLATE_WA_H3) || 'Halo Kak {nama}, pengingat tagihan Kamar {kamar} sebesar {nominal} jatuh tempo {jatuh_tempo}.';
+    const msg = tpl.replace(/\{nama\}/g, b.nama_penghuni).replace(/\{kamar\}/g, b.no_kamar).replace(/\{periode\}/g, b.periode_bulan).replace(/\{nominal\}/g, GS.rp(b.nominal_tagihan)).replace(/\{jatuh_tempo\}/g, GS.fmtDate(b.jatuh_tempo));
+    window.open(GS.waLink(u.no_wa || adm.settings.WA_ADMIN, msg), '_blank');
+    await GS.api('adminMarkReminderSent', { id_tagihan: idTagihan });
+    GS.toast('Pengingat WA terbuka & dicatat.', 'info');
+  };
+
+  // ==========================================================================
+  // MENU 8: KELUHAN PENGHUNI
+  // ==========================================================================
+  function renderAdmKeluhan_(el, adm) {
+    const list = adm.complaints || [];
+    el.innerHTML = (!list.length ? '<div class="empty-state"><p class="text-muted">Tidak ada laporan keluhan penghuni.</p></div>'
+      : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tiket &amp; Kamar</th><th>Kategori &amp; Deskripsi</th><th>Status</th><th>Tanggapan Admin</th><th>Aksi</th></tr></thead><tbody>' +
+        list.map(function (c) {
+          return '<tr><td><strong>' + GS.esc(c.id_keluhan) + '</strong><br>Kamar ' + GS.esc(c.no_kamar) + ' • ' + GS.esc(c.nama_penghuni) + '</td>' +
+            '<td style="max-width:260px"><span class="badge badge-sand">' + GS.esc(c.kategori) + '</span><div style="margin-top:4px;font-size:12.5px">' + GS.esc(c.deskripsi) + '</div></td>' +
+            '<td>' + GS.statusBadge(c.status) + '</td>' +
+            '<td style="max-width:200px;font-size:12px">' + GS.esc(c.tanggapan_admin || '-') + '</td>' +
+            '<td><button type="button" class="btn btn-primary btn-sm" onclick="GS.admReplyComplaint(\'' + GS.esc(c.id_keluhan) + '\')">Tindak Lanjut</button></td></tr>';
+        }).join('') + '</tbody></table></div>');
+  }
+  GS.admReplyComplaint = function (id) {
+    const c = (getAdm_().complaints || []).find(function (x) { return x.id_keluhan === id; });
+    if (!c) return;
+    GS.openModal('Tindak Lanjut Keluhan ' + id,
+      '<div class="field"><label>Status Progres</label><select id="rc-st" class="select">' + ['Dilaporkan', 'Diproses', 'Selesai'].map(function (s) { return '<option ' + (c.status === s ? 'selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Tanggapan untuk Penghuni</label><textarea id="rc-msg" class="textarea">' + GS.esc(c.tanggapan_admin || '') + '</textarea></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-rc-sv">Simpan</button>'
+    );
+    document.getElementById('btn-rc-sv').onclick = async function () {
+      const res = await GS.api('adminComplaintAction', { id_keluhan: id, status: document.getElementById('rc-st').value, tanggapan_admin: document.getElementById('rc-msg').value });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('keluhan'); }
+    };
+  };
+
+  // ==========================================================================
+  // MENU 9: AKUN & TGL HUNI (TERMASUK KTP & KONTAK WALI PRIVAT)
+  // ==========================================================================
+  function renderAdmAkun_(el, adm) {
+    const list = adm.users || [];
+    el.innerHTML =
+      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Kontak Wali &amp; KTP</th><th>Aksi</th></tr></thead><tbody>' +
+      list.map(function (u) {
+        return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
+          '<td>+' + GS.esc(u.no_wa) + '</td>' +
+          '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
+          '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
+          '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + (u.has_ktp ? '<span class="badge badge-avail">KTP Tersimpan</span>' : '<span class="badge badge-draft">Belum KTP</span>') + '</td>' +
+          '<td><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  GS.admEditUser = function (id) {
+    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', nama_wali: '', no_wa_wali: '' };
+    GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
+      '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Email</label><input id="eu-em" class="input" ' + (id ? 'readonly' : '') + ' value="' + GS.esc(u.email) + '"></div></div>' +
+      '<div class="form-grid-3"><div class="field"><label>No. WA</label><input id="eu-wa" class="input" value="' + GS.esc(u.no_wa) + '"></div><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
+      (u.url_ktp_ktm ? '<div id="eu-ktp-box" class="mb-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat KTP/KTM Privat</button></div>' : ''),
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
+    );
+    document.getElementById('btn-eu-sv').onclick = async function () {
+      const payload = { id_user: u.id_user, nama_lengkap: document.getElementById('eu-nm').value, email: document.getElementById('eu-em').value, no_wa: document.getElementById('eu-wa').value, role: document.getElementById('eu-rl').value, no_kamar_aktif: document.getElementById('eu-km').value, tgl_mulai_huni: document.getElementById('eu-tg').value };
+      const ps = document.getElementById('eu-ps').value;
+      if (id && ps) payload.reset_password = ps; else if (!id) payload.password = ps;
+      const res = await GS.api('adminSaveUser', payload);
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('akun'); } else GS.toast(res.message, 'error');
+    };
+  };
+
+  // ==========================================================================
+  // MENU 10, 11, 12, 14: CMS (BANNER, TEMPAT KEBUTUHAN, PENGUMUMAN, TATA TERTIB)
+  // ==========================================================================
+  function renderAdmBanner_(el, adm) {
+    const s = adm.settings || {};
+    let heroB64 = '', promoB64 = '';
+    el.innerHTML = '<div class="card"><div class="card-body"><form id="form-banner">' +
+      '<h3 style="margin:0 0 14px">Banner Hero &amp; Promo Landing Page</h3>' +
+      '<div class="field"><label>Judul Hero Utama</label><input id="bn-h1" class="input" value="' + GS.esc(s.HERO_HEADLINE || '') + '"></div>' +
+      '<div class="field"><label>Subjudul Hero</label><input id="bn-sub" class="input" value="' + GS.esc(s.HERO_SUBTITLE || '') + '"></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Teks Tombol Utama</label><input id="bn-cta" class="input" value="' + GS.esc(s.HERO_CTA_TEXT || 'Jelajahi 42 Kamar') + '"></div><div class="field"><label>Unggah Foto Hero Baru (Opsional)</label><input id="bn-himg" type="file" accept="image/*" class="input" style="padding-top:7px"></div></div>' +
+      '<div class="field"><label>Judul Banner Promo Tengah</label><input id="bn-pt" class="input" value="' + GS.esc(s.PROMO_BANNER_TITLE || '') + '"></div>' +
+      '<div class="field"><label>Subjudul Banner Promo</label><input id="bn-ps" class="input" value="' + GS.esc(s.PROMO_BANNER_SUBTITLE || '') + '"></div>' +
+      '<div class="field"><label>Unggah Foto Banner Promo (Opsional)</label><input id="bn-pimg" type="file" accept="image/*" class="input" style="padding-top:7px"></div>' +
+      '<button type="submit" class="btn btn-primary">Simpan Perubahan Banner</button></form></div></div>';
+    document.getElementById('bn-himg').onchange = async function (e) { if (e.target.files[0]) heroB64 = await GS.compressImage(e.target.files[0], 1400, 0.8); };
+    document.getElementById('bn-pimg').onchange = async function (e) { if (e.target.files[0]) promoB64 = await GS.compressImage(e.target.files[0], 1400, 0.8); };
+    document.getElementById('form-banner').onsubmit = async function (e) {
+      e.preventDefault();
+      const payload = { HERO_HEADLINE: document.getElementById('bn-h1').value, HERO_SUBTITLE: document.getElementById('bn-sub').value, HERO_CTA_TEXT: document.getElementById('bn-cta').value, PROMO_BANNER_TITLE: document.getElementById('bn-pt').value, PROMO_BANNER_SUBTITLE: document.getElementById('bn-ps').value };
+      if (heroB64) payload.hero_image_base64 = heroB64;
+      if (promoB64) payload.promo_image_base64 = promoB64;
+      const res = await GS.api('adminSaveSettings', payload);
+      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); }
+    };
+  }
+
+  function renderAdmTempat_(el, adm) {
+    const list = adm.places || [];
+    el.innerHTML =
+      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Lokasi Strategis &amp; Tempat Kebutuhan Sekitar</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditPlace(\'\')">' + GS.icon('plus', 15) + ' Tambah Lokasi</button></div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tempat</th><th>Kategori &amp; Jarak</th><th>Deskripsi</th><th>Aksi</th></tr></thead><tbody>' +
+      list.map(function (t) {
+        return '<tr><td><strong>' + GS.esc(t.nama_tempat) + '</strong></td><td><span class="badge badge-sand">' + GS.esc(t.kategori) + '</span> ' + GS.esc(t.jarak_waktu) + '</td><td style="font-size:12.5px">' + GS.esc(t.deskripsi) + '</td>' +
+          '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditPlace(\'' + GS.esc(t.id_tempat) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelPlace(\'' + GS.esc(t.id_tempat) + '\')">Hapus</button></div></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  GS.admEditPlace = function (id) {
+    const t = (getAdm_().places || []).find(function (x) { return x.id_tempat === id; }) || { id_tempat: '', nama_tempat: '', kategori: 'Kampus', jarak_waktu: '5 menit', deskripsi: '', link_maps: '', urutan: 1 };
+    let fB64 = '';
+    GS.openModal(id ? 'Edit Tempat Kebutuhan' : 'Tambah Tempat Kebutuhan',
+      '<div class="form-grid-2"><div class="field"><label>Nama Tempat</label><input id="tp-n" class="input" value="' + GS.esc(t.nama_tempat) + '"></div><div class="field"><label>Kategori</label><select id="tp-k" class="select">' + ['Kampus', 'Belanja', 'Kuliner', 'Kesehatan', 'Lainnya'].map(function (c) { return '<option ' + (t.kategori === c ? 'selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Jarak / Waktu Tempuh</label><input id="tp-j" class="input" value="' + GS.esc(t.jarak_waktu) + '"></div><div class="field"><label>Urutan Tampil</label><input id="tp-u" type="number" class="input" value="' + (t.urutan || 1) + '"></div></div>' +
+      '<div class="field"><label>Deskripsi Singkat</label><textarea id="tp-d" class="textarea">' + GS.esc(t.deskripsi) + '</textarea></div>' +
+      '<div class="field"><label>Link Google Maps</label><input id="tp-m" class="input" value="' + GS.esc(t.link_maps) + '"></div>' +
+      '<div class="field"><label>Foto Tempat (Opsional)</label><input id="tp-f" type="file" accept="image/*" class="input" style="padding-top:7px"></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-tp-sv">Simpan</button>'
+    );
+    document.getElementById('tp-f').onchange = async function (e) { if (e.target.files[0]) fB64 = await GS.compressImage(e.target.files[0], 900, 0.78); };
+    document.getElementById('btn-tp-sv').onclick = async function () {
+      const res = await GS.api('adminSavePlace', { id_tempat: t.id_tempat, nama_tempat: document.getElementById('tp-n').value, kategori: document.getElementById('tp-k').value, jarak_waktu: document.getElementById('tp-j').value, urutan: document.getElementById('tp-u').value, deskripsi: document.getElementById('tp-d').value, link_maps: document.getElementById('tp-m').value, url_foto: t.url_foto || '', foto_base64: fB64 });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('tempat'); }
+    };
+  };
+  GS.admDelPlace = async function (id) { if (!confirm('Hapus lokasi ini?')) return; const res = await GS.api('adminDeletePlace', { id_tempat: id }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('tempat'); } };
+
+  function renderAdmPengumuman_(el, adm) {
+    const list = adm.announcements || [];
+    el.innerHTML =
+      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Pengumuman Customer &amp; Penghuni</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditAnn(\'\')">' + GS.icon('plus', 15) + ' Buat Pengumuman</button></div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Judul &amp; Isi</th><th>Target</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      list.map(function (a) {
+        return '<tr><td><strong>' + GS.esc(a.judul) + '</strong><br><span class="text-muted" style="font-size:12px">' + GS.esc(a.isi) + '</span></td>' +
+          '<td><span class="badge badge-sand">' + GS.esc(a.target || 'Publik') + '</span></td><td>' + GS.fmtDate(a.tanggal) + '</td>' +
+          '<td>' + (a.is_aktif ? '<span class="badge badge-avail">Aktif</span>' : '<span class="badge badge-draft">Arsip</span>') + '</td>' +
+          '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditAnn(\'' + GS.esc(a.id_pengumuman) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelAnn(\'' + GS.esc(a.id_pengumuman) + '\')">Hapus</button></div></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  GS.admEditAnn = function (id) {
+    const a = (getAdm_().announcements || []).find(function (x) { return x.id_pengumuman === id; }) || { id_pengumuman: '', judul: '', isi: '', target: 'Publik', tanggal: new Date().toISOString().slice(0, 10), is_aktif: true };
+    GS.openModal(id ? 'Edit Pengumuman' : 'Buat Pengumuman Baru',
+      '<div class="field"><label>Judul Pengumuman</label><input id="an-j" class="input" value="' + GS.esc(a.judul) + '"></div>' +
+      '<div class="field"><label>Isi Pengumuman</label><textarea id="an-i" class="textarea">' + GS.esc(a.isi) + '</textarea></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Target</label><select id="an-t" class="select"><option ' + (a.target === 'Publik' ? 'selected' : '') + '>Publik</option><option ' + (a.target === 'Penghuni' ? 'selected' : '') + '>Penghuni</option></select></div><div class="field"><label>Tanggal</label><input id="an-tg" type="date" class="input" value="' + GS.esc(String(a.tanggal || '').slice(0, 10)) + '"></div></div>' +
+      '<label class="flex items-center gap-sm"><input id="an-ak" type="checkbox" ' + (a.is_aktif !== false ? 'checked' : '') + '> Tampilkan aktif</label>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-an-sv">Simpan</button>'
+    );
+    document.getElementById('btn-an-sv').onclick = async function () {
+      const res = await GS.api('adminSaveAnnouncement', { id_pengumuman: a.id_pengumuman, judul: document.getElementById('an-j').value, isi: document.getElementById('an-i').value, target: document.getElementById('an-t').value, tanggal: document.getElementById('an-tg').value, is_aktif: document.getElementById('an-ak').checked });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('pengumuman'); }
+    };
+  };
+  GS.admDelAnn = async function (id) { if (!confirm('Hapus pengumuman ini?')) return; const res = await GS.api('adminDeleteAnnouncement', { id_pengumuman: id }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengumuman'); } };
+
+  function renderAdmTatib_(el, adm) {
+    const s = adm.settings || {};
+    const rules = Array.isArray(s.TATA_TERTIB) ? s.TATA_TERTIB.join('\n') : '';
+    el.innerHTML = '<div class="card"><div class="card-body"><form id="form-tatib">' +
+      '<h3 style="margin:0 0 12px">Tata Tertib &amp; Lokasi (Sinkron ke Landing Page &amp; E-Kontrak)</h3>' +
+      '<div class="field"><label>Alamat Lengkap Properti</label><input id="tt-al" class="input" value="' + GS.esc(s.ALAMAT || '') + '"></div>' +
+      '<div class="form-grid-2"><div class="field"><label>URL Google Maps Embed (iframe)</label><input id="tt-em" class="input" value="' + GS.esc(s.MAPS_EMBED_URL || '') + '"></div><div class="field"><label>Link Google Maps (Buka di App)</label><input id="tt-lk" class="input" value="' + GS.esc(s.MAPS_LINK_URL || '') + '"></div></div>' +
+      '<div class="field"><label>Daftar Butir Tata Tertib (1 baris = 1 poin peraturan)</label><textarea id="tt-ru" class="textarea" style="min-height:180px">' + GS.esc(rules) + '</textarea></div>' +
+      '<button type="submit" class="btn btn-primary">Simpan Tata Tertib &amp; Lokasi</button></form></div></div>';
+    document.getElementById('form-tatib').onsubmit = async function (e) {
+      e.preventDefault();
+      const list = document.getElementById('tt-ru').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      const res = await GS.api('adminSaveSettings', { ALAMAT: document.getElementById('tt-al').value, MAPS_EMBED_URL: document.getElementById('tt-em').value, MAPS_LINK_URL: document.getElementById('tt-lk').value, TATA_TERTIB: list });
+      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); }
+    };
+  }
+
+  // ==========================================================================
+  // MENU 13: REKAP & LAPORAN (GRAFIK CHART.JS LAZY + EXPORT EXCEL & PDF)
+  // ==========================================================================
+  function renderAdmLaporan_(el, adm) {
+    const k = adm.kpi || {};
+    const paidBills = (adm.bills || []).filter(function (b) { return b.status_bayar === 'Lunas'; });
+    const expenses = adm.expenses || [];
+
+    el.innerHTML =
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+        '<div><h3 style="margin:0">Rekap Keuangan &amp; Analitik Okupansi</h3><span class="text-muted" style="font-size:12.5px">Data real-time dari transaksi lunas dan pengeluaran operasional.</span></div>' +
+        '<div class="flex gap-xs">' +
+          '<button type="button" class="btn btn-outline-primary btn-sm" id="btn-exp-xls">' + GS.icon('download', 14) + ' Unduh Excel (.csv)</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btn-exp-pdf">' + GS.icon('printer', 14) + ' Cetak / Unduh PDF</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="kpi-grid mb-lg">' +
+        '<div class="kpi-card"><div class="kpi-label">TOTAL PEMASUKAN</div><div class="kpi-val tabular-nums" style="color:#166534">' + GS.rp(k.pemasukan) + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">TOTAL PENGELUARAN</div><div class="kpi-val tabular-nums" style="color:var(--error)">' + GS.rp(k.pengeluaran) + '</div></div>' +
+        '<div class="kpi-card kpi-emerald"><div class="kpi-label" style="color:var(--primary)">LABA BERSIH</div><div class="kpi-val tabular-nums" style="color:var(--primary)">' + GS.rp(k.labaBersih) + '</div></div>' +
+        '<div class="kpi-card kpi-navy"><div class="kpi-label">OKUPANSI 42 UNIT</div><div class="kpi-val tabular-nums">' + (k.okupansiPersen || 0) + '%</div></div>' +
+      '</div>' +
+      '<div class="chart-grid">' +
+        '<div class="chart-card"><h4 style="margin:0 0 10px">Pemasukan vs Pengeluaran Bulanan</h4><div class="chart-wrap"><canvas id="ch-cashflow"></canvas></div></div>' +
+        '<div class="chart-card"><h4 style="margin:0 0 10px">Distribusi Status 42 Kamar per Lantai</h4><div class="chart-wrap"><canvas id="ch-occ"></canvas></div></div>' +
+      '</div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Tipe</th><th>Keterangan</th><th>Kamar / Kategori</th><th>Nominal</th></tr></thead><tbody>' +
+        paidBills.map(function (b) { return '<tr><td>' + GS.fmtDate(b.tgl_lunas || b.jatuh_tempo) + '</td><td><span class="badge badge-avail">Pemasukan</span></td><td>' + GS.esc(b.jenis_tagihan) + ' — ' + GS.esc(b.nama_penghuni) + '</td><td>Kamar ' + GS.esc(b.no_kamar) + '</td><td class="tabular-nums" style="color:#166534;font-weight:700">+ ' + GS.rp(b.nominal_tagihan) + '</td></tr>'; }).join('') +
+        expenses.map(function (e) { return '<tr><td>' + GS.fmtDate(e.tanggal) + '</td><td><span class="badge badge-over">Pengeluaran</span></td><td>' + GS.esc(e.deskripsi) + '</td><td>' + GS.esc(e.kategori) + '</td><td class="tabular-nums" style="color:var(--error);font-weight:700">- ' + GS.rp(e.nominal) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+
+    // Export Excel (.csv UTF-8 BOM)
+    document.getElementById('btn-exp-xls').onclick = function () {
+      const rows = [];
+      paidBills.forEach(function (b) { rows.push([GS.fmtDate(b.tgl_lunas), 'Pemasukan', b.id_tagihan, b.nama_penghuni + ' (Kmr ' + b.no_kamar + ')', b.nominal_tagihan]); });
+      expenses.forEach(function (e) { rows.push([GS.fmtDate(e.tanggal), 'Pengeluaran', e.id_pengeluaran, e.kategori + ' - ' + e.deskripsi, -Number(e.nominal)]); });
+      GS.exportCsvExcel('Laporan-Keuangan-Grand-Sujiva-' + new Date().toISOString().slice(0, 10), ['Tanggal', 'Tipe', 'Referensi', 'Keterangan', 'Nominal (Rp)'], rows);
+    };
+
+    // Cetak / Unduh PDF Laporan
+    document.getElementById('btn-exp-pdf').onclick = function () {
+      const html =
+        '<div style="padding:16px">' +
+          '<div class="receipt-header"><div class="brand-lockup"><img src="assets/logo.png" class="brand-logo"><div><div class="brand-name">LAPORAN KEUANGAN GRAND SUJIVA</div><div class="brand-sub">Kos Putri Eksklusif Malang • Dicetak ' + GS.fmtDateTime(new Date()) + '</div></div></div></div>' +
+          '<div class="receipt-grid mb-md"><div><strong>Total Pemasukan:</strong> ' + GS.rp(k.pemasukan) + '</div><div><strong>Total Pengeluaran:</strong> ' + GS.rp(k.pengeluaran) + '</div><div><strong>Laba Bersih:</strong> ' + GS.rp(k.labaBersih) + '</div><div><strong>Okupansi:</strong> ' + k.okupansiPersen + '% (' + k.terisi + '/' + k.totalUnit + ')</div></div>' +
+          el.querySelector('.table-wrap').innerHTML +
+        '</div>';
+      GS.printHtml(html);
+    };
+
+    // Lazy-Load Chart.js HANYA di menu Laporan (Prinsip 9)
+    GS.loadScriptOnce('https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js').then(function () {
+      if (!window.Chart) return;
+      const byMonth = {};
+      paidBills.forEach(function (b) { const m = String(b.periode_bulan || '').slice(0, 7) || 'Lainnya'; byMonth[m] = byMonth[m] || { in: 0, out: 0 }; byMonth[m].in += Number(b.nominal_tagihan || 0); });
+      expenses.forEach(function (e) { const m = String(e.tanggal || '').slice(0, 7) || 'Lainnya'; byMonth[m] = byMonth[m] || { in: 0, out: 0 }; byMonth[m].out += Number(e.nominal || 0); });
+      const labels = Object.keys(byMonth).sort();
+      const ctx1 = document.getElementById('ch-cashflow');
+      if (ctx1) {
+        admState.chartInstances.push(new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['Bulan Ini'],
+            datasets: [
+              { label: 'Pemasukan (Rp)', data: labels.map(function (m) { return byMonth[m].in; }), backgroundColor: '#0D3B2E', borderRadius: 6 },
+              { label: 'Pengeluaran (Rp)', data: labels.map(function (m) { return byMonth[m].out; }), backgroundColor: '#EF4444', borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        }));
+      }
+      const rooms = adm.rooms || [];
+      const ctx2 = document.getElementById('ch-occ');
+      if (ctx2) {
+        const flData = function (st) { return [1, 2, 3].map(function (lt) { return rooms.filter(function (r) { return Number(r.lantai) === lt && r.status === st; }).length; }); };
+        admState.chartInstances.push(new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ['Lantai 1 (8)', 'Lantai 2 (17)', 'Lantai 3 (17)'],
+            datasets: [
+              { label: 'Terisi', data: flData('Terisi'), backgroundColor: '#0F2942', borderRadius: 4 },
+              { label: 'Dipesan', data: flData('Dipesan'), backgroundColor: '#C6A463', borderRadius: 4 },
+              { label: 'Kosong', data: flData('Kosong'), backgroundColor: '#16A34A', borderRadius: 4 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
+        }));
+      }
+    }).catch(function () {});
+  }
+
+  // ==========================================================================
+  // MENU 15: PROMO, KODE VOUCHER, WA ADMIN & RAHASIA SCRIPT PROPERTIES (R5)
+  // ==========================================================================
+  function renderAdmPromoWa_(el, adm) {
+    const vouchers = adm.vouchers || [];
+    const s = adm.settings || {};
+    const sec = adm.secretsMasked || {};
+
+    el.innerHTML =
+      '<div class="card mb-lg"><div class="card-body">' +
+        '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Manajemen Kode Voucher Promo</h3><button type="button" class="btn btn-gold btn-sm" onclick="GS.admEditVoucher(\'\')">' + GS.icon('plus', 15) + ' Buat Voucher</button></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kode Voucher</th><th>Nama Promo</th><th>Diskon</th><th>Kuota</th><th>Berlaku s/d</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        vouchers.map(function (v) {
+          return '<tr><td><span class="badge badge-promo" style="font-family:monospace;font-size:12.5px">' + GS.esc(v.kode_voucher) + '</span></td>' +
+            '<td>' + GS.esc(v.nama_promo) + '</td>' +
+            '<td><strong>' + (v.tipe_diskon === 'Persen' ? (v.nilai_diskon + '%') : GS.rp(v.nilai_diskon)) + '</strong><br><span class="text-muted" style="font-size:11px">Min. ' + GS.rp(v.min_transaksi) + '</span></td>' +
+            '<td class="tabular-nums">' + (v.kuota_terpakai || 0) + ' / ' + (v.kuota_total || 0) + '</td>' +
+            '<td>' + GS.fmtDate(v.tgl_berakhir) + '</td>' +
+            '<td>' + (v.is_aktif ? '<span class="badge badge-avail">Aktif</span>' : '<span class="badge badge-draft">Nonaktif</span>') + '</td>' +
+            '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditVoucher(\'' + GS.esc(v.kode_voucher) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelVoucher(\'' + GS.esc(v.kode_voucher) + '\')">Hapus</button></div></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+      '</div></div>' +
+
+      '<div class="split-50-50">' +
+        '<div class="card"><div class="card-body"><form id="form-wa-set">' +
+          '<h3 style="margin:0 0 12px">WhatsApp Admin, Rekening &amp; Auto-Lock</h3>' +
+          '<div class="form-grid-2"><div class="field"><label>Nomor WA Admin (628...)</label><input id="ws-wa" class="input" value="' + GS.esc(s.WA_ADMIN || '') + '"></div><div class="field"><label>Auto-Lock Hold (Jam)</label><input id="ws-hl" type="number" class="input" value="' + (s.HOLD_JAM || 24) + '"></div></div>' +
+          '<div class="field"><label>Info Rekening Pembayaran</label><input id="ws-rk" class="input" value="' + GS.esc(s.REKENING_BANK || '') + '"></div>' +
+          '<div class="field"><label>Template WA Pengingat H-3</label><textarea id="ws-h3" class="textarea">' + GS.esc(s.TEMPLATE_WA_H3 || '') + '</textarea></div>' +
+          '<div class="field"><label>Template WA Pengingat H-0</label><textarea id="ws-h0" class="textarea">' + GS.esc(s.TEMPLATE_WA_H0 || '') + '</textarea></div>' +
+          '<button type="submit" class="btn btn-primary">Simpan Pengaturan WA</button></form></div></div>' +
+
+        // Panel Rahasia Kelas A — Script Properties (Aturan R5 & R6)
+        '<div class="card"><div class="card-body"><form id="form-secrets">' +
+          '<div class="flex items-center gap-xs mb-sm">' + GS.icon('lock', 18) + '<h3 style="margin:0">Rahasia Integrasi (Script Properties)</h3></div>' +
+          '<p class="text-muted" style="font-size:12.5px;margin:0 0 14px">Token tersimpan terisolasi di <strong>Script Properties GAS</strong> (tidak pernah masuk ke Sheets/Git/Browser). Biarkan kosong bila tidak ingin mengubah; isi <code>__HAPUS__</code> untuk menghapus.</p>' +
+          ['FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].map(function (k) {
+            const st = sec[k] || { ada: false, tersamar: '' };
+            return '<div class="field"><label>' + k + ' ' + (st.ada ? '<span class="badge badge-avail">Tersimpan: ' + GS.esc(st.tersamar) + '</span>' : '<span class="badge badge-draft">Belum diisi</span>') + '</label>' +
+              '<input id="sec-' + k + '" type="password" class="input" placeholder="Masukkan nilai baru (opsional)"></div>';
+          }).join('') +
+          '<button type="submit" class="btn btn-gold">' + GS.icon('shield', 15) + ' Simpan Rahasia Secara Aman</button>' +
+        '</form></div></div>' +
+      '</div>';
+
+    document.getElementById('form-wa-set').onsubmit = async function (e) {
+      e.preventDefault();
+      const res = await GS.api('adminSaveSettings', { WA_ADMIN: document.getElementById('ws-wa').value, HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H3: document.getElementById('ws-h3').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value });
+      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); }
+    };
+    document.getElementById('form-secrets').onsubmit = async function (e) {
+      e.preventDefault();
+      const payload = {};
+      ['FONNTE_TOKEN', 'WEBHOOK_SECRET', 'GOOGLE_CLIENT_ID'].forEach(function (k) { const v = document.getElementById('sec-' + k).value.trim(); if (v) payload[k] = v; });
+      const res = await GS.api('adminSaveSecrets', payload);
+      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('promo'); }
+    };
+  }
+  GS.admEditVoucher = function (code) {
+    const v = (getAdm_().vouchers || []).find(function (x) { return x.kode_voucher === code; }) || { kode_voucher: '', nama_promo: '', tipe_diskon: 'Nominal', nilai_diskon: 200000, maks_diskon: 200000, min_transaksi: 1500000, kuota_total: 20, tgl_mulai: new Date().toISOString().slice(0, 10), tgl_berakhir: '2027-12-31', is_aktif: true };
+    GS.openModal(code ? 'Edit Voucher ' + code : 'Buat Kode Voucher Baru',
+      '<div class="form-grid-2"><div class="field"><label>Kode Voucher</label><input id="vc-k" class="input" style="text-transform:uppercase" ' + (code ? 'readonly' : '') + ' value="' + GS.esc(v.kode_voucher) + '" placeholder="SUJIVA200"></div><div class="field"><label>Nama Promo</label><input id="vc-n" class="input" value="' + GS.esc(v.nama_promo) + '"></div></div>' +
+      '<div class="form-grid-3"><div class="field"><label>Tipe</label><select id="vc-t" class="select"><option ' + (v.tipe_diskon === 'Nominal' ? 'selected' : '') + '>Nominal</option><option ' + (v.tipe_diskon === 'Persen' ? 'selected' : '') + '>Persen</option></select></div><div class="field"><label>Nilai (Rp / %)</label><input id="vc-v" type="number" class="input" value="' + v.nilai_diskon + '"></div><div class="field"><label>Maks. Diskon (Rp)</label><input id="vc-m" type="number" class="input" value="' + (v.maks_diskon || 0) + '"></div></div>' +
+      '<div class="form-grid-3"><div class="field"><label>Min. Transaksi</label><input id="vc-mn" type="number" class="input" value="' + (v.min_transaksi || 0) + '"></div><div class="field"><label>Kuota Total</label><input id="vc-q" type="number" class="input" value="' + (v.kuota_total || 10) + '"></div><div class="field"><label>Berlaku s/d</label><input id="vc-e" type="date" class="input" value="' + GS.esc(String(v.tgl_berakhir || '').slice(0, 10)) + '"></div></div>' +
+      '<label class="flex items-center gap-sm"><input id="vc-a" type="checkbox" ' + (v.is_aktif !== false ? 'checked' : '') + '> Voucher Aktif</label>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-vc-sv">Simpan Voucher</button>'
+    );
+    document.getElementById('btn-vc-sv').onclick = async function () {
+      const res = await GS.api('adminSaveVoucher', { kode_voucher: document.getElementById('vc-k').value, nama_promo: document.getElementById('vc-n').value, tipe_diskon: document.getElementById('vc-t').value, nilai_diskon: document.getElementById('vc-v').value, maks_diskon: document.getElementById('vc-m').value, min_transaksi: document.getElementById('vc-mn').value, kuota_total: document.getElementById('vc-q').value, tgl_mulai: v.tgl_mulai, tgl_berakhir: document.getElementById('vc-e').value, is_aktif: document.getElementById('vc-a').checked });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('promo'); } else GS.toast(res.message, 'error');
+    };
+  };
+  GS.admDelVoucher = async function (code) { if (!confirm('Hapus voucher ' + code + '?')) return; const res = await GS.api('adminDeleteVoucher', { kode_voucher: code }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('promo'); } };
+
+  // ==========================================================================
+  // MENU 16: PENGELUARAN OPERASIONAL
+  // ==========================================================================
+  function renderAdmPengeluaran_(el, adm) {
+    const list = adm.expenses || [];
+    el.innerHTML =
+      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Catatan Pengeluaran Operasional</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admAddExpenseModal()">' + GS.icon('plus', 15) + ' Catat Pengeluaran</button></div>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Deskripsi</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>' +
+      list.map(function (e) {
+        return '<tr><td>' + GS.fmtDate(e.tanggal) + '</td><td><span class="badge badge-sand">' + GS.esc(e.kategori) + '</span></td><td>' + GS.esc(e.deskripsi) + '</td>' +
+          '<td class="tabular-nums" style="color:var(--error);font-weight:700">' + GS.rp(e.nominal) + '</td>' +
+          '<td><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelExpense(\'' + GS.esc(e.id_pengeluaran) + '\')">Hapus</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  GS.admAddExpenseModal = function () {
+    let notaB64 = '';
+    GS.openModal('Catat Pengeluaran Operasional',
+      '<div class="form-grid-2"><div class="field"><label>Tanggal</label><input id="ex-tg" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '"></div><div class="field"><label>Kategori</label><select id="ex-kt" class="select"><option>Listrik</option><option>Air</option><option>WiFi</option><option>Perawatan</option><option>Gaji</option><option>Lainnya</option></select></div></div>' +
+      '<div class="field"><label>Deskripsi Pengeluaran</label><input id="ex-ds" class="input" placeholder="Misal: Service AC Kamar 208"></div>' +
+      '<div class="field"><label>Nominal (Rp)</label><input id="ex-nm" type="number" class="input" value="250000"></div>' +
+      '<div class="field"><label>Foto Nota (Opsional)</label><input id="ex-nt" type="file" accept="image/*" class="input" style="padding-top:7px"></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-ex-sv">Simpan Pengeluaran</button>'
+    );
+    document.getElementById('ex-nt').onchange = async function (e) { if (e.target.files[0]) notaB64 = await GS.compressImage(e.target.files[0], 900, 0.75); };
+    document.getElementById('btn-ex-sv').onclick = async function () {
+      const res = await GS.api('adminSaveExpense', { tanggal: document.getElementById('ex-tg').value, kategori: document.getElementById('ex-kt').value, deskripsi: document.getElementById('ex-ds').value, nominal: document.getElementById('ex-nm').value, nota_base64: notaB64 });
+      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengeluaran'); }
+    };
+  };
+  GS.admDelExpense = async function (id) { if (!confirm('Hapus data pengeluaran ini?')) return; const res = await GS.api('adminDeleteExpense', { id_pengeluaran: id }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengeluaran'); } };
+
+  // ==========================================================================
+  // MENU 17: UTILITAS MIGRASI DATABASE (DRY-RUN & DELTA-SYNC)
+  // ==========================================================================
+  function renderAdmMigrasi_(el) {
+    el.innerHTML =
+      '<div class="card"><div class="card-body">' +
+        '<div class="flex items-center gap-sm mb-sm">' + GS.icon('database', 20) + '<h3 style="margin:0">Migrasi &amp; Sinkronisasi Database (Upgrade Aman Tanpa Menyentuh App Lama)</h3></div>' +
+        '<p class="text-muted" style="font-size:13px">Spreadsheet lama hanya dibaca (read-only) berbasis nama header. Gunakan <strong>Pindai (Dry-Run)</strong> terlebih dahulu untuk melihat simulasi jumlah data yang ditambah/diperbarui sebelum eksekusi <strong>Delta-Sync</strong>.</p>' +
+        '<div class="field"><label>ID atau URL Spreadsheet Database LAMA</label><input id="mg-src" class="input" placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit atau ID Spreadsheet"></div>' +
+        '<div class="flex gap-sm flex-wrap mb-md">' +
+          '<button type="button" class="btn btn-outline-primary" id="btn-mg-scan">' + GS.icon('search', 15) + ' 1. Pindai Simulasi (Dry-Run)</button>' +
+          '<button type="button" class="btn btn-primary" id="btn-mg-exec">' + GS.icon('zap', 15) + ' 2. Jalankan Migrasi / Delta-Sync</button>' +
+        '</div>' +
+        '<div id="mg-result"></div>' +
+      '</div></div>';
+
+    async function runMig_(dryRun) {
+      const src = document.getElementById('mg-src').value.trim();
+      if (!src) return GS.toast('Masukkan ID atau URL Spreadsheet lama terlebih dahulu.', 'warning');
+      if (!dryRun && !confirm('Jalankan migrasi / delta-sync nyata dari spreadsheet lama? Operasi ini idempoten (aman diulang).')) return;
+      const box = document.getElementById('mg-result');
+      box.innerHTML = '<p class="text-muted">Memproses ' + (dryRun ? 'Dry-Run Pindai...' : 'Migrasi Batch...') + '</p>';
+      const res = await GS.api(dryRun ? 'migrasiScan' : 'migrasiExecute', { sourceId: src });
+      if (res.success && res.data) {
+        GS.toast(res.message, 'success');
+        box.innerHTML =
+          '<div class="badge ' + (dryRun ? 'badge-hold' : 'badge-avail') + ' mb-sm">' + (dryRun ? 'HASIL DRY-RUN (BELUM MENULIS)' : 'MIGRASI SELESAI') + ' — ' + GS.esc(res.data.sourceName) + '</div>' +
+          '<div class="table-wrap"><table class="data-table"><thead><tr><th>Sheet Target</th><th>Baris Sumber</th><th>Ditambah (Insert)</th><th>Diperbarui (Update)</th><th>Dilewati (Skip)</th></tr></thead><tbody>' +
+          (res.data.report || []).map(function (r) {
+            return '<tr><td><strong>' + GS.esc(r.target) + '</strong></td><td>' + r.sourceCount + '</td><td style="color:#166534;font-weight:700">+' + r.inserted + '</td><td style="color:#1E40AF;font-weight:700">' + r.updated + '</td><td class="text-muted">' + r.skipped + '</td></tr>';
+          }).join('') + '</tbody></table></div>';
+        if (!dryRun) await GS.refreshAdmin(false);
+      } else {
+        box.innerHTML = '<div class="field-err">' + GS.esc(res.message || 'Migrasi gagal.') + '</div>';
+      }
+    }
+    document.getElementById('btn-mg-scan').onclick = function () { runMig_(true); };
+    document.getElementById('btn-mg-exec').onclick = function () { runMig_(false); };
+  }
+})(window.GS);

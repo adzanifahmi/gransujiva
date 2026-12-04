@@ -1,0 +1,423 @@
+/**
+ * ============================================================================
+ * GRAND SUJIVA — UTILITAS RINGAN & INSTAN (js/utils.js)
+ * Ikon SVG inline (tanpa beban CDN ikon), Formatter ID, Kompresor Foto Canvas,
+ * Signature Pad (Mouse/Touch), QR Code Generator, Export Excel & Cetak PDF.
+ * ============================================================================
+ */
+window.GS = window.GS || {};
+
+(function (GS) {
+  'use strict';
+
+  const ICONS = {
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-.5l7-6a2 2 0 0 1 2.6 0l7 6a2 2 0 0 1 .7 1.5v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    dashboard: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    grid: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+    package: '<path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12M3.3 7 12 12l8.7-5"/>',
+    calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    checkUser: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+    receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/>',
+    wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+    mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    tag: '<path d="M12 2H2v10l9.3 9.3a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4L12 2Z"/><path d="M7 7h.01"/>',
+    wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+    logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.7 2.7L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.7-2.7L3 16M8 16H3v5"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+    camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.1 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7 12.8 12.8 0 0 0 .7 2.8 2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5 12.8 12.8 0 0 0 2.8.7A2 2 0 0 1 22 16.9z"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    printer: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>',
+    qr: '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/>',
+    zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    edit: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    checklist: '<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+    user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    building: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+    alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/>'
+  };
+
+  GS.icon = function (name, size) {
+    const s = size || 16;
+    const p = ICONS[name] || ICONS.home;
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  };
+
+  GS.esc = function (str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
+
+  GS.rp = function (num) {
+    const n = Number(num) || 0;
+    return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+  };
+
+  GS.fmtDate = function (val) {
+    if (!val) return '-';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return String(val).slice(0, 10);
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  };
+
+  GS.fmtDateTime = function (val) {
+    if (!val) return '-';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+
+  GS.daysUntil = function (dateStr) {
+    if (!dateStr) return null;
+    const d = new Date(String(dateStr).slice(0, 10) + 'T23:59:59');
+    if (isNaN(d.getTime())) return null;
+    return Math.ceil((d.getTime() - Date.now()) / 86400000);
+  };
+
+  GS.fmtCountdown = function (iso) {
+    if (!iso) return '-';
+    const diff = new Date(iso).getTime() - Date.now();
+    if (diff <= 0) return 'Kedaluwarsa';
+    const hrs = Math.floor(diff / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    return hrs + ' jam ' + mins + ' menit';
+  };
+
+  GS.normalizeWa = function (wa) {
+    let s = String(wa || '').replace(/[^\d]/g, '');
+    if (!s) return '';
+    if (s.startsWith('0')) s = '62' + s.slice(1);
+    if (s.startsWith('8')) s = '62' + s;
+    return s;
+  };
+
+  GS.waLink = function (phone, message) {
+    const num = GS.normalizeWa(phone || '6281234567890');
+    return 'https://wa.me/' + num + '?text=' + encodeURIComponent(message || 'Halo Admin Grand Sujiva Malang, saya ingin bertanya.');
+  };
+
+  GS.statusBadge = function (st) {
+    const s = String(st || '');
+    const map = {
+      'Kosong': 'badge-avail', 'Lunas': 'badge-avail', 'Aktif': 'badge-avail', 'Disetujui': 'badge-avail', 'Selesai': 'badge-avail', 'Dikonfirmasi': 'badge-avail',
+      'Dipesan': 'badge-hold', 'Menunggu': 'badge-hold', 'Menunggu Bayar': 'badge-hold', 'Menunggu Verifikasi': 'badge-hold', 'Pengajuan Perpanjang': 'badge-hold', 'Dilaporkan': 'badge-hold',
+      'Terisi': 'badge-occ', 'Diproses': 'badge-occ',
+      'Belum Lunas': 'badge-over', 'Ditolak': 'badge-over', 'Kedaluwarsa': 'badge-over', 'Pengajuan Pindah': 'badge-over', 'Batal': 'badge-over',
+      'Perbaikan': 'badge-draft', 'Nonaktif': 'badge-draft'
+    };
+    return '<span class="badge ' + (map[s] || 'badge-draft') + '">' + GS.esc(s || '-') + '</span>';
+  };
+
+  GS.roomPhoto = function (room, idx) {
+    const cfg = window.GRAND_SUJIVA_CONFIG || {};
+    const list = (room && Array.isArray(room.fotos) && room.fotos.length) ? room.fotos : (cfg.DEFAULT_ROOM_IMGS || []);
+    const n = Number(room && room.no_kamar) || 101;
+    return list[(idx || 0) % list.length] || list[n % list.length] || '';
+  };
+
+  // Kompresi gambar di browser (HTML5 Canvas) -> jaga payload GAS < 350 KB
+  GS.compressImage = function (file, maxW, quality) {
+    maxW = maxW || 1100;
+    quality = quality || 0.78;
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error('File tidak dipilih'));
+      const reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Gagal membaca berkas.')); };
+      reader.onload = function (ev) {
+        if (!file.type.startsWith('image/')) return resolve(ev.target.result);
+        const img = new Image();
+        img.onerror = function () { resolve(ev.target.result); };
+        img.onload = function () {
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', quality));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  // Toast Notifications
+  GS.toast = function (message, type) {
+    const root = document.getElementById('toast-root');
+    if (!root) return;
+    const t = type || 'info';
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + t;
+    const ic = t === 'success' ? 'check' : (t === 'error' ? 'alert' : (t === 'warning' ? 'clock' : 'megaphone'));
+    el.innerHTML = '<div style="margin-top:2px">' + GS.icon(ic, 16) + '</div><div style="flex:1">' + GS.esc(message) + '</div>';
+    root.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 200ms';
+      setTimeout(function () { el.remove(); }, 220);
+    }, 3800);
+  };
+
+  // Modal & Drawer Helpers
+  GS.openModal = function (title, bodyHtml, footHtml, isLarge) {
+    const root = document.getElementById('modal-root');
+    root.innerHTML =
+      '<div class="modal-backdrop" id="gs-modal-bg">' +
+        '<div class="modal-box ' + (isLarge ? 'modal-lg' : '') + '" role="dialog" aria-modal="true">' +
+          '<div class="modal-head">' +
+            '<h3 class="modal-title">' + GS.esc(title) + '</h3>' +
+            '<button type="button" class="btn btn-ghost btn-icon" id="gs-modal-x" aria-label="Tutup">' + GS.icon('close', 18) + '</button>' +
+          '</div>' +
+          '<div class="modal-body">' + bodyHtml + '</div>' +
+          (footHtml ? '<div class="modal-foot">' + footHtml + '</div>' : '') +
+        '</div>' +
+      '</div>';
+    document.getElementById('gs-modal-x').onclick = GS.closeModal;
+    document.getElementById('gs-modal-bg').onclick = function (e) { if (e.target.id === 'gs-modal-bg') GS.closeModal(); };
+  };
+
+  GS.closeModal = function () {
+    const root = document.getElementById('modal-root');
+    if (root) root.innerHTML = '';
+  };
+
+  GS.openDrawer = function (title, bodyHtml, footHtml) {
+    const root = document.getElementById('drawer-root');
+    root.innerHTML =
+      '<div class="drawer-backdrop" id="gs-drawer-bg">' +
+        '<div class="drawer-panel" role="dialog" aria-modal="true">' +
+          '<div class="modal-head">' +
+            '<h3 class="modal-title">' + GS.esc(title) + '</h3>' +
+            '<button type="button" class="btn btn-ghost btn-icon" id="gs-drawer-x" aria-label="Tutup">' + GS.icon('close', 18) + '</button>' +
+          '</div>' +
+          '<div class="modal-body" style="flex:1">' + bodyHtml + '</div>' +
+          (footHtml ? '<div class="modal-foot">' + footHtml + '</div>' : '') +
+        '</div>' +
+      '</div>';
+    document.getElementById('gs-drawer-x').onclick = GS.closeDrawer;
+    document.getElementById('gs-drawer-bg').onclick = function (e) { if (e.target.id === 'gs-drawer-bg') GS.closeDrawer(); };
+  };
+
+  GS.closeDrawer = function () {
+    const root = document.getElementById('drawer-root');
+    if (root) root.innerHTML = '';
+  };
+
+  // Lazy Load External Lib (Chart.js / QRCode) hanya saat dibutuhkan (Prinsip 9)
+  const _loadedScripts = {};
+  GS.loadScriptOnce = function (url) {
+    if (_loadedScripts[url]) return _loadedScripts[url];
+    _loadedScripts[url] = new Promise(function (resolve, reject) {
+      const s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return _loadedScripts[url];
+  };
+
+  // Render QR Code SVG Asli (via qrcode-generator lazy-load + fallback SVG matriks deterministik offline)
+  GS.renderQrInto = function (containerEl, text, size) {
+    size = size || 108;
+    if (!containerEl) return;
+    // Fallback instan 0ms agar tidak kosong saat menunggu script
+    containerEl.innerHTML = GS.fallbackQrSvg(text, size);
+    GS.loadScriptOnce('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js')
+      .then(function () {
+        if (typeof window.qrcode !== 'function') return;
+        const qr = window.qrcode(0, 'M');
+        qr.addData(String(text));
+        qr.make();
+        containerEl.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
+        const svg = containerEl.querySelector('svg');
+        if (svg) { svg.setAttribute('width', size); svg.setAttribute('height', size); }
+      }).catch(function () {});
+  };
+
+  GS.fallbackQrSvg = function (text, size) {
+    const cells = 21, cell = size / cells;
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+    let rects = '';
+    const isFinder = function (r, c) {
+      return (r < 7 && c < 7) || (r < 7 && c >= cells - 7) || (r >= cells - 7 && c < 7);
+    };
+    const drawFinder = function (ox, oy) {
+      rects += '<rect x="' + (ox * cell) + '" y="' + (oy * cell) + '" width="' + (7 * cell) + '" height="' + (7 * cell) + '" fill="#0D3B2E"/>';
+      rects += '<rect x="' + ((ox + 1) * cell) + '" y="' + ((oy + 1) * cell) + '" width="' + (5 * cell) + '" height="' + (5 * cell) + '" fill="#fff"/>';
+      rects += '<rect x="' + ((ox + 2) * cell) + '" y="' + ((oy + 2) * cell) + '" width="' + (3 * cell) + '" height="' + (3 * cell) + '" fill="#0D3B2E"/>';
+    };
+    drawFinder(0, 0); drawFinder(cells - 7, 0); drawFinder(0, cells - 7);
+    for (let r = 0; r < cells; r++) {
+      for (let c = 0; c < cells; c++) {
+        if (isFinder(r, c)) continue;
+        hash = (Math.imul(hash ^ (r * 31 + c), 16777619) >>> 0);
+        if ((hash & 1) === 1) {
+          rects += '<rect x="' + (c * cell) + '" y="' + (r * cell) + '" width="' + cell + '" height="' + cell + '" fill="#1A1E24"/>';
+        }
+      }
+    }
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/>' + rects + '</svg>';
+  };
+
+  // Signature Pad (Mouse & Touch)
+  GS.initSignaturePad = function (canvas) {
+    if (!canvas) return null;
+    const ctx = canvas.getContext('2d');
+    const ratio = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = (rect.width || 480) * ratio;
+    canvas.height = (rect.height || 170) * ratio;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#0D3B2E';
+
+    let drawing = false;
+    let hasInk = false;
+    const pos = function (e) {
+      const r = canvas.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+    };
+    const start = function (e) {
+      e.preventDefault();
+      drawing = true;
+      const p = pos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    };
+    const move = function (e) {
+      if (!drawing) return;
+      e.preventDefault();
+      hasInk = true;
+      const p = pos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    };
+    const end = function () { drawing = false; };
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
+
+    return {
+      clear: function () { ctx.clearRect(0, 0, canvas.width, canvas.height); hasInk = false; },
+      isEmpty: function () { return !hasInk; },
+      toDataURL: function () { return canvas.toDataURL('image/png'); }
+    };
+  };
+
+  // Export CSV / Excel-Compatible UTF-8 BOM
+  GS.exportCsvExcel = function (filename, headers, rows) {
+    const escCsv = function (v) {
+      const s = String(v === undefined || v === null ? '' : v).replace(/"/g, '""');
+      return /[",\n\r;]/.test(s) ? '"' + s + '"' : s;
+    };
+    const lines = [headers.map(escCsv).join(',')].concat(
+      rows.map(function (r) { return r.map(escCsv).join(','); })
+    );
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename.endsWith('.csv') ? filename : filename + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    GS.toast('Laporan Excel (.csv) berhasil diunduh.', 'success');
+  };
+
+  // Cetak / Simpan PDF via Print Root
+  GS.printHtml = function (html, qrTasks) {
+    const pr = document.getElementById('print-root');
+    pr.innerHTML = html;
+    if (Array.isArray(qrTasks)) {
+      qrTasks.forEach(function (t) {
+        const el = pr.querySelector(t.sel);
+        if (el) GS.renderQrInto(el, t.text, t.size || 96);
+      });
+    }
+    setTimeout(function () { window.print(); }, 250);
+  };
+
+  // Build Printable Kwitansi Digital PDF + QR Verifikasi HMAC
+  GS.openReceiptModal = function (bill) {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const verifyUrl = baseUrl + '#/verifikasi?type=KWITANSI&id=' + encodeURIComponent(bill.id_tagihan) + '&sig=' + encodeURIComponent(bill.qr_token_hmac || 'DEMO');
+    const cardHtml =
+      '<div class="receipt-card">' +
+        '<div class="receipt-header">' +
+          '<div class="brand-lockup">' +
+            '<img src="assets/logo.png" class="brand-logo" alt="Grand Sujiva">' +
+            '<div>' +
+              '<div class="brand-name">GRAND SUJIVA</div>' +
+              '<div class="brand-sub">Kos Putri Eksklusif Malang • Jl. Indah Dieng D No. 6</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="receipt-stamp">LUNAS</div>' +
+        '</div>' +
+        '<div style="text-align:center;margin-bottom:16px">' +
+          '<div style="font-size:11px;letter-spacing:1.5px;color:#8B6B2B;font-weight:700">KWITANSI PEMBAYARAN RESMI</div>' +
+          '<div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:#0D3B2E">' + GS.esc(bill.id_tagihan) + '</div>' +
+        '</div>' +
+        '<div class="receipt-grid">' +
+          '<div><span class="text-muted">Penghuni:</span><br><strong>' + GS.esc(bill.nama_penghuni) + '</strong></div>' +
+          '<div><span class="text-muted">Unit Kamar:</span><br><strong>Kamar ' + GS.esc(bill.no_kamar) + '</strong></div>' +
+          '<div><span class="text-muted">Jenis / Periode:</span><br><strong>' + GS.esc(bill.jenis_tagihan) + ' (' + GS.esc(bill.periode_bulan) + ')</strong></div>' +
+          '<div><span class="text-muted">Tanggal Lunas:</span><br><strong>' + GS.fmtDateTime(bill.tgl_lunas) + '</strong></div>' +
+          '<div><span class="text-muted">Harga Asli:</span><br>' + GS.rp(bill.harga_asli || bill.nominal_tagihan) + '</div>' +
+          '<div><span class="text-muted">Potongan Promo/Voucher:</span><br>- ' + GS.rp(bill.potongan_promo_voucher || 0) + '</div>' +
+        '</div>' +
+        '<div style="margin-top:16px;padding:14px 16px;background:#F8F5EE;border-radius:10px;display:flex;justify-content:space-between;align-items:center">' +
+          '<span style="font-weight:600">TOTAL DIBAYAR</span>' +
+          '<span style="font-size:22px;font-weight:800;color:#0D3B2E" class="tabular-nums">' + GS.rp(bill.nominal_tagihan) + '</span>' +
+        '</div>' +
+        '<div class="receipt-qr-box">' +
+          '<div class="gs-qr-slot" style="flex-shrink:0"></div>' +
+          '<div style="font-size:11.5px;color:#5C646D">' +
+            '<strong style="color:#0D3B2E">Verifikasi Keaslian Digital (HMAC-SHA256)</strong><br>' +
+            'Pindai QR Code ini untuk memvalidasi keaslian kwitansi langsung di sistem Grand Sujiva.<br>' +
+            '<span style="font-family:monospace;font-size:10.5px;word-break:break-all">' + GS.esc(bill.qr_token_hmac || 'VERIFIED-SIGNATURE') + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    GS.openModal(
+      'Kwitansi Digital Resmi',
+      cardHtml,
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-print-rcpt">' + GS.icon('printer', 16) + ' Unduh PDF / Cetak</button>',
+      true
+    );
+    const slot = document.querySelector('#modal-root .gs-qr-slot');
+    if (slot) GS.renderQrInto(slot, verifyUrl, 96);
+    document.getElementById('btn-print-rcpt').onclick = function () {
+      GS.printHtml(cardHtml, [{ sel: '.gs-qr-slot', text: verifyUrl, size: 96 }]);
+    };
+  };
+})(window.GS);

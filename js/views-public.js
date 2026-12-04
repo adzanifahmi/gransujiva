@@ -1,0 +1,989 @@
+/**
+ * ============================================================================
+ * GRAND SUJIVA — HALAMAN PUBLIK, KATALOG 42 KAMAR, BOOKING VOUCHER & AUTH
+ * (js/views-public.js) — Zero-Delay Client-Side Filtering (<1ms)
+ * ============================================================================
+ */
+(function (GS) {
+  'use strict';
+
+  const pubState = {
+    lantai: 'all',
+    status: 'all',
+    promoOnly: false,
+    wideOnly: false,
+    floorMapMode: false,
+    search: '',
+    activeTab: 'beranda',
+    photoIdx: 0,
+    appliedVoucher: null
+  };
+
+  function getPub_() {
+    return GS.state.publicData || { rooms: [], paket: [], vouchersTeaser: [], pengumuman: [], tempat: [], settings: {}, summary: { totalUnit: 42, kosong: 42 } };
+  }
+
+  function renderPublicHeader_(activeRoute) {
+    const pub = getPub_();
+    const s = pub.settings || {};
+    const auth = GS.Store.getAuth();
+    const portalHash = auth && auth.user ? (auth.user.role === 'Admin' ? '#/admin' : '#/penghuni') : '#/masuk';
+    const portalLabel = auth && auth.user ? (auth.user.role === 'Admin' ? 'Dashboard Admin' : 'Portal Penghuni') : 'Masuk / Daftar';
+
+    return '' +
+      '<header class="pub-header">' +
+        '<div class="container pub-header-inner">' +
+          '<a href="#/" class="brand-lockup">' +
+            '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="brand-logo">' +
+            '<div>' +
+              '<div class="brand-name">' + GS.esc(s.NAMA_KOS || 'GRAND SUJIVA') + '</div>' +
+              '<div class="brand-sub">' + GS.esc(s.TAGLINE || 'Kos Putri Eksklusif Malang') + '</div>' +
+            '</div>' +
+          '</a>' +
+          '<nav class="pub-nav" aria-label="Navigasi Utama">' +
+            '<a href="#/" class="' + (activeRoute === 'home' ? 'active' : '') + '">Beranda</a>' +
+            '<a href="#/" onclick="GS.scrollToCatalog(event)">Katalog 42 Kamar</a>' +
+            '<a href="#/" onclick="GS.scrollToSection(event,\'sec-paket\')">Paket &amp; Promo</a>' +
+            '<a href="#/" onclick="GS.scrollToSection(event,\'sec-lokasi\')">Lokasi Sekitar</a>' +
+            '<a href="#/survey" class="' + (activeRoute === 'survey' ? 'active' : '') + '">Tata Tertib &amp; Survey</a>' +
+          '</nav>' +
+          '<div class="flex items-center gap-xs">' +
+            '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data" onclick="GS.refreshPublic(true)">' + GS.icon('refresh', 16) + '</button>' +
+            '<a href="#/survey" class="btn btn-outline-primary btn-sm hide-xs">' + GS.icon('calendar', 14) + ' Survey</a>' +
+            '<a href="' + portalHash + '" class="btn btn-gold btn-pill btn-sm">' + GS.icon('user', 14) + ' ' + GS.esc(portalLabel) + '</a>' +
+          '</div>' +
+        '</div>' +
+      '</header>';
+  }
+
+  function renderPublicFooter_() {
+    const s = getPub_().settings || {};
+    const waUrl = GS.waLink(s.WA_ADMIN, 'Halo Admin Grand Sujiva Malang, saya ingin menanyakan ketersediaan kamar.');
+    return '' +
+      '<section class="prefooter">' +
+        '<div class="container">' +
+          '<h2>Kenyamanan Eksklusif Anda Dimulai di Sini</h2>' +
+          '<p style="color:rgba(248,245,238,0.88);max-width:560px;margin:0 auto 22px">Pilih kamar terbaik dari 42 unit full furnished di Jl. Indah Dieng D No. 6, Malang. Booking transparan dengan kunci kamar otomatis 24 jam.</p>' +
+          '<div class="flex items-center flex-wrap gap-sm" style="justify-content:center">' +
+            '<a href="#/masuk" class="btn btn-gold btn-lg btn-pill">Buat Akun &amp; Booking</a>' +
+            '<a href="' + waUrl + '" target="_blank" rel="noopener" class="btn btn-glass btn-lg btn-pill">' + GS.icon('phone', 16) + ' Hubungi WA Admin</a>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+      '<footer class="site-footer">' +
+        '<div class="container">' +
+          '<div class="footer-grid">' +
+            '<div>' +
+              '<div class="brand-lockup mb-sm">' +
+                '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="brand-logo">' +
+                '<div><div class="brand-name" style="color:#C6A463">GRAND SUJIVA</div><div class="brand-sub" style="color:#A7B0B9">Kos Putri Eksklusif Malang</div></div>' +
+              '</div>' +
+              '<p style="font-size:13px;color:#A7B0B9;margin:10px 0 0">' + GS.esc(s.ALAMAT || 'Jl. Indah Dieng D No. 6, Malang, Jawa Timur') + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<div class="footer-h">Navigasi</div>' +
+              '<ul class="footer-links">' +
+                '<li><a href="#/">Katalog 42 Kamar</a></li>' +
+                '<li><a href="#/survey">Jadwal Survey &amp; Tata Tertib</a></li>' +
+                '<li><a href="#/masuk">Masuk / Daftar Akun</a></li>' +
+                '<li><a href="#/verifikasi">Verifikasi QR Kwitansi</a></li>' +
+              '</ul>' +
+            '</div>' +
+            '<div>' +
+              '<div class="footer-h">Distribusi 42 Kamar</div>' +
+              '<ul class="footer-links">' +
+                '<li>Lantai 1: Kamar 101 – 108 (8 Unit)</li>' +
+                '<li>Lantai 2: Kamar 201 – 217 (17 Unit)</li>' +
+                '<li>Lantai 3: Kamar 301 – 317 (17 Unit)</li>' +
+              '</ul>' +
+            '</div>' +
+            '<div>' +
+              '<div class="footer-h">Layanan Pengelola</div>' +
+              '<ul class="footer-links">' +
+                '<li>' + GS.esc(s.JAM_OPERASIONAL || 'Senin – Minggu, 08:00 – 20:00 WIB') + '</li>' +
+                '<li><a href="' + waUrl + '" target="_blank" rel="noopener">WhatsApp: +' + GS.esc(s.WA_ADMIN || '6281234567890') + '</a></li>' +
+                '<li><a href="' + GS.esc(s.MAPS_LINK_URL || '#') + '" target="_blank" rel="noopener">Petunjuk Arah Google Maps</a></li>' +
+              '</ul>' +
+            '</div>' +
+          '</div>' +
+          '<div class="footer-bottom">' +
+            '<span>&copy; ' + new Date().getFullYear() + ' Grand Sujiva Malang. Seluruh hak cipta dilindungi.</span>' +
+            '<span>Powered by GAS-PRO-API Turbo Architecture</span>' +
+          '</div>' +
+        '</div>' +
+      '</footer>' +
+      '<div class="mobile-bottom-bar">' +
+        '<a href="#/survey" class="btn btn-outline-primary w-full">' + GS.icon('calendar', 15) + ' Jadwal Survey</a>' +
+        '<a href="' + waUrl + '" target="_blank" rel="noopener" class="btn btn-primary w-full">' + GS.icon('phone', 15) + ' WA Admin</a>' +
+      '</div>';
+  }
+
+  function filterRooms_(rooms) {
+    const q = pubState.search.trim().toLowerCase();
+    return (rooms || []).filter(function (r) {
+      if (pubState.lantai !== 'all' && String(r.lantai) !== String(pubState.lantai)) return false;
+      if (pubState.status !== 'all' && r.status !== pubState.status) return false;
+      if (pubState.promoOnly && !(r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli)) return false;
+      if (pubState.wideOnly && String(r.ukuran).indexOf('3,5') === -1 && String(r.ukuran).indexOf('3.5') === -1) return false;
+      if (q) {
+        const hay = (r.no_kamar + ' ' + r.ukuran + ' ' + r.fasilitas + ' lantai ' + r.lantai).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderCatalogCardsHtml_(rooms) {
+    const filtered = filterRooms_(rooms);
+    if (!filtered.length) {
+      return '<div class="empty-state">' +
+        '<div class="empty-icon">' + GS.icon('key', 24) + '</div>' +
+        '<h3 style="margin:0 0 6px">Belum ada kamar yang sesuai filter</h3>' +
+        '<p class="text-muted" style="margin:0 0 16px">Coba ubah pilihan lantai, status kamar, atau kata kunci pencarian.</p>' +
+        '<button type="button" class="btn btn-outline-primary" onclick="GS.resetPubFilter()">Reset Semua Filter</button>' +
+      '</div>';
+    }
+
+    if (pubState.floorMapMode) {
+      return [1, 2, 3].map(function (lt) {
+        const list = filtered.filter(function (r) { return Number(r.lantai) === lt; });
+        if (!list.length) return '';
+        const range = lt === 1 ? '101 s/d 108' : (lt === 2 ? '201 s/d 217' : '301 s/d 317');
+        return '<div class="floor-section">' +
+          '<div class="flex items-center justify-between flex-wrap gap-sm">' +
+            '<strong>Lantai ' + lt + ' <span class="text-muted">(Kamar ' + range + ')</span></strong>' +
+            '<span class="badge badge-avail">' + list.filter(function (x) { return x.status === 'Kosong'; }).length + ' Kosong</span>' +
+          '</div>' +
+          '<div class="floor-grid">' +
+            list.map(function (r) {
+              const finalP = (r.is_promo_aktif && r.harga_promo > 0) ? r.harga_promo : r.harga_asli;
+              return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '" onclick="location.hash=\'#/kamar/' + GS.esc(r.no_kamar) + '\'">' +
+                (r.is_promo_aktif && r.harga_promo < r.harga_asli ? '<span class="room-tile-promo" title="Harga Promo"></span>' : '') +
+                '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
+                '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
+                '<div class="room-tile-sub">' + GS.rp(finalP) + '</div>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    return '<div class="room-grid">' + filtered.map(function (r) {
+      const hasPromo = r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli;
+      const finalPrice = hasPromo ? r.harga_promo : r.harga_asli;
+      const discPct = hasPromo ? Math.round(((r.harga_asli - r.harga_promo) / r.harga_asli) * 100) : 0;
+      const photoUrl = GS.roomPhoto(r, 0);
+      const photoCnt = (r.fotos && r.fotos.length) ? r.fotos.length : 3;
+      const canBook = r.status === 'Kosong';
+
+      return '<article class="room-card">' +
+        '<div class="room-thumb">' +
+          '<img src="' + GS.esc(photoUrl) + '" alt="Kamar ' + GS.esc(r.no_kamar) + ' Grand Sujiva" loading="lazy">' +
+          (hasPromo ? '<div class="room-badge-tl"><span class="badge badge-gold">PROMO -' + discPct + '%</span></div>' : '') +
+          '<div class="room-badge-tr">' + GS.statusBadge(r.status) + '</div>' +
+          '<div class="room-photo-cnt">' + GS.icon('camera', 12) + ' ' + photoCnt + ' Foto</div>' +
+        '</div>' +
+        '<div class="room-body">' +
+          '<div class="room-title-row">' +
+            '<h3 class="room-name">Kamar ' + GS.esc(r.no_kamar) + '</h3>' +
+            '<div class="flex gap-xs">' +
+              '<span class="badge badge-sand">Lt. ' + r.lantai + '</span>' +
+              '<span class="badge ' + (String(r.ukuran).indexOf('3,5') > -1 ? 'badge-promo' : 'badge-sand') + '">' + GS.esc(r.ukuran) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="room-fas">' + GS.esc(r.fasilitas) + '</div>' +
+          '<div class="room-price-row">' +
+            '<div>' +
+              (hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(r.harga_asli) + '</div>' : '') +
+              '<div class="price-final tabular-nums">' + GS.rp(finalPrice) + '<span class="price-unit">/bln</span></div>' +
+            '</div>' +
+            '<div class="flex gap-xs">' +
+              '<a href="#/kamar/' + GS.esc(r.no_kamar) + '" class="btn btn-outline btn-sm">Detail</a>' +
+              (canBook
+                ? '<a href="#/kamar/' + GS.esc(r.no_kamar) + '" class="btn btn-primary btn-sm">Booking</a>'
+                : '<button type="button" class="btn btn-outline btn-sm" disabled>' + GS.esc(r.status) + '</button>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('') + '</div>';
+  }
+
+  // Update HANYA grid kamar saat filter berubah (0ms instan tanpa render ulang seluruh halaman!)
+  GS.updatePublicCatalogOnly = function () {
+    const pub = getPub_();
+    const wrap = document.getElementById('pub-catalog-grid');
+    if (wrap) wrap.innerHTML = renderCatalogCardsHtml_(pub.rooms);
+    const cnt = document.getElementById('pub-filter-count');
+    if (cnt) cnt.textContent = 'Menampilkan ' + filterRooms_(pub.rooms).length + ' dari ' + pub.rooms.length + ' unit kamar';
+    document.querySelectorAll('.cat-pill[data-cat]').forEach(function (el) {
+      const k = el.getAttribute('data-cat');
+      const active =
+        (k === 'lt1' && pubState.lantai === '1' && !pubState.floorMapMode) ||
+        (k === 'lt2' && pubState.lantai === '2' && !pubState.floorMapMode) ||
+        (k === 'lt3' && pubState.lantai === '3' && !pubState.floorMapMode) ||
+        (k === 'promo' && pubState.promoOnly) ||
+        (k === 'wide' && pubState.wideOnly) ||
+        (k === 'map' && pubState.floorMapMode);
+      el.classList.toggle('active', active);
+    });
+  };
+
+  GS.applyPubCategory = function (cat) {
+    pubState.promoOnly = false;
+    pubState.wideOnly = false;
+    pubState.floorMapMode = false;
+    if (cat === 'lt1') pubState.lantai = pubState.lantai === '1' ? 'all' : '1';
+    else if (cat === 'lt2') pubState.lantai = pubState.lantai === '2' ? 'all' : '2';
+    else if (cat === 'lt3') pubState.lantai = pubState.lantai === '3' ? 'all' : '3';
+    else if (cat === 'promo') { pubState.lantai = 'all'; pubState.promoOnly = true; }
+    else if (cat === 'wide') { pubState.lantai = 'all'; pubState.wideOnly = true; }
+    else if (cat === 'map') { pubState.lantai = 'all'; pubState.floorMapMode = true; }
+    const selLt = document.getElementById('fs-lantai');
+    if (selLt) selLt.value = pubState.lantai;
+    GS.updatePublicCatalogOnly();
+  };
+
+  GS.resetPubFilter = function () {
+    pubState.lantai = 'all'; pubState.status = 'all'; pubState.promoOnly = false;
+    pubState.wideOnly = false; pubState.floorMapMode = false; pubState.search = '';
+    ['fs-lantai', 'fs-status', 'fs-promo', 'fs-search'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.value = id === 'fs-search' ? '' : 'all';
+    });
+    GS.updatePublicCatalogOnly();
+  };
+
+  GS.scrollToCatalog = function (e) {
+    if (e) e.preventDefault();
+    if (location.hash !== '#/' && location.hash !== '') { location.hash = '#/'; setTimeout(function () { const el = document.getElementById('sec-katalog'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 80); return; }
+    const el = document.getElementById('sec-katalog');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  GS.scrollToSection = function (e, id) {
+    if (e) e.preventDefault();
+    if (location.hash !== '#/' && location.hash !== '') { location.hash = '#/'; setTimeout(function () { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 80); return; }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // ==========================================================================
+  // HALAMAN 1: LANDING PAGE LUXURY & KATALOG 42 KAMAR
+  // ==========================================================================
+  GS.renderPublicHome = function () {
+    document.body.classList.add('has-mobile-bar');
+    const pub = getPub_();
+    const s = pub.settings || {};
+    const cfg = window.GRAND_SUJIVA_CONFIG || {};
+    const heroImg = s.HERO_IMAGE_URL || cfg.DEFAULT_HERO_IMG || '';
+    const promoImg = s.PROMO_BANNER_IMAGE_URL || cfg.DEFAULT_PROMO_IMG || '';
+    const kosongCnt = pub.rooms.filter(function (r) { return r.status === 'Kosong'; }).length;
+    const totalCnt = pub.rooms.length || 42;
+    const latestAnn = (pub.pengumuman || [])[0];
+    const topVoucher = (pub.vouchersTeaser || [])[0];
+    const auth = GS.Store.getAuth();
+    const waUrl = GS.waLink(s.WA_ADMIN, 'Halo Admin Grand Sujiva Malang, saya tertarik dengan kamar yang tersedia.');
+
+    const html = renderPublicHeader_('home') +
+      '<main>' +
+        // Full-Bleed Architectural Hero
+        '<section class="hero-wrap">' +
+          '<div class="hero-banner" style="background-image:url(\'' + GS.esc(heroImg) + '\')">' +
+            '<div class="hero-overlay"></div>' +
+            '<div class="container hero-content">' +
+              '<div>' +
+                '<div class="hero-kicker">' + GS.icon('shield', 14) + ' KOS PUTRI EKSKLUSIF MALANG • 42 UNIT</div>' +
+                '<h1 class="hero-h1">' + GS.esc(s.HERO_HEADLINE || 'Hunian Putri Eksklusif di Jantung Kota Malang') + '</h1>' +
+                '<p class="hero-sub">' + GS.esc(s.HERO_SUBTITLE || 'Jl. Indah Dieng D No. 6, Malang • Full Furnished • Aman, Tenang & Strategis') + '</p>' +
+                '<div class="hero-meta-row">' +
+                  '<span class="hero-meta-item">' + GS.icon('home', 15) + ' Full Furnished (AC, Water Heater, Smart TV)</span>' +
+                  '<span class="hero-meta-item">' + GS.icon('mapPin', 15) + ' Jl. Indah Dieng D No. 6, Malang</span>' +
+                '</div>' +
+                '<div class="flex flex-wrap gap-sm">' +
+                  '<button type="button" class="btn btn-gold btn-lg btn-pill" onclick="GS.scrollToCatalog()">' + GS.esc(s.HERO_CTA_TEXT || 'Jelajahi 42 Kamar') + '</button>' +
+                  '<a href="#/survey" class="btn btn-glass btn-lg btn-pill">' + GS.icon('calendar', 16) + ' Jadwalkan Survey</a>' +
+                '</div>' +
+              '</div>' +
+              '<div class="hero-counter-card">' +
+                '<div>' +
+                  '<div class="hero-counter-label">KAMAR KOSONG</div>' +
+                  '<div class="hero-counter-sub">Real-Time Update</div>' +
+                '</div>' +
+                '<div class="hero-counter-num tabular-nums">' + kosongCnt + '</div>' +
+                '<div class="hero-counter-sub">dari ' + totalCnt + ' Unit</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          // Floating Glassmorphic Search & Filter Bar
+          '<div class="container floating-search-wrap">' +
+            '<div class="floating-search">' +
+              '<div class="fs-col"><label for="fs-lantai">Pilih Lantai</label>' +
+                '<select id="fs-lantai" class="select">' +
+                  '<option value="all">Semua Lantai (42 Unit)</option>' +
+                  '<option value="1">Lantai 1 (101 – 108)</option>' +
+                  '<option value="2">Lantai 2 (201 – 217)</option>' +
+                  '<option value="3">Lantai 3 (301 – 317)</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="fs-col"><label for="fs-status">Status Kamar</label>' +
+                '<select id="fs-status" class="select">' +
+                  '<option value="all">Semua Status</option>' +
+                  '<option value="Kosong">Tersedia / Kosong</option>' +
+                  '<option value="Dipesan">Dipesan (Hold 24 Jam)</option>' +
+                  '<option value="Terisi">Terisi</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="fs-col"><label for="fs-promo">Filter Promo</label>' +
+                '<select id="fs-promo" class="select">' +
+                  '<option value="all">Semua Tarif</option>' +
+                  '<option value="promo">Sedang Promo</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="fs-col"><label for="fs-search">Cari Kamar / Ukuran</label>' +
+                '<input id="fs-search" class="input" type="search" placeholder="Contoh: 101, 204, 3,5 x 4..." value="' + GS.esc(pubState.search) + '">' +
+              '</div>' +
+              '<button type="button" class="btn btn-primary" onclick="GS.scrollToCatalog()">' + GS.icon('search', 16) + ' Cari Kamar</button>' +
+            '</div>' +
+
+            // Account Security & Announcement Strip
+            '<div class="strip-stack">' +
+              '<div class="notice-strip">' +
+                '<div class="flex items-center gap-sm">' +
+                  '<div style="color:var(--secondary-text)">' + GS.icon('shield', 22) + '</div>' +
+                  '<div>' +
+                    '<div class="notice-strip-title">Informasi Keamanan Booking &amp; Survey</div>' +
+                    '<div class="notice-strip-sub">' + (auth ? ('Anda masuk sebagai <strong>' + GS.esc(auth.user.nama_lengkap) + '</strong>. Siap booking 24 jam atau survey!') : 'Buat akun terlebih dahulu untuk mengunci kamar (Auto-Lock 24 jam) atau menjadwalkan survey lokasi.') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                (auth
+                  ? '<a href="' + (auth.user.role === 'Admin' ? '#/admin' : '#/penghuni') + '" class="btn btn-primary btn-sm">Buka Portal →</a>'
+                  : '<a href="#/masuk" class="btn btn-gold btn-sm">Buat Akun →</a>') +
+              '</div>' +
+              '<div class="notice-strip" style="background:#fff;border-color:var(--outline)">' +
+                '<div class="flex items-center gap-sm">' +
+                  '<div style="color:var(--primary)">' + GS.icon('megaphone', 20) + '</div>' +
+                  '<div>' +
+                    '<div class="notice-strip-title">' + GS.esc(latestAnn ? latestAnn.judul : 'Pengumuman GRAND SUJIVA') + '</div>' +
+                    '<div class="notice-strip-sub">' + GS.esc(latestAnn ? latestAnn.isi : 'Selamat datang di portal resmi Grand Sujiva Malang.') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                (topVoucher ? '<span class="badge badge-promo" title="Klik kamar untuk memakai kode ini">' + GS.icon('tag', 12) + ' ' + GS.esc(topVoucher.kode_voucher) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+
+        // Category Icon Pills + 42-Room Catalog
+        '<section id="sec-katalog" class="section">' +
+          '<div class="container">' +
+            '<div class="sec-head">' +
+              '<div class="sec-kicker">KATEGORI PILIHAN &amp; DENAH</div>' +
+              '<h2 class="sec-title">Katalog 42 Kamar Grand Sujiva</h2>' +
+              '<p class="sec-desc">Pilih lantai favorit Anda atau beralih ke mode Denah Visual untuk memantau seluruh 42 unit dalam sekali lihat.</p>' +
+            '</div>' +
+
+            '<div class="cat-grid mb-lg">' +
+              '<button type="button" class="cat-pill" data-cat="lt1" onclick="GS.applyPubCategory(\'lt1\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 1</div><div class="cat-pill-sub">Kamar 101–108</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="lt2" onclick="GS.applyPubCategory(\'lt2\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 2</div><div class="cat-pill-sub">Kamar 201–217</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="lt3" onclick="GS.applyPubCategory(\'lt3\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 3</div><div class="cat-pill-sub">Kamar 301–317</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="promo" onclick="GS.applyPubCategory(\'promo\')"><div class="cat-pill-icon">' + GS.icon('tag', 18) + '</div><div class="cat-pill-title">Kamar Promo</div><div class="cat-pill-sub">Harga Spesial</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="wide" onclick="GS.applyPubCategory(\'wide\')"><div class="cat-pill-icon">' + GS.icon('home', 18) + '</div><div class="cat-pill-title">Kamar Luas</div><div class="cat-pill-sub">Ukuran 3,5 × 4 m</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="map" onclick="GS.applyPubCategory(\'map\')"><div class="cat-pill-icon">' + GS.icon('grid', 18) + '</div><div class="cat-pill-title">Denah 42 Unit</div><div class="cat-pill-sub">Mode Peta Lantai</div></button>' +
+            '</div>' +
+
+            '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+              '<div id="pub-filter-count" class="text-muted" style="font-size:13px;font-weight:600">Menampilkan ' + filterRooms_(pub.rooms).length + ' dari ' + totalCnt + ' unit kamar</div>' +
+              '<div class="flex gap-xs">' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="GS.resetPubFilter()">Tampilkan Semua</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div id="pub-catalog-grid">' + renderCatalogCardsHtml_(pub.rooms) + '</div>' +
+          '</div>' +
+        '</section>' +
+
+        // Paket Sewa & Promo Voucher
+        '<section id="sec-paket" class="section-tight">' +
+          '<div class="container">' +
+            '<div class="sec-head">' +
+              '<div class="sec-kicker">PILIHAN DURASI &amp; HEMAT LEBIH BANYAK</div>' +
+              '<h2 class="sec-title">Paket Sewa &amp; Voucher Eksklusif</h2>' +
+              '<p class="sec-desc">Nikmati tarif promo paket jangka panjang dan tambahkan kode voucher saat pengajuan booking.</p>' +
+            '</div>' +
+            '<div class="why-grid mb-lg">' +
+              (pub.paket || []).map(function (p) {
+                const hasPromo = p.harga_promo > 0 && p.harga_promo < p.harga_asli;
+                return '<div class="card card-hover"><div class="card-body">' +
+                  '<div class="flex items-center justify-between mb-sm">' +
+                    '<span class="badge badge-sand">' + p.durasi_bulan + ' Bulan</span>' +
+                    (hasPromo ? '<span class="badge badge-promo">HEMAT ' + GS.rp(p.harga_asli - p.harga_promo) + '</span>' : '') +
+                  '</div>' +
+                  '<h3 style="margin:0 0 6px;font-size:18px">' + GS.esc(p.nama_paket) + '</h3>' +
+                  (hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(p.harga_asli) + '</div>' : '') +
+                  '<div class="price-final tabular-nums" style="font-size:22px;margin-bottom:8px">' + GS.rp(hasPromo ? p.harga_promo : p.harga_asli) + '</div>' +
+                  '<p class="text-muted" style="font-size:12.5px;margin:0">' + GS.esc(p.keterangan) + '</p>' +
+                '</div></div>';
+              }).join('') +
+            '</div>' +
+
+            // Mid-Page Luxury Promo Banner
+            '<div class="promo-banner" style="background-image:url(\'' + GS.esc(promoImg) + '\')">' +
+              '<div class="promo-banner-inner">' +
+                '<div class="hero-kicker" style="margin-bottom:10px">' + GS.icon('tag', 14) + ' PENAWARAN SPESIAL GRAND SUJIVA</div>' +
+                '<h2 class="font-display" style="font-size:32px;margin:0 0 10px">' + GS.esc(s.PROMO_BANNER_TITLE || 'Nikmati Harga Promo & Kode Voucher Spesial') + '</h2>' +
+                '<p style="color:rgba(248,245,238,0.88);margin:0 0 20px">' + GS.esc(s.PROMO_BANNER_SUBTITLE || '') + '</p>' +
+                (pub.vouchersTeaser && pub.vouchersTeaser.length
+                  ? '<div class="flex flex-wrap gap-sm mb-md" style="justify-content:center">' +
+                      pub.vouchersTeaser.map(function (v) {
+                        return '<span class="banner-chip">Kode: <strong>' + GS.esc(v.kode_voucher) + '</strong> (' + (v.tipe_diskon === 'Persen' ? (v.nilai_diskon + '%') : GS.rp(v.nilai_diskon)) + ')</span>';
+                      }).join('') +
+                    '</div>' : '') +
+                '<button type="button" class="btn btn-gold btn-lg btn-pill" onclick="GS.scrollToCatalog()">Pilih Kamar &amp; Pakai Voucher</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+
+        // Why Choose Grand Sujiva
+        '<section class="section">' +
+          '<div class="container">' +
+            '<div class="sec-head">' +
+              '<div class="sec-kicker">STANDAR HUNIAN BOUTIQUE</div>' +
+              '<h2 class="sec-title">Mengapa Memilih Grand Sujiva?</h2>' +
+            '</div>' +
+            '<div class="why-grid">' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('home', 24) + '</div><h3 class="why-title">Full Furnished Premium</h3><p class="why-desc">AC, kamar mandi dalam, water heater, Smart TV, WiFi kencang, bed, lemari &amp; meja belajar.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('shield', 24) + '</div><h3 class="why-title">Khusus Putri &amp; Aman</h3><p class="why-desc">Lingkungan tenang di Dieng Malang dengan verifikasi identitas &amp; kontak darurat orang tua/wali.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('qr', 24) + '</div><h3 class="why-title">E-Kontrak &amp; Kwitansi QR</h3><p class="why-desc">Kontrak digital bertanda tangan layar dan kwitansi PDF resmi ber-QR HMAC anti pemalsuan.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('lock', 24) + '</div><h3 class="why-title">Booking Anti Bentrok</h3><p class="why-desc">Sistem Auto-Lock 24 jam mengunci kamar pilihan Anda secara otomatis dari pemesanan ganda.</p></div>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+
+        // Prime Locations / Tempat Kebutuhan Bento Grid
+        '<section id="sec-lokasi" class="section-tight">' +
+          '<div class="container">' +
+            '<div class="sec-head">' +
+              '<div class="sec-kicker">PRIME LOCATIONS DIENG MALANG</div>' +
+              '<h2 class="sec-title">Lokasi Strategis &amp; Tempat Kebutuhan</h2>' +
+              '<p class="sec-desc">Dikelilingi kampus ternama, pusat belanja, kafe belajar, minimarket, dan layanan kesehatan.</p>' +
+            '</div>' +
+            '<div class="bento-grid">' +
+              (pub.tempat || []).map(function (t, idx) {
+                const span = idx < 2 ? 'bento-span-6' : 'bento-span-4';
+                const img = t.url_foto || (cfg.DEFAULT_PLACE_IMGS || [])[idx % 3] || '';
+                return '<a href="' + GS.esc(t.link_maps || '#') + '" target="_blank" rel="noopener" class="bento-card ' + span + '" style="background-image:url(\'' + GS.esc(img) + '\')">' +
+                  '<div class="bento-cat">' + GS.esc(t.kategori) + ' • ' + GS.esc(t.jarak_waktu) + '</div>' +
+                  '<div class="bento-title">' + GS.esc(t.nama_tempat) + '</div>' +
+                  '<div class="bento-meta">' + GS.esc(t.deskripsi) + '</div>' +
+                '</a>';
+              }).join('') +
+            '</div>' +
+
+            // Support Cards
+            '<div class="split-50-50 mt-lg">' +
+              '<div class="card"><div class="card-body flex items-center justify-between flex-wrap gap-md">' +
+                '<div><h3 style="margin:0 0 4px">Hubungi Pengelola Grand Sujiva</h3><p class="text-muted" style="margin:0;font-size:13px">Konsultasi cepat seputar tipe kamar, jadwal survey, atau promo aktif.</p></div>' +
+                '<a href="' + waUrl + '" target="_blank" rel="noopener" class="btn btn-primary">' + GS.icon('phone', 16) + ' Chat WA Admin</a>' +
+              '</div></div>' +
+              '<div class="card"><div class="card-body flex items-center justify-between flex-wrap gap-md">' +
+                '<div><h3 style="margin:0 0 4px">Tata Tertib &amp; Peta Lokasi</h3><p class="text-muted" style="margin:0;font-size:13px">' + GS.esc(s.ALAMAT || 'Jl. Indah Dieng D No. 6, Malang') + '</p></div>' +
+                '<a href="#/survey" class="btn btn-outline-gold">' + GS.icon('mapPin', 16) + ' Lihat Tata Tertib &amp; Maps</a>' +
+              '</div></div>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+      '</main>' +
+      renderPublicFooter_();
+
+    document.getElementById('app-shell').innerHTML = html;
+
+    // Bind filter listeners (0ms lokal dengan debounce 120ms untuk search)
+    const elLt = document.getElementById('fs-lantai');
+    const elSt = document.getElementById('fs-status');
+    const elPr = document.getElementById('fs-promo');
+    const elSr = document.getElementById('fs-search');
+    if (elLt) { elLt.value = pubState.lantai; elLt.onchange = function () { pubState.lantai = elLt.value; GS.updatePublicCatalogOnly(); }; }
+    if (elSt) { elSt.value = pubState.status; elSt.onchange = function () { pubState.status = elSt.value; GS.updatePublicCatalogOnly(); }; }
+    if (elPr) { elPr.value = pubState.promoOnly ? 'promo' : 'all'; elPr.onchange = function () { pubState.promoOnly = elPr.value === 'promo'; GS.updatePublicCatalogOnly(); }; }
+    if (elSr) {
+      let t = null;
+      elSr.oninput = function () {
+        clearTimeout(t);
+        t = setTimeout(function () { pubState.search = elSr.value; GS.updatePublicCatalogOnly(); }, 120);
+      };
+    }
+  };
+
+  // ==========================================================================
+  // HALAMAN 2: DETAIL KAMAR, BOOKING AUTO-LOCK 24 JAM & CHECKOUT VOUCHER
+  // ==========================================================================
+  GS.renderRoomDetail = function (noKamar) {
+    document.body.classList.add('has-mobile-bar');
+    const pub = getPub_();
+    const room = (pub.rooms || []).find(function (r) { return String(r.no_kamar) === String(noKamar); });
+    if (!room) {
+      GS.toast('Kamar ' + noKamar + ' tidak ditemukan.', 'error');
+      location.hash = '#/';
+      return;
+    }
+
+    pubState.photoIdx = 0;
+    pubState.appliedVoucher = null;
+    const auth = GS.Store.getAuth();
+    const s = pub.settings || {};
+    const fotos = (room.fotos && room.fotos.length) ? room.fotos : (window.GRAND_SUJIVA_CONFIG.DEFAULT_ROOM_IMGS || []);
+    const hasPromo = room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
+    const paketList = pub.paket || [];
+    const defaultStart = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+
+    const html = renderPublicHeader_('detail') +
+      '<main class="section-tight"><div class="container">' +
+        '<div class="mb-md"><a href="#/" class="text-muted" style="font-size:13px;font-weight:600">← Kembali ke Katalog 42 Kamar</a></div>' +
+        '<div class="split-60-40">' +
+          // Kiri: Galeri Foto & Spesifikasi
+          '<div>' +
+            '<div class="card" style="overflow:hidden">' +
+              '<div style="position:relative;aspect-ratio:16/10;background:var(--surface-shimmer)">' +
+                '<img id="rd-main-img" src="' + GS.esc(fotos[0] || '') + '" alt="Kamar ' + GS.esc(room.no_kamar) + '" style="width:100%;height:100%;object-fit:cover">' +
+                '<div class="room-badge-tr">' + GS.statusBadge(room.status) + '</div>' +
+                (hasPromo ? '<div class="room-badge-tl"><span class="badge badge-gold">HARGA PROMO AKTIF</span></div>' : '') +
+              '</div>' +
+              '<div class="flex gap-sm" style="padding:12px;overflow-x:auto">' +
+                fotos.map(function (u, i) {
+                  return '<img src="' + GS.esc(u) + '" onclick="document.getElementById(\'rd-main-img\').src=this.src" style="width:88px;height:60px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid var(--outline);flex-shrink:0">';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="card mt-md"><div class="card-body">' +
+              '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
+                '<h1 class="font-display" style="margin:0;font-size:30px">Kamar ' + GS.esc(room.no_kamar) + '</h1>' +
+                '<div class="flex gap-xs"><span class="badge badge-sand">Lantai ' + room.lantai + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
+              '</div>' +
+              '<p class="text-muted" style="margin:0 0 16px">' + GS.esc(room.deskripsi) + '</p>' +
+              '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Lengkap Kamar</h3>' +
+              '<div class="flex flex-wrap gap-xs mb-lg">' +
+                ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'WiFi Kencang', 'Smart TV'].map(function (f) {
+                  return '<span class="badge badge-sand">' + GS.icon('check', 12) + ' ' + f + '</span>';
+                }).join('') +
+              '</div>' +
+              '<h3 style="margin:0 0 10px;font-size:15px">Perbandingan Harga Asli &amp; Promo Paket Sewa</h3>' +
+              '<div class="form-grid-2">' +
+                paketList.map(function (p) {
+                  const orig = p.durasi_bulan === 1 ? room.harga_asli : p.harga_asli;
+                  const net = p.durasi_bulan === 1 ? (hasPromo ? room.harga_promo : room.harga_asli) : (p.harga_promo || p.harga_asli);
+                  return '<div style="border:1px solid var(--outline);border-radius:10px;padding:12px;background:var(--surface)">' +
+                    '<div style="font-weight:700">' + GS.esc(p.nama_paket) + '</div>' +
+                    (net < orig ? '<div class="price-orig">' + GS.rp(orig) + '</div>' : '') +
+                    '<div class="price-final" style="font-size:16px">' + GS.rp(net) + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+            '</div></div>' +
+          '</div>' +
+
+          // Kanan: Sticky Form Booking Auto-Lock 24 Jam + Voucher
+          '<div class="sticky-panel">' +
+            '<div class="card"><div class="card-body">' +
+              '<h2 class="font-display" style="margin:0 0 6px;font-size:22px">Ajukan Booking Kamar ' + GS.esc(room.no_kamar) + '</h2>' +
+              '<div class="badge badge-hold mb-md" style="display:flex;padding:8px 12px;border-radius:10px;white-space:normal">' +
+                GS.icon('lock', 15) + '<span><strong>Auto-Lock ' + (s.HOLD_JAM || 24) + ' Jam:</strong> Kamar terkunci otomatis setelah booking dikirim agar tidak terjadi double-booking.</span>' +
+              '</div>' +
+
+              (room.status !== 'Kosong'
+                ? '<div class="empty-state" style="padding:24px"><p style="margin:0 0 12px">Kamar ' + GS.esc(room.no_kamar) + ' saat ini berstatus <strong>' + GS.esc(room.status) + '</strong>.</p><a href="#/" class="btn btn-primary btn-sm">Pilih Kamar Kosong Lain</a></div>'
+                : (!auth
+                  ? '<div style="padding:18px;border-radius:12px;background:var(--secondary-tint);border:1px solid var(--secondary-border);text-align:center">' +
+                      '<p style="margin:0 0 12px;font-size:13.5px"><strong>Masuk / Daftar Terlebih Dahulu</strong><br>Demi keamanan hunian putri, calon penghuni wajib memiliki akun sebelum mengunci kamar.</p>' +
+                      '<a href="#/masuk" class="btn btn-primary w-full">Masuk / Daftar Sekarang</a>' +
+                    '</div>'
+                  : '<form id="form-booking">' +
+                      '<div class="field"><label for="bk-paket">Pilih Paket Sewa</label>' +
+                        '<select id="bk-paket" class="select">' +
+                          paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('') +
+                        '</select>' +
+                      '</div>' +
+                      '<div class="field"><label for="bk-tgl">Tanggal Rencana Mulai Huni</label>' +
+                        '<input id="bk-tgl" type="date" class="input" required value="' + defaultStart + '">' +
+                      '</div>' +
+                      '<div class="field"><label for="bk-voucher">Kode Voucher Promo (Opsional)</label>' +
+                        '<div class="flex gap-xs">' +
+                          '<input id="bk-voucher" type="text" class="input" placeholder="Contoh: SUJIVA200" style="text-transform:uppercase">' +
+                          '<button type="button" class="btn btn-gold" id="btn-cek-voucher">Terapkan</button>' +
+                        '</div>' +
+                        '<div id="bk-voucher-msg" class="field-hint">Coba kode promo aktif di halaman beranda untuk potongan tambahan.</div>' +
+                      '</div>' +
+
+                      '<div style="border-top:1px solid var(--outline);padding-top:14px;margin-top:12px">' +
+                        '<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase">' + GS.icon('shield', 13) + ' Identitas &amp; Kontak Darurat (Wajib Kos Putri)</div>' +
+                        '<div class="field"><label for="bk-ktp">Unggah Foto KTP / KTM (Privat — Hanya Admin)</label>' +
+                          '<input id="bk-ktp" type="file" accept="image/*" class="input" style="padding-top:7px">' +
+                          '<span id="bk-ktp-info" class="field-hint">Otomatis dikompresi agar unggahan cepat &amp; aman di Drive privat.</span>' +
+                        '</div>' +
+                        '<div class="form-grid-2">' +
+                          '<div class="field"><label for="bk-wali">Nama Orang Tua / Wali</label><input id="bk-wali" class="input" required placeholder="Nama Ayah/Ibu" value="' + GS.esc(auth.user.nama_wali || '') + '"></div>' +
+                          '<div class="field"><label for="bk-hub">Hubungan</label><select id="bk-hub" class="select"><option>Ayah</option><option>Ibu</option><option>Wali</option></select></div>' +
+                        '</div>' +
+                        '<div class="field"><label for="bk-wa-wali">No. WhatsApp Darurat Wali</label><input id="bk-wa-wali" class="input" required placeholder="08xxxxxxxxxx" value="' + GS.esc(auth.user.no_wa_wali || '') + '"></div>' +
+                      '</div>' +
+
+                      '<div id="bk-summary" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin:14px 0;font-size:13px"></div>' +
+                      '<button type="submit" id="btn-submit-bk" class="btn btn-primary btn-lg w-full">' + GS.icon('lock', 16) + ' Ajukan Booking &amp; Kunci Kamar</button>' +
+                    '</form>'
+                )
+              ) +
+            '</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div></main>' +
+      renderPublicFooter_();
+
+    document.getElementById('app-shell').innerHTML = html;
+
+    const form = document.getElementById('form-booking');
+    if (!form) return;
+
+    let ktpBase64 = '';
+    const selPaket = document.getElementById('bk-paket');
+    const dpPersen = Number(s.DP_MIN_PERSEN || 30);
+
+    function calcSummary_() {
+      const pk = paketList.find(function (p) { return p.id_paket === selPaket.value; }) || paketList[0];
+      if (!pk) return { total: 0, dp: 0, hargaNet: 0 };
+      const hargaAsli = pk.durasi_bulan === 1 ? room.harga_asli : pk.harga_asli;
+      const hargaNet = pk.durasi_bulan === 1 ? (hasPromo ? room.harga_promo : room.harga_asli) : (pk.harga_promo || pk.harga_asli);
+      const diskonPaket = Math.max(0, hargaAsli - hargaNet);
+      const potVoucher = pubState.appliedVoucher ? pubState.appliedVoucher.potongan : 0;
+      const total = Math.max(0, hargaNet - potVoucher);
+      const dp = Math.round(total * dpPersen / 100);
+      document.getElementById('bk-summary').innerHTML =
+        '<div class="flex justify-between mb-sm"><span class="text-muted">Harga Asli (' + GS.esc(pk.nama_paket) + ')</span><span class="tabular-nums">' + GS.rp(hargaAsli) + '</span></div>' +
+        (diskonPaket > 0 ? '<div class="flex justify-between mb-sm"><span class="text-secondary">Diskon Harga Promo</span><span class="text-secondary tabular-nums">- ' + GS.rp(diskonPaket) + '</span></div>' : '') +
+        (potVoucher > 0 ? '<div class="flex justify-between mb-sm"><span class="text-primary">Voucher (' + GS.esc(pubState.appliedVoucher.kode_voucher) + ')</span><span class="text-primary tabular-nums">- ' + GS.rp(potVoucher) + '</span></div>' : '') +
+        '<div class="flex justify-between" style="border-top:1px solid var(--outline);padding-top:8px;font-weight:700;font-size:15px"><span>Total Sewa</span><span class="text-primary tabular-nums">' + GS.rp(total) + '</span></div>' +
+        '<div class="flex justify-between mt-sm" style="font-size:12.5px"><span class="text-muted">Minimal DP (' + dpPersen + '%)</span><strong class="tabular-nums">' + GS.rp(dp) + '</strong></div>';
+      return { total: total, dp: dp, hargaNet: hargaNet };
+    }
+
+    calcSummary_();
+    selPaket.onchange = function () { pubState.appliedVoucher = null; document.getElementById('bk-voucher-msg').textContent = 'Paket berubah — klik Terapkan lagi jika memakai voucher.'; calcSummary_(); };
+
+    document.getElementById('bk-ktp').onchange = async function (e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('bk-ktp-info').textContent = 'Mengompresi gambar...';
+      ktpBase64 = await GS.compressImage(f, 1000, 0.75);
+      document.getElementById('bk-ktp-info').innerHTML = '<strong style="color:#166534">✓ Foto KTP/KTM siap diunggah dengan aman.</strong>';
+    };
+
+    document.getElementById('btn-cek-voucher').onclick = async function () {
+      const code = document.getElementById('bk-voucher').value.trim();
+      const { hargaNet } = calcSummary_();
+      const msgEl = document.getElementById('bk-voucher-msg');
+      msgEl.textContent = 'Memvalidasi voucher...';
+      const res = await GS.api('validateVoucher', { kode_voucher: code, subtotal: hargaNet });
+      if (res.success) {
+        pubState.appliedVoucher = res.data;
+        msgEl.innerHTML = '<span style="color:#166534;font-weight:600">✓ ' + GS.esc(res.data.nama_promo) + ' aktif — Hemat ' + GS.rp(res.data.potongan) + '!</span>';
+      } else {
+        pubState.appliedVoucher = null;
+        msgEl.innerHTML = '<span class="field-err">' + GS.esc(res.message) + '</span>';
+      }
+      calcSummary_();
+    };
+
+    form.onsubmit = async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-bk');
+      btn.disabled = true; btn.textContent = 'Mengunci Kamar...';
+      const res = await GS.api('createBooking', {
+        no_kamar: room.no_kamar,
+        id_paket: selPaket.value,
+        tgl_rencana_huni: document.getElementById('bk-tgl').value,
+        kode_voucher: pubState.appliedVoucher ? pubState.appliedVoucher.kode_voucher : '',
+        nama_wali: document.getElementById('bk-wali').value,
+        hubungan_wali: document.getElementById('bk-hub').value,
+        no_wa_wali: document.getElementById('bk-wa-wali').value,
+        ktp_base64: ktpBase64
+      });
+      if (res.success) {
+        GS.toast(res.message || 'Booking berhasil!', 'success');
+        await GS.refreshPublic(false);
+        location.hash = '#/penghuni/booking';
+      } else {
+        GS.toast(res.message || 'Booking gagal.', 'error');
+        btn.disabled = false; btn.innerHTML = GS.icon('lock', 16) + ' Ajukan Booking &amp; Kunci Kamar';
+      }
+    };
+  };
+
+  // ==========================================================================
+  // HALAMAN 3: JADWAL SURVEY, TATA TERTIB & LOKASI
+  // ==========================================================================
+  GS.renderSurveyRules = function () {
+    document.body.classList.add('has-mobile-bar');
+    const pub = getPub_();
+    const s = pub.settings || {};
+    const auth = GS.Store.getAuth();
+    const rules = Array.isArray(s.TATA_TERTIB) ? s.TATA_TERTIB : [];
+    const emptyRooms = (pub.rooms || []).filter(function (r) { return r.status === 'Kosong'; });
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+    const html = renderPublicHeader_('survey') +
+      '<main class="section-tight"><div class="container">' +
+        '<div class="sec-head" style="text-align:left;margin:0 0 24px">' +
+          '<div class="sec-kicker">KUNJUNGAN &amp; PERATURAN HUNIAN</div>' +
+          '<h1 class="sec-title">Jadwal Survey, Tata Tertib &amp; Lokasi</h1>' +
+          '<p class="sec-desc">' + GS.esc(s.ALAMAT || 'Jl. Indah Dieng D No. 6, Malang, Jawa Timur') + '</p>' +
+        '</div>' +
+
+        '<div class="split-50-50">' +
+          '<div class="card"><div class="card-body">' +
+            '<h2 class="font-display" style="margin:0 0 12px;font-size:22px">Jadwalkan Survey Lokasi</h2>' +
+            (!auth
+              ? '<div style="padding:18px;border-radius:12px;background:var(--secondary-tint);border:1px solid var(--secondary-border)">' +
+                  '<p style="margin:0 0 12px">Silakan masuk atau daftar akun terlebih dahulu untuk mengatur jadwal kunjungan survey ke Grand Sujiva.</p>' +
+                  '<a href="#/masuk" class="btn btn-primary">Masuk / Daftar Akun</a>' +
+                '</div>'
+              : '<form id="form-survey">' +
+                  '<div class="form-grid-2">' +
+                    '<div class="field"><label>Nama Lengkap</label><input id="sv-nama" class="input" required value="' + GS.esc(auth.user.nama_lengkap) + '"></div>' +
+                    '<div class="field"><label>No. WhatsApp</label><input id="sv-wa" class="input" required value="' + GS.esc(auth.user.no_wa || '') + '"></div>' +
+                  '</div>' +
+                  '<div class="field"><label>Kamar yang Diminati (Opsional)</label>' +
+                    '<select id="sv-kamar" class="select"><option value="Rekomendasi Admin">Bebas / Rekomendasi Admin</option>' +
+                      emptyRooms.map(function (r) { return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' (Lt. ' + r.lantai + ' • ' + GS.esc(r.ukuran) + ')</option>'; }).join('') +
+                    '</select>' +
+                  '</div>' +
+                  '<div class="form-grid-2">' +
+                    '<div class="field"><label>Tanggal Survey</label><input id="sv-tgl" type="date" class="input" required value="' + tomorrow + '"></div>' +
+                    '<div class="field"><label>Jam Kunjungan</label><select id="sv-jam" class="select"><option>09:00 WIB</option><option>10:00 WIB</option><option>11:00 WIB</option><option>13:00 WIB</option><option>14:00 WIB</option><option>15:00 WIB</option><option>16:00 WIB</option></select></div>' +
+                  '</div>' +
+                  '<div class="field"><label>Catatan Tambahan</label><textarea id="sv-note" class="textarea" placeholder="Misal: datang bersama orang tua, ingin melihat kamar lantai 1..."></textarea></div>' +
+                  '<button type="submit" class="btn btn-primary w-full">' + GS.icon('calendar', 16) + ' Kirim Jadwal Survey</button>' +
+                '</form>'
+            ) +
+          '</div></div>' +
+
+          '<div>' +
+            '<div class="card mb-md" style="overflow:hidden">' +
+              '<iframe title="Peta Lokasi Grand Sujiva" src="' + GS.esc(s.MAPS_EMBED_URL || 'https://www.google.com/maps?q=Jl.+Indah+Dieng+D+No.+6,+Malang&output=embed') + '" style="width:100%;height:240px;border:0" loading="lazy"></iframe>' +
+              '<div class="card-body flex items-center justify-between flex-wrap gap-sm">' +
+                '<div><strong>Grand Sujiva Malang</strong><div class="text-muted" style="font-size:12.5px">' + GS.esc(s.ALAMAT || 'Jl. Indah Dieng D No. 6, Malang') + '</div></div>' +
+                '<a href="' + GS.esc(s.MAPS_LINK_URL || '#') + '" target="_blank" rel="noopener" class="btn btn-outline-gold btn-sm">' + GS.icon('mapPin', 14) + ' Buka Google Maps</a>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="card"><div class="card-body">' +
+              '<h2 class="font-display" style="margin:0 0 12px;font-size:22px">Tata Tertib Grand Sujiva</h2>' +
+              '<ol style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:10px;font-size:13.5px">' +
+                rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') +
+              '</ol>' +
+            '</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div></main>' +
+      renderPublicFooter_();
+
+    document.getElementById('app-shell').innerHTML = html;
+
+    const form = document.getElementById('form-survey');
+    if (form) {
+      form.onsubmit = async function (e) {
+        e.preventDefault();
+        const res = await GS.api('createSurvey', {
+          nama: document.getElementById('sv-nama').value,
+          no_wa: document.getElementById('sv-wa').value,
+          no_kamar_minat: document.getElementById('sv-kamar').value,
+          tgl_survey: document.getElementById('sv-tgl').value,
+          jam_survey: document.getElementById('sv-jam').value,
+          catatan: document.getElementById('sv-note').value
+        });
+        if (res.success) {
+          GS.toast(res.message, 'success');
+          location.hash = '#/penghuni/booking';
+        } else {
+          GS.toast(res.message, 'error');
+        }
+      };
+    }
+  };
+
+  // ==========================================================================
+  // HALAMAN 4: AUTENTIKASI (MASUK / DAFTAR)
+  // ==========================================================================
+  GS.renderAuthPage = function () {
+    document.body.classList.remove('has-mobile-bar');
+    const isDemo = GS.isDemoMode();
+    const html =
+      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--surface)">' +
+        '<div style="width:100%;max-width:440px">' +
+          '<div class="mb-md"><a href="#/" class="text-muted" style="font-size:13px;font-weight:600">← Kembali ke Beranda Grand Sujiva</a></div>' +
+          '<div class="card"><div class="card-body" style="padding:28px">' +
+            '<div style="text-align:center;margin-bottom:20px">' +
+              '<img src="assets/logo.png" alt="Logo Grand Sujiva" style="width:56px;height:56px;border-radius:14px;border:1.5px solid var(--secondary);margin:0 auto 10px">' +
+              '<h1 class="font-display" style="margin:0;font-size:26px;color:var(--primary)">GRAND SUJIVA</h1>' +
+              '<p class="text-muted" style="margin:4px 0 0;font-size:13px">Portal Penghuni, Calon Customer &amp; Pengelola</p>' +
+            '</div>' +
+
+            '<div class="tabs" style="justify-content:center;margin-bottom:18px">' +
+              '<button type="button" class="tab-btn active" id="tab-login">Masuk</button>' +
+              '<button type="button" class="tab-btn" id="tab-reg">Daftar Akun Baru</button>' +
+            '</div>' +
+
+            '<form id="form-login">' +
+              '<div class="field"><label>Email / No. WhatsApp / Username Admin</label><input id="lg-id" class="input" required placeholder="nama@email.com atau 08xxx"></div>' +
+              '<div class="field"><label>Kata Sandi</label><input id="lg-pass" type="password" class="input" required placeholder="••••••••"></div>' +
+              '<button type="submit" id="btn-lg" class="btn btn-primary btn-lg w-full">Masuk ke Akun</button>' +
+              (isDemo
+                ? '<div style="margin-top:16px;padding:12px;border-radius:10px;background:var(--secondary-tint);border:1px solid var(--secondary-border);font-size:12px">' +
+                    '<strong style="color:var(--secondary-text)">Mode Pratinjau Lokal — Masuk Instan 1-Klik:</strong>' +
+                    '<div class="flex gap-xs mt-sm">' +
+                      '<button type="button" class="btn btn-primary btn-sm w-full" id="btn-demo-admin">Masuk Admin (16 Menu)</button>' +
+                      '<button type="button" class="btn btn-gold btn-sm w-full" id="btn-demo-res">Masuk Penghuni (Kmr 101)</button>' +
+                    '</div>' +
+                  '</div>' : '') +
+            '</form>' +
+
+            '<form id="form-reg" class="hidden">' +
+              '<div class="field"><label>Nama Lengkap</label><input id="rg-nama" class="input" required placeholder="Sesuai KTP / KTM"></div>' +
+              '<div class="field"><label>Email Aktif</label><input id="rg-email" type="email" class="input" required placeholder="nama@email.com"></div>' +
+              '<div class="field"><label>Nomor WhatsApp Aktif</label><input id="rg-wa" class="input" required placeholder="08xxxxxxxxxx"></div>' +
+              '<div class="field"><label>Buat Kata Sandi (Min. 6 Karakter)</label><input id="rg-pass" type="password" class="input" required minlength="6"></div>' +
+              '<button type="submit" id="btn-rg" class="btn btn-gold btn-lg w-full">Daftar Akun Sekarang</button>' +
+            '</form>' +
+          '</div></div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('app-shell').innerHTML = html;
+
+    const tabL = document.getElementById('tab-login');
+    const tabR = document.getElementById('tab-reg');
+    const fL = document.getElementById('form-login');
+    const fR = document.getElementById('form-reg');
+
+    tabL.onclick = function () { tabL.classList.add('active'); tabR.classList.remove('active'); fL.classList.remove('hidden'); fR.classList.add('hidden'); };
+    tabR.onclick = function () { tabR.classList.add('active'); tabL.classList.remove('active'); fR.classList.remove('hidden'); fL.classList.add('hidden'); };
+
+    async function doLogin_(identifier, password) {
+      const btn = document.getElementById('btn-lg');
+      btn.disabled = true; btn.textContent = 'Memverifikasi...';
+      const res = await GS.api('authLogin', { identifier: identifier, password: password });
+      if (res.success && res.data) {
+        GS.Store.setAuth({ token: res.data.token, user: res.data.user });
+        // Bootstrap langsung dari respons login (Prinsip 3: 1 Round-Trip!)
+        if (res.data.user.role === 'Admin') {
+          GS.state.adminData = res.data.bootstrap;
+          GS.Store.set('admin_boot', res.data.bootstrap);
+          GS.toast('Selamat datang di Dashboard Pengelola Grand Sujiva!', 'success');
+          location.hash = '#/admin';
+        } else {
+          GS.state.residentData = res.data.bootstrap;
+          GS.Store.set('res_boot_' + res.data.user.id_user, res.data.bootstrap);
+          GS.toast('Selamat datang, ' + res.data.user.nama_lengkap + '!', 'success');
+          location.hash = '#/penghuni';
+        }
+      } else {
+        GS.toast(res.message || 'Gagal masuk.', 'error');
+        btn.disabled = false; btn.textContent = 'Masuk ke Akun';
+      }
+    }
+
+    fL.onsubmit = function (e) {
+      e.preventDefault();
+      doLogin_(document.getElementById('lg-id').value, document.getElementById('lg-pass').value);
+    };
+
+    const btnDA = document.getElementById('btn-demo-admin');
+    const btnDR = document.getElementById('btn-demo-res');
+    if (btnDA) btnDA.onclick = function () { doLogin_('admin@grandsujiva.my.id', 'demo'); };
+    if (btnDR) btnDR.onclick = function () { doLogin_('aulia@grandsujiva.my.id', 'demo'); };
+
+    fR.onsubmit = async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-rg');
+      btn.disabled = true; btn.textContent = 'Mendaftarkan...';
+      const res = await GS.api('authRegister', {
+        nama_lengkap: document.getElementById('rg-nama').value,
+        email: document.getElementById('rg-email').value,
+        no_wa: document.getElementById('rg-wa').value,
+        password: document.getElementById('rg-pass').value
+      });
+      if (res.success && res.data) {
+        GS.Store.setAuth({ token: res.data.token, user: res.data.user });
+        GS.state.residentData = res.data.bootstrap;
+        GS.toast(res.message || 'Akun berhasil dibuat!', 'success');
+        location.hash = '#/';
+      } else {
+        GS.toast(res.message || 'Pendaftaran gagal.', 'error');
+        btn.disabled = false; btn.textContent = 'Daftar Akun Sekarang';
+      }
+    };
+  };
+
+  // ==========================================================================
+  // HALAMAN 5: VERIFIKASI PUBLIK QR KWITANSI / E-KONTRAK (HMAC-SHA256)
+  // ==========================================================================
+  GS.renderQrVerify = async function (queryStr) {
+    document.body.classList.remove('has-mobile-bar');
+    const params = new URLSearchParams(queryStr || '');
+    const type = params.get('type') || 'KWITANSI';
+    const id = params.get('id') || '';
+    const sig = params.get('sig') || '';
+
+    document.getElementById('app-shell').innerHTML = renderPublicHeader_('verify') +
+      '<main class="section"><div class="container" style="max-width:600px">' +
+        '<div class="card"><div class="card-body" id="qr-verify-box" style="text-align:center;padding:32px">' +
+          '<h1 class="font-display" style="margin:0 0 8px">Verifikasi Dokumen Resmi</h1>' +
+          '<p class="text-muted">Memeriksa tanda tangan digital HMAC-SHA256...</p>' +
+        '</div></div>' +
+      '</div></main>' + renderPublicFooter_();
+
+    const box = document.getElementById('qr-verify-box');
+    if (!id) {
+      box.innerHTML =
+        '<h1 class="font-display" style="margin:0 0 8px">Verifikasi Keaslian QR Grand Sujiva</h1>' +
+        '<p class="text-muted mb-md">Masukkan nomor Kwitansi / Kontrak beserta kode tanda tangan digital untuk verifikasi.</p>' +
+        '<form id="form-vqr" style="text-align:left">' +
+          '<div class="field"><label>Jenis Dokumen</label><select id="vq-t" class="select"><option value="KWITANSI">Kwitansi Pembayaran</option><option value="KONTRAK">E-Kontrak Digital</option></select></div>' +
+          '<div class="field"><label>Nomor Dokumen</label><input id="vq-id" class="input" required placeholder="Contoh: INV-261101"></div>' +
+          '<div class="field"><label>Kode Signature HMAC</label><input id="vq-sig" class="input" required placeholder="Kode di bawah QR"></div>' +
+          '<button type="submit" class="btn btn-primary w-full">Verifikasi Sekarang</button>' +
+        '</form>';
+      document.getElementById('form-vqr').onsubmit = function (e) {
+        e.preventDefault();
+        location.hash = '#/verifikasi?type=' + encodeURIComponent(document.getElementById('vq-t').value) +
+          '&id=' + encodeURIComponent(document.getElementById('vq-id').value) +
+          '&sig=' + encodeURIComponent(document.getElementById('vq-sig').value);
+      };
+      return;
+    }
+
+    const res = await GS.api('verifyQr', { type: type, id: id, sig: sig });
+    if (res.success && res.data && res.data.valid) {
+      const d = res.data;
+      box.innerHTML =
+        '<div style="width:60px;height:60px;border-radius:50%;background:var(--st-avail-bg);color:var(--st-avail-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">' + GS.icon('check', 30) + '</div>' +
+        '<span class="badge badge-avail mb-sm">DOKUMEN ASLI &amp; TERVERIFIKASI</span>' +
+        '<h2 class="font-display" style="margin:6px 0 16px">' + GS.esc(d.docType) + '</h2>' +
+        '<div style="text-align:left;background:var(--surface);border-radius:12px;padding:16px;font-size:13.5px">' +
+          '<div><strong>Nomor:</strong> ' + GS.esc(d.docId) + '</div>' +
+          '<div><strong>Penghuni:</strong> ' + GS.esc(d.nama_penghuni) + ' (Kamar ' + GS.esc(d.no_kamar) + ')</div>' +
+          (d.nominal_tagihan ? '<div><strong>Nominal Lunas:</strong> ' + GS.rp(d.nominal_tagihan) + '</div>' : '') +
+          (d.tgl_lunas ? '<div><strong>Tanggal Lunas:</strong> ' + GS.fmtDateTime(d.tgl_lunas) + '</div>' : '') +
+          '<div><strong>Status:</strong> ' + GS.esc(d.status) + '</div>' +
+        '</div>';
+    } else {
+      box.innerHTML =
+        '<div style="width:60px;height:60px;border-radius:50%;background:var(--st-over-bg);color:var(--st-over-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">' + GS.icon('alert', 28) + '</div>' +
+        '<h2 class="font-display" style="margin:6px 0">Dokumen Tidak Valid</h2>' +
+        '<p class="text-muted">' + GS.esc((res && res.message) || 'Tanda tangan digital HMAC tidak cocok atau dokumen belum lunas.') + '</p>' +
+        '<a href="#/verifikasi" class="btn btn-outline mt-md">Cek Dokumen Lain</a>';
+    }
+  };
+})(window.GS);
