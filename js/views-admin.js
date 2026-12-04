@@ -254,6 +254,7 @@
               '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) + '</td>' +
               '<td><div class="flex gap-xs flex-wrap">' +
                 (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
+                (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditContract(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('edit', 13) + ' Edit Masa Sewa</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(c.no_kamar) + '\',\'' + GS.esc(c.id_kontrak) + '\')">Inventaris</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'COMPLETE_MOVEOUT\')">Check-out</button>' : '') +
               '</div></td>' +
@@ -261,6 +262,36 @@
           }).join('') + '</tbody></table></div>');
   }
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
+  GS.admEditContract = function (idKontrak) {
+    const adm = getAdm_();
+    const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (!c) return;
+    GS.openModal(
+      'Edit Masa Sewa — Kamar ' + c.no_kamar,
+      '<div style="background:var(--surface);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px">' +
+        '<strong>' + GS.esc(c.nama_penghuni) + '</strong> • Kontrak <code>' + GS.esc(c.id_kontrak) + '</code>' +
+      '</div>' +
+      '<div class="field"><label>Nama Paket Sewa</label><input id="ec-pkt" class="input" value="' + GS.esc(c.nama_paket || '') + '" placeholder="Misal: Sewa Bulanan"></div>' +
+      '<div class="form-grid-2">' +
+        '<div class="field"><label>Tanggal Mulai Sewa</label><input id="ec-mulai" type="date" class="input" value="' + GS.esc(String(c.tgl_mulai || '').slice(0, 10)) + '"></div>' +
+        '<div class="field"><label>Tanggal Berakhir Sewa</label><input id="ec-selesai" type="date" class="input" value="' + GS.esc(String(c.tgl_selesai || '').slice(0, 10)) + '"></div>' +
+      '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-ec-sv">Simpan Masa Sewa</button>'
+    );
+    document.getElementById('btn-ec-sv').onclick = async function () {
+      const tglMulai = document.getElementById('ec-mulai').value;
+      const tglSelesai = document.getElementById('ec-selesai').value;
+      const namaPaket = document.getElementById('ec-pkt').value.trim();
+      if (!tglMulai || !tglSelesai) return GS.toast('Tanggal mulai dan berakhir wajib diisi.', 'warning');
+      c.tgl_mulai = tglMulai; c.tgl_selesai = tglSelesai; c.nama_paket = namaPaket || c.nama_paket;
+      GS.closeModal();
+      GS.renderAdminPanel('kontrak');
+      const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'UPDATE_DATES', tgl_mulai: tglMulai, tgl_selesai: tglSelesai, nama_paket: namaPaket });
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      else { GS.toast(res.message || 'Gagal memperbarui masa sewa.', 'error'); GS.refreshAdmin(true); }
+    };
+  };
   GS.admContractAct = async function (idKontrak, mode) {
     const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: mode });
     if (res.success) {
@@ -695,6 +726,10 @@
         '<div>' + GS.esc(b.jenis_tagihan) + ' (' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + ') • <strong>' + GS.rp(b.nominal_tagihan) + '</strong></div>' +
         '<div style="margin-top:4px">Status saat ini: ' + GS.statusBadge(b.status_bayar) + '</div>' +
       '</div>' +
+      (String(b.jenis_tagihan || '').indexOf('Perpanjangan') === 0
+        ? '<div style="background:var(--secondary-tint);border:1px solid var(--secondary-border);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--primary);margin-bottom:14px">' +
+            '<strong>Sinkronisasi Kontrak Otomatis:</strong> Ini adalah tagihan <strong>Perpanjangan Sewa</strong>. Membatalkannya akan otomatis mengembalikan tanggal berakhir masa sewa penghuni ke periode sebelum perpanjangan.' +
+          '</div>' : '') +
       (b.status_bayar === 'Lunas'
         ? '<div style="background:var(--st-over-surf);border:1px solid var(--st-over-bdr);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#991B1B;margin-bottom:14px">' +
             '<strong>Perhatian:</strong> Tagihan ini berstatus <strong>Lunas</strong>. Membatalkannya akan otomatis mengurangi Total Pemasukan di Rekap &amp; Laporan serta menonaktifkan Kwitansi QR terkait.' +

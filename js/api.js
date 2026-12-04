@@ -585,6 +585,13 @@
 
         case 'adminContractAction': {
           const k = db.contracts.find(function (x) { return x.id_kontrak === data.id_kontrak; });
+          if (k && data.mode === 'UPDATE_DATES') {
+            k.tgl_mulai = data.tgl_mulai || k.tgl_mulai;
+            k.tgl_selesai = data.tgl_selesai || k.tgl_selesai;
+            if (data.nama_paket) k.nama_paket = data.nama_paket;
+            saveDemo_(db);
+            return { success: true, message: 'Masa sewa Kamar ' + k.no_kamar + ' diperbarui.' };
+          }
           if (k && data.mode === 'APPROVE_RENEWAL') { k.status_kontrak = 'Aktif'; k.tgl_selesai = '2027-03-31'; k.catatan_pengajuan = 'Perpanjangan disetujui'; saveDemo_(db); return { success: true, message: 'Perpanjangan kontrak disetujui.' }; }
           if (k && data.mode === 'COMPLETE_MOVEOUT') {
             k.status_kontrak = 'Selesai';
