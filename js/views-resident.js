@@ -267,25 +267,24 @@
     const rd = getRes_();
     const b = (rd.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
     if (!b) return;
-    let b64 = '';
     GS.openModal(
       'Unggah Bukti Pembayaran (' + b.id_tagihan + ')',
       '<div style="background:var(--surface);padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:13px">' +
         '<div>Rekening Transfer: <strong>' + GS.esc((rd.settings && rd.settings.REKENING_BANK) || '') + '</strong></div>' +
         '<div>Total Tagihan: <strong style="color:var(--primary);font-size:16px">' + GS.rp(b.nominal_tagihan) + '</strong></div>' +
       '</div>' +
-      '<div class="field"><label>Foto / Screenshot Bukti Transfer</label><input id="up-bill-file" type="file" accept="image/*" class="input" style="padding-top:7px"><span id="up-bill-st" class="field-hint">Otomatis dikompresi agar cepat terkirim.</span></div>' +
+      '<div class="field"><label>Foto / Screenshot Bukti Transfer</label>' +
+        GS.mediaInputHtml({ id: 'up-bill-file', accept: 'image/*', hint: 'Pilih gambar dari galeri atau foto struk langsung lewat kamera.' }) +
+      '</div>' +
       '<div class="field"><label>Catatan (Opsional)</label><input id="up-bill-note" class="input" placeholder="Misal: Transfer dari rekening a.n. ..."></div>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
       '<button type="button" class="btn btn-primary" id="btn-send-bill">Kirim Bukti Pembayaran</button>'
     );
-    document.getElementById('up-bill-file').onchange = async function (e) {
-      if (!e.target.files[0]) return;
-      b64 = await GS.compressImage(e.target.files[0], 1000, 0.78);
-      document.getElementById('up-bill-st').innerHTML = '<strong style="color:#166534">✓ Gambar siap dikirim.</strong>';
-    };
+    const billMedia = GS.bindMediaInput('up-bill-file', null, { cameraTitle: 'Foto Bukti Transfer', facingMode: 'environment' });
     document.getElementById('btn-send-bill').onclick = async function () {
-      if (!b64) return GS.toast('Pilih gambar bukti transfer terlebih dahulu.', 'warning');
+      await billMedia.waitReady();
+      const b64 = billMedia.getValue();
+      if (!b64) return GS.toast('Pilih atau ambil foto bukti transfer terlebih dahulu.', 'warning');
       const btn = this; btn.disabled = true; btn.textContent = 'Mengirim...';
       const res = await GS.api('uploadBillProof', { id_tagihan: idTagihan, bukti_base64: b64, catatan: document.getElementById('up-bill-note').value });
       if (res.success) {
@@ -327,23 +326,23 @@
   }
 
   GS.openUploadDpModal = function (idBooking) {
-    let b64 = '';
     GS.openModal(
       'Unggah Bukti Transfer DP (' + idBooking + ')',
       '<p class="text-muted" style="font-size:13px">Transfer ke: <strong>' + GS.esc((getRes_().settings || {}).REKENING_BANK || '') + '</strong></p>' +
-      '<div class="field"><label>Foto Bukti Transfer DP</label><input id="dp-file" type="file" accept="image/*" class="input" style="padding-top:7px"><span id="dp-st" class="field-hint">Pilih file gambar bukti transfer.</span></div>',
+      '<div class="field"><label>Foto Bukti Transfer DP</label>' +
+        GS.mediaInputHtml({ id: 'dp-file', accept: 'image/*', hint: 'Pilih file bukti transfer atau foto langsung menggunakan kamera.' }) +
+      '</div>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-dp-send">Kirim Bukti DP</button>'
     );
-    document.getElementById('dp-file').onchange = async function (e) {
-      if (!e.target.files[0]) return;
-      b64 = await GS.compressImage(e.target.files[0], 1000, 0.78);
-      document.getElementById('dp-st').innerHTML = '<strong style="color:#166534">✓ Gambar siap dikirim.</strong>';
-    };
+    const dpMedia = GS.bindMediaInput('dp-file', null, { cameraTitle: 'Foto Bukti Transfer DP', facingMode: 'environment' });
     document.getElementById('btn-dp-send').onclick = async function () {
-      if (!b64) return GS.toast('Pilih foto bukti transfer DP.', 'warning');
+      await dpMedia.waitReady();
+      const b64 = dpMedia.getValue();
+      if (!b64) return GS.toast('Pilih atau ambil foto bukti transfer DP.', 'warning');
+      const btn = this; btn.disabled = true; btn.textContent = 'Mengirim...';
       const res = await GS.api('uploadBookingProof', { id_booking: idBooking, bukti_base64: b64 });
       if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('booking'); }
-      else GS.toast(res.message, 'error');
+      else { GS.toast(res.message, 'error'); btn.disabled = false; btn.textContent = 'Kirim Bukti DP'; }
     };
   };
 
@@ -375,18 +374,20 @@
           '<form id="form-complaint">' +
             '<div class="field"><label>Kategori Fasilitas</label><select id="cl-kat" class="select"><option>AC</option><option>WiFi</option><option>Water Heater</option><option>Smart TV</option><option>Listrik / Air</option><option>Kebersihan</option><option>Lainnya</option></select></div>' +
             '<div class="field"><label>Deskripsi Kendala</label><textarea id="cl-desk" class="textarea" required placeholder="Jelaskan kendala di kamar Anda..."></textarea></div>' +
-            '<div class="field"><label>Foto Kendala (Opsional)</label><input id="cl-foto" type="file" accept="image/*" class="input" style="padding-top:7px"></div>' +
+            '<div class="field"><label>Foto Kendala (Opsional)</label>' +
+              GS.mediaInputHtml({ id: 'cl-foto', accept: 'image/*', hint: 'Ambil foto kendala langsung pakai kamera atau pilih dari galeri.' }) +
+            '</div>' +
             '<button type="submit" class="btn btn-primary w-full">' + GS.icon('wrench', 15) + ' Kirim Laporan</button>' +
           '</form>' +
         '</div></div>' +
       '</div>';
 
     renderResidentShell_('keluhan', body);
-    let fotoB64 = '';
-    document.getElementById('cl-foto').onchange = async function (e) { if (e.target.files[0]) fotoB64 = await GS.compressImage(e.target.files[0], 900, 0.75); };
+    const clMedia = GS.bindMediaInput('cl-foto', null, { cameraTitle: 'Foto Kendala Fasilitas', facingMode: 'environment', maxW: 900, quality: 0.75 });
     document.getElementById('form-complaint').onsubmit = async function (e) {
       e.preventDefault();
-      const res = await GS.api('createComplaint', { kategori: document.getElementById('cl-kat').value, deskripsi: document.getElementById('cl-desk').value, foto_base64: fotoB64 });
+      await clMedia.waitReady();
+      const res = await GS.api('createComplaint', { kategori: document.getElementById('cl-kat').value, deskripsi: document.getElementById('cl-desk').value, foto_base64: clMedia.getValue() });
       if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('keluhan'); }
       else GS.toast(res.message, 'error');
     };
@@ -421,13 +422,31 @@
               '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
                 '<label>Dokumen 1 (Wajib): Foto KTP Asli ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
-                '<input id="pr-ktp" type="file" accept="image/*,.pdf" class="input" style="padding-top:7px">' +
-                '<span id="pr-ktp-st" class="field-hint">' + (p.has_ktp ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Format JPG/PNG/PDF, otomatis dikompresi.') + '</span>' +
+                GS.mediaInputHtml({
+                  id: 'pr-ktp', accept: 'image/*,.pdf',
+                  hint: p.has_ktp ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Bisa pilih file (JPG/PNG/PDF) atau langsung foto KTP dengan kamera.'
+                }) +
               '</div>' +
               '<div class="field" style="margin-bottom:0">' +
                 '<label>Dokumen 2 (Wajib): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
-                '<input id="pr-doc2" type="file" accept="image/*,.pdf" class="input" style="padding-top:7px">' +
-                '<span id="pr-doc2-st" class="field-hint">' + (p.has_doc2 ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Wajib unggah dokumen pendukung kedua untuk membuka seluruh fitur.') + '</span>' +
+                GS.mediaInputHtml({
+                  id: 'pr-doc2', accept: 'image/*,.pdf',
+                  hint: p.has_doc2 ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Wajib unggah/foto dokumen pendukung kedua untuk membuka seluruh fitur.'
+                }) +
+              '</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
+              '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('camera', 13) + ' Informasi Kendaraan Penghuni (Opsional — untuk Keamanan Parkir)</div>' +
+              '<div class="field">' +
+                '<label>Plat Nomor Kendaraan</label>' +
+                '<input id="pr-plat" class="input" style="text-transform:uppercase" placeholder="Contoh: N 1234 AB (Kosongkan jika tidak membawa kendaraan)" value="' + GS.esc(p.plat_nomor || '') + '">' +
+              '</div>' +
+              '<div class="field" style="margin-bottom:0">' +
+                '<label>Foto Kendaraan (Terlihat Plat Nomor) ' + (p.has_kendaraan ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-draft">Opsional</span>') + '</label>' +
+                GS.mediaInputHtml({
+                  id: 'pr-kendaraan', accept: 'image/*',
+                  hint: p.has_kendaraan ? 'Foto kendaraan tersimpan aman di Drive privat. Unggah/foto ulang jika berganti kendaraan.' : 'Ambil foto motor/mobil langsung pakai kamera atau pilih file dari galeri.'
+                }) +
               '</div>' +
             '</div>' +
             '<div class="form-grid-2">' +
@@ -435,7 +454,7 @@
               '<div class="field"><label>Hubungan</label><input id="pr-hub" class="input" required value="' + GS.esc(p.hubungan_wali || 'Orang Tua') + '"></div>' +
             '</div>' +
             '<div class="field"><label>No. WA Darurat Orang Tua / Wali</label><input id="pr-wa-wali" class="input" required value="' + GS.esc(p.no_wa_wali || '') + '"></div>' +
-            '<button type="submit" id="btn-pr-save" class="btn btn-primary btn-lg w-full">' + GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas</button>' +
+            '<button type="submit" id="btn-pr-save" class="btn btn-primary btn-lg w-full">' + GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan</button>' +
           '</form>' +
         '</div></div>' +
         '<div class="card"><div class="card-body">' +
@@ -449,41 +468,26 @@
       '</div>';
 
     renderResidentShell_('profil', body);
-    let ktpB64 = '', doc2B64 = '';
-    let pKtpJob = Promise.resolve(), pDoc2Job = Promise.resolve();
+    const ktpMedia = GS.bindMediaInput('pr-ktp', null, { cameraTitle: 'Foto KTP Asli (Dokumen 1)', facingMode: 'environment', maxW: 1000, quality: 0.76 });
+    const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', maxW: 1000, quality: 0.76 });
+    const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', maxW: 1000, quality: 0.76 });
 
-    document.getElementById('pr-ktp').onchange = function (e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      document.getElementById('pr-ktp-st').textContent = 'Memproses Dokumen 1...';
-      pKtpJob = GS.compressImage(f, 1000, 0.76).then(function (dataUrl) {
-        ktpB64 = dataUrl;
-        const st = document.getElementById('pr-ktp-st');
-        if (st) st.innerHTML = '<strong style="color:#166534">✓ Dokumen 1 (' + GS.esc(f.name) + ') siap disimpan.</strong>';
-      });
-    };
-    document.getElementById('pr-doc2').onchange = function (e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      document.getElementById('pr-doc2-st').textContent = 'Memproses Dokumen 2...';
-      pDoc2Job = GS.compressImage(f, 1000, 0.76).then(function (dataUrl) {
-        doc2B64 = dataUrl;
-        const st = document.getElementById('pr-doc2-st');
-        if (st) st.innerHTML = '<strong style="color:#166534">✓ Dokumen 2 (' + GS.esc(f.name) + ') siap disimpan.</strong>';
-      });
-    };
     document.getElementById('form-profile').onsubmit = async function (e) {
       e.preventDefault();
       const btn = document.getElementById('btn-pr-save');
       btn.disabled = true; btn.textContent = 'Memproses file...';
-      await Promise.all([pKtpJob, pDoc2Job]);
+      await Promise.all([ktpMedia.waitReady(), doc2Media.waitReady(), kendMedia.waitReady()]);
+
+      const ktpB64 = ktpMedia.getValue();
+      const doc2B64 = doc2Media.getValue();
+      const kendB64 = kendMedia.getValue();
 
       if (!p.has_ktp && !ktpB64) {
-        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
         return GS.toast('Dokumen 1 (Foto KTP Asli) wajib diunggah!', 'error');
       }
       if (!p.has_doc2 && !doc2B64) {
-        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
         return GS.toast('Dokumen 2 (KTM / Kartu Kerja / Selfie KTP) wajib diunggah!', 'error');
       }
 
@@ -495,13 +499,15 @@
         nama_wali: document.getElementById('pr-wali').value,
         hubungan_wali: document.getElementById('pr-hub').value,
         no_wa_wali: document.getElementById('pr-wa-wali').value,
+        plat_nomor: document.getElementById('pr-plat').value.trim().toUpperCase(),
         ktp_base64: ktpB64,
-        doc2_base64: doc2B64
+        doc2_base64: doc2B64,
+        kendaraan_base64: kendB64
       });
       if (res.success) {
         if (doc2B64 && !(res.data && res.data.profile && res.data.profile.has_doc2)) {
-          GS.toast('Backend GAS Anda belum ter-update ke versi 2 dokumen! Salin FiturBisnis.gs lalu Deploy → Manage deployments → Edit → New version.', 'error');
-          btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+          GS.toast('Backend GAS Anda belum ter-update! Salin FiturBisnis.gs lalu Deploy → Manage deployments → Edit → New version.', 'error');
+          btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
           return;
         }
         if (res.data && res.data.profile) {
@@ -517,7 +523,7 @@
         GS.renderResidentPortal('beranda');
       } else {
         GS.toast(res.message || 'Gagal menyimpan dokumen.', 'error');
-        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
       }
     };
   }

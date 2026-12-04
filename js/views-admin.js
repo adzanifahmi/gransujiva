@@ -404,7 +404,6 @@
   // Checklist Inventaris Kamar (Check-in / Check-out)
   GS.admOpenInventory = function (noKamar, idKontrak) {
     const defaultItems = ['AC & Remote', 'Smart TV & Remote', 'Water Heater', 'Spring Bed & Bantal', 'Lemari Pakaian', 'Meja & Kursi Belajar', 'Kunci Kamar & Gerbang'];
-    let fotoB64 = '';
     const history = (getAdm_().inventories || []).filter(function (i) { return String(i.no_kamar) === String(noKamar); });
 
     GS.openModal(
@@ -421,15 +420,18 @@
         }).join('') +
       '</tbody></table></div>' +
       '<div class="field"><label>Catatan Umum Kondisi Kamar</label><textarea id="inv-cat" class="textarea" placeholder="Misal: seluruh fasilitas lengkap & bersih..."></textarea></div>' +
-      '<div class="field"><label>Foto Dokumentasi Kondisi (Opsional)</label><input id="inv-foto" type="file" accept="image/*" class="input" style="padding-top:7px"></div>' +
+      '<div class="field"><label>Foto Dokumentasi Kondisi (Opsional)</label>' +
+        GS.mediaInputHtml({ id: 'inv-foto', accept: 'image/*', hint: 'Ambil foto kondisi kamar langsung dengan kamera atau pilih file.' }) +
+      '</div>' +
       (history.length ? '<div style="border-top:1px solid var(--outline);padding-top:12px;margin-top:12px"><strong style="font-size:12.5px">Riwayat Checklist Kamar ' + noKamar + ':</strong>' +
         history.map(function (h) { return '<div style="font-size:12px;padding:6px 0;border-bottom:1px solid var(--outline)"><strong>' + GS.esc(h.jenis_cek) + '</strong> (' + GS.fmtDate(h.tgl_cek) + ') — ' + GS.esc(h.catatan_kondisi || 'Tersimpan') + '</div>'; }).join('') +
       '</div>' : ''),
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button><button type="button" class="btn btn-primary" id="btn-save-inv">Simpan Checklist</button>',
       true
     );
-    document.getElementById('inv-foto').onchange = async function (e) { if (e.target.files[0]) fotoB64 = await GS.compressImage(e.target.files[0], 1000, 0.75); };
+    const invMedia = GS.bindMediaInput('inv-foto', null, { cameraTitle: 'Foto Kondisi Kamar ' + noKamar, facingMode: 'environment', maxW: 1000, quality: 0.75 });
     document.getElementById('btn-save-inv').onclick = async function () {
+      await invMedia.waitReady();
       const items = Array.from(document.querySelectorAll('.inv-cond')).map(function (sel, idx) {
         return { item: sel.getAttribute('data-item'), kondisi: sel.value, catatan: (document.getElementById('inv-n-' + idx) || {}).value || '' };
       });
@@ -437,7 +439,7 @@
         no_kamar: noKamar, id_kontrak: idKontrak || '',
         jenis_cek: document.getElementById('inv-jenis').value,
         tgl_cek: document.getElementById('inv-tgl').value,
-        items: items, catatan_kondisi: document.getElementById('inv-cat').value, foto_base64: fotoB64
+        items: items, catatan_kondisi: document.getElementById('inv-cat').value, foto_base64: invMedia.getValue()
       });
       if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); }
       else GS.toast(res.message, 'error');
@@ -749,15 +751,23 @@
     const list = adm.users || [];
     el.innerHTML =
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Kontak Wali &amp; KTP</th><th>Aksi</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
         const docCount = (u.has_ktp ? 1 : 0) + (u.has_doc2 ? 1 : 0);
-        const docBadge = docCount === 2 ? '<span class="badge badge-avail">✓ 2/2 Dokumen</span>' : (docCount === 1 ? '<span class="badge badge-hold">1/2 Kurang 1 Dok</span>' : '<span class="badge badge-over">0/2 Belum Upload</span>');
+        const docBadge = u.role === 'Admin'
+          ? '<span class="badge badge-draft">Akun Pengelola</span>'
+          : (docCount === 2 ? '<span class="badge badge-avail">✓ 2/2 Dokumen</span>' : (docCount === 1 ? '<span class="badge badge-hold">1/2 Kurang 1 Dok</span>' : '<span class="badge badge-over">0/2 Belum Upload</span>'));
+        const vehInfo = u.role !== 'Admin' && (u.plat_nomor || u.has_kendaraan)
+          ? '<div style="margin-top:4px">' +
+              (u.plat_nomor ? '<span class="badge badge-sand" style="font-family:monospace">Plat: ' + GS.esc(u.plat_nomor) + '</span> ' : '') +
+              (u.has_kendaraan ? '<span class="badge badge-avail">✓ Foto Kendaraan</span>' : '') +
+            '</div>'
+          : '';
         return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong>' + (u.username ? ' <span class="badge badge-sand">@' + GS.esc(u.username) + '</span>' : '') + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
           '<td>+' + GS.esc(u.no_wa) + '</td>' +
           '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
           '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
-          '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + docBadge + '</td>' +
+          '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + docBadge + vehInfo + '</td>' +
           '<td><div class="flex gap-xs flex-wrap">' +
             '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button>' +
             '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
@@ -794,33 +804,64 @@
     }
   };
   GS.admEditUser = function (id) {
-    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', username: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', nama_wali: '', no_wa_wali: '' };
+    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', username: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', plat_nomor: '', url_foto_kendaraan: '', has_kendaraan: false, nama_wali: '', no_wa_wali: '' };
+    const isAdminRole = u.role === 'Admin';
     GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
       '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Username (untuk Login)</label><input id="eu-un" class="input" placeholder="contoh: syifa101" value="' + GS.esc(u.username || '') + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Email <span class="text-muted" style="font-weight:400">(Opsional jika isi Username)</span></label><input id="eu-em" class="input" ' + (id && u.email ? 'readonly' : '') + ' placeholder="nama@email.com" value="' + GS.esc(u.email) + '"></div><div class="field"><label>No. WA</label><input id="eu-wa" class="input" placeholder="08xxxxxxxxxx" value="' + GS.esc(u.no_wa) + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
+      '<div id="eu-veh-wrap" class="' + (isAdminRole ? 'hidden' : '') + '" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
+        '<div style="font-size:11.5px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:8px">' + GS.icon('camera', 13) + ' Informasi Kendaraan Penghuni / Calon</div>' +
+        '<div class="field"><label>Plat Nomor Kendaraan</label><input id="eu-plat" class="input" style="text-transform:uppercase" placeholder="Contoh: N 1234 AB" value="' + GS.esc(u.plat_nomor || '') + '"></div>' +
+        '<div class="field" style="margin-bottom:0"><label>Unggah / Foto Kendaraan ' + (u.has_kendaraan || u.url_foto_kendaraan ? '<span class="badge badge-avail">✓ Tersimpan</span>' : '<span class="badge badge-draft">Opsional</span>') + '</label>' +
+          GS.mediaInputHtml({ id: 'eu-kend', accept: 'image/*', hint: 'Bisa pilih file atau langsung foto kendaraan dengan kamera.' }) +
+        '</div>' +
+      '</div>' +
       '<div class="flex gap-xs flex-wrap mb-sm">' +
         (u.url_ktp_ktm ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 1 (KTP)</button>' : '') +
         (u.url_doc2 ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_doc2) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 2 (Pendukung)</button>' : '') +
+        (u.url_foto_kendaraan ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_foto_kendaraan) + '\',\'eu-ktp-box\')">' + GS.icon('camera', 14) + ' Lihat Foto Kendaraan</button>' : '') +
       '</div><div id="eu-ktp-box" class="mb-sm"></div>',
       (id ? '<button type="button" class="btn btn-outline-danger" style="margin-right:auto" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 14) + ' Hapus Akun</button>' : '') +
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
     );
+
+    const euRl = document.getElementById('eu-rl');
+    const euVehWrap = document.getElementById('eu-veh-wrap');
+    if (euRl && euVehWrap) {
+      euRl.onchange = function () { euVehWrap.classList.toggle('hidden', euRl.value === 'Admin'); };
+    }
+    const euKendMedia = GS.bindMediaInput('eu-kend', null, { cameraTitle: 'Foto Kendaraan Penghuni', facingMode: 'environment', maxW: 1000, quality: 0.76 });
+
     document.getElementById('btn-eu-sv').onclick = async function () {
-      const payload = { id_user: u.id_user, nama_lengkap: document.getElementById('eu-nm').value, username: document.getElementById('eu-un').value.trim().toLowerCase(), email: document.getElementById('eu-em').value, no_wa: document.getElementById('eu-wa').value, role: document.getElementById('eu-rl').value, no_kamar_aktif: document.getElementById('eu-km').value, tgl_mulai_huni: document.getElementById('eu-tg').value };
+      await euKendMedia.waitReady();
+      const roleVal = document.getElementById('eu-rl').value;
+      const kendB64 = roleVal === 'Admin' ? '' : euKendMedia.getValue();
+      const payload = {
+        id_user: u.id_user,
+        nama_lengkap: document.getElementById('eu-nm').value,
+        username: document.getElementById('eu-un').value.trim().toLowerCase(),
+        email: document.getElementById('eu-em').value,
+        no_wa: document.getElementById('eu-wa').value,
+        role: roleVal,
+        no_kamar_aktif: document.getElementById('eu-km').value,
+        tgl_mulai_huni: document.getElementById('eu-tg').value,
+        plat_nomor: roleVal === 'Admin' ? '' : document.getElementById('eu-plat').value.trim().toUpperCase(),
+        kendaraan_base64: kendB64
+      };
       const ps = document.getElementById('eu-ps').value;
       if (id && ps) payload.reset_password = ps; else if (!id) payload.password = ps;
 
-      // Optimistic UI 0ms untuk edit akun
+      // Optimistic UI 0ms untuk edit akun (kecuali jika sedang upload foto baru agar tunggu Drive selesai)
       const adm = getAdm_();
-      if (id) {
+      if (id && !kendB64) {
         Object.assign(u, payload);
         GS.recomputeAdminKpi();
         GS.closeModal();
         GS.renderAdminPanel('akun');
       } else {
-        this.disabled = true; this.textContent = 'Menyimpan...';
+        this.disabled = true; this.textContent = kendB64 ? 'Mengunggah foto...' : 'Menyimpan...';
       }
 
       const res = await GS.api('adminSaveUser', payload);
@@ -830,12 +871,17 @@
           GS.recomputeAdminKpi();
           GS.closeModal();
           GS.renderAdminPanel('akun');
+        } else if (id && kendB64) {
+          Object.assign(u, payload, { has_kendaraan: true, url_foto_kendaraan: (res.data && res.data.url_foto_kendaraan) || u.url_foto_kendaraan });
+          GS.recomputeAdminKpi();
+          GS.closeModal();
+          GS.renderAdminPanel('akun');
         }
         GS.toast(res.message, 'success');
         GS.refreshAdmin(false);
       } else {
         GS.toast(res.message, 'error');
-        if (!id) { this.disabled = false; this.textContent = 'Simpan Akun'; }
+        if (!id || kendB64) { this.disabled = false; this.textContent = 'Simpan Akun'; }
         else GS.refreshAdmin(true);
       }
     };
@@ -1122,17 +1168,19 @@
       }).join('') + '</tbody></table></div>';
   }
   GS.admAddExpenseModal = function () {
-    let notaB64 = '';
     GS.openModal('Catat Pengeluaran Operasional',
       '<div class="form-grid-2"><div class="field"><label>Tanggal</label><input id="ex-tg" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '"></div><div class="field"><label>Kategori</label><select id="ex-kt" class="select"><option>Listrik</option><option>Air</option><option>WiFi</option><option>Perawatan</option><option>Gaji</option><option>Lainnya</option></select></div></div>' +
       '<div class="field"><label>Deskripsi Pengeluaran</label><input id="ex-ds" class="input" placeholder="Misal: Service AC Kamar 208"></div>' +
       '<div class="field"><label>Nominal (Rp)</label><input id="ex-nm" type="number" class="input" value="250000"></div>' +
-      '<div class="field"><label>Foto Nota (Opsional)</label><input id="ex-nt" type="file" accept="image/*" class="input" style="padding-top:7px"></div>',
+      '<div class="field"><label>Foto Nota (Opsional)</label>' +
+        GS.mediaInputHtml({ id: 'ex-nt', accept: 'image/*', hint: 'Foto nota belanja langsung dengan kamera atau pilih file.' }) +
+      '</div>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-ex-sv">Simpan Pengeluaran</button>'
     );
-    document.getElementById('ex-nt').onchange = async function (e) { if (e.target.files[0]) notaB64 = await GS.compressImage(e.target.files[0], 900, 0.75); };
+    const notaMedia = GS.bindMediaInput('ex-nt', null, { cameraTitle: 'Foto Nota Pengeluaran', facingMode: 'environment', maxW: 900, quality: 0.75 });
     document.getElementById('btn-ex-sv').onclick = async function () {
-      const res = await GS.api('adminSaveExpense', { tanggal: document.getElementById('ex-tg').value, kategori: document.getElementById('ex-kt').value, deskripsi: document.getElementById('ex-ds').value, nominal: document.getElementById('ex-nm').value, nota_base64: notaB64 });
+      await notaMedia.waitReady();
+      const res = await GS.api('adminSaveExpense', { tanggal: document.getElementById('ex-tg').value, kategori: document.getElementById('ex-kt').value, deskripsi: document.getElementById('ex-ds').value, nominal: document.getElementById('ex-nm').value, nota_base64: notaMedia.getValue() });
       if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengeluaran'); }
     };
   };

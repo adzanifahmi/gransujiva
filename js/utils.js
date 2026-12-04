@@ -420,4 +420,231 @@ window.GS = window.GS || {};
       GS.printHtml(cardHtml, [{ sel: '.gs-qr-slot', text: verifyUrl, size: 96 }]);
     };
   };
+
+  // ==========================================================================
+  // KAMERA LANGSUNG (WEBCAM DESKTOP & KAMERA HP) + FILE PICKER UNIVERSAL
+  // ==========================================================================
+  let _activeCamStream = null;
+  function stopCamStream_() {
+    if (_activeCamStream) {
+      try { _activeCamStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      _activeCamStream = null;
+    }
+  }
+
+  GS.closeCameraModal = function () {
+    stopCamStream_();
+    const root = document.getElementById('camera-root');
+    if (root) root.innerHTML = '';
+  };
+
+  GS.openCameraModal = function (onCapture, opts) {
+    opts = opts || {};
+    let facing = opts.facingMode || 'environment';
+    const maxW = opts.maxW || 1000;
+    const quality = opts.quality || 0.78;
+    const title = opts.title || 'Ambil Foto dari Kamera';
+    let capturedDataUrl = '';
+
+    const root = document.getElementById('camera-root');
+    if (!root) return;
+
+    root.innerHTML =
+      '<div class="cam-backdrop" id="gs-cam-bg">' +
+        '<div class="cam-box" role="dialog" aria-modal="true">' +
+          '<div class="cam-head">' +
+            '<div class="flex items-center gap-xs">' + GS.icon('camera', 18) + '<h3>' + GS.esc(title) + '</h3></div>' +
+            '<button type="button" class="btn btn-ghost btn-icon" style="color:#fff" id="gs-cam-x" aria-label="Tutup">' + GS.icon('close', 18) + '</button>' +
+          '</div>' +
+          '<div class="cam-stage">' +
+            '<video id="gs-cam-video" class="cam-video" autoplay playsinline muted></video>' +
+            '<img id="gs-cam-prev" class="cam-preview hidden" alt="Hasil foto">' +
+            '<div id="gs-cam-msg" class="cam-status">Mengaktifkan kamera perangkat...</div>' +
+          '</div>' +
+          '<div class="cam-foot">' +
+            '<div class="flex gap-xs">' +
+              '<button type="button" class="btn btn-glass btn-sm" id="gs-cam-flip">' + GS.icon('refresh', 14) + ' Tukar Kamera</button>' +
+              '<input type="file" id="gs-cam-native" accept="image/*" capture="environment" class="media-picker-file">' +
+              '<button type="button" class="btn btn-glass btn-sm" id="gs-cam-fallback">Kamera Bawaan</button>' +
+            '</div>' +
+            '<div class="flex gap-xs" id="gs-cam-actions">' +
+              '<button type="button" class="btn btn-gold" id="gs-cam-snap">' + GS.icon('camera', 16) + ' Jepret Foto</button>' +
+              '<button type="button" class="btn btn-glass hidden" id="gs-cam-retake">Ulangi</button>' +
+              '<button type="button" class="btn btn-primary hidden" id="gs-cam-use">' + GS.icon('check', 16) + ' Pakai Foto Ini</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const video = document.getElementById('gs-cam-video');
+    const prev = document.getElementById('gs-cam-prev');
+    const msg = document.getElementById('gs-cam-msg');
+    const btnSnap = document.getElementById('gs-cam-snap');
+    const btnRetake = document.getElementById('gs-cam-retake');
+    const btnUse = document.getElementById('gs-cam-use');
+    const btnFlip = document.getElementById('gs-cam-flip');
+    const nativeInput = document.getElementById('gs-cam-native');
+
+    async function startStream_() {
+      stopCamStream_();
+      capturedDataUrl = '';
+      prev.classList.add('hidden');
+      video.classList.remove('hidden');
+      btnSnap.classList.remove('hidden');
+      btnRetake.classList.add('hidden');
+      btnUse.classList.add('hidden');
+      msg.classList.remove('hidden');
+      msg.textContent = 'Mengaktifkan kamera...';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        video.classList.add('hidden');
+        btnSnap.classList.add('hidden');
+        msg.innerHTML = 'Browser tidak mendukung pratinjau kamera langsung.<br><br>Klik tombol <strong>Kamera Bawaan</strong> di bawah untuk langsung memotret.';
+        return;
+      }
+      try {
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1280 } }, audio: false });
+        } catch (err1) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        _activeCamStream = stream;
+        video.srcObject = stream;
+        video.classList.toggle('mirror', facing === 'user');
+        await video.play();
+        msg.classList.add('hidden');
+      } catch (err) {
+        video.classList.add('hidden');
+        btnSnap.classList.add('hidden');
+        msg.innerHTML = 'Akses kamera belum diizinkan atau tidak terdeteksi (' + GS.esc(err.name || 'Error') + ').<br><br>Pastikan izin kamera di browser aktif, atau klik <strong>Kamera Bawaan</strong> di bawah.';
+      }
+    }
+
+    document.getElementById('gs-cam-x').onclick = GS.closeCameraModal;
+    document.getElementById('gs-cam-bg').onclick = function (e) { if (e.target.id === 'gs-cam-bg') GS.closeCameraModal(); };
+
+    btnFlip.onclick = function () {
+      facing = facing === 'environment' ? 'user' : 'environment';
+      startStream_();
+    };
+
+    document.getElementById('gs-cam-fallback').onclick = function () {
+      nativeInput.setAttribute('capture', facing === 'user' ? 'user' : 'environment');
+      nativeInput.click();
+    };
+    nativeInput.onchange = async function (e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const dataUrl = await GS.compressImage(f, maxW, quality);
+      GS.closeCameraModal();
+      if (typeof onCapture === 'function') onCapture(dataUrl, 'Foto Kamera');
+    };
+
+    btnSnap.onclick = function () {
+      if (!video.videoWidth) return GS.toast('Kamera belum siap.', 'warning');
+      const scale = Math.min(1, maxW / video.videoWidth);
+      const w = Math.round(video.videoWidth * scale);
+      const h = Math.round(video.videoHeight * scale);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      capturedDataUrl = cv.toDataURL('image/jpeg', quality);
+      stopCamStream_();
+      prev.src = capturedDataUrl;
+      video.classList.add('hidden');
+      prev.classList.remove('hidden');
+      btnSnap.classList.add('hidden');
+      btnRetake.classList.remove('hidden');
+      btnUse.classList.remove('hidden');
+    };
+
+    btnRetake.onclick = function () { startStream_(); };
+    btnUse.onclick = function () {
+      const finalUrl = capturedDataUrl;
+      GS.closeCameraModal();
+      if (finalUrl && typeof onCapture === 'function') onCapture(finalUrl, 'Foto Kamera Langsung');
+    };
+
+    startStream_();
+  };
+
+  // HTML + Binding Helper: Pilih File + Ambil Foto Kamera + Thumbnail Preview
+  GS.mediaInputHtml = function (cfg) {
+    const id = cfg.id;
+    const accept = cfg.accept || 'image/*';
+    const hint = cfg.hint || 'Pilih file atau ambil foto langsung dari kamera.';
+    return '<div class="media-picker">' +
+      '<input id="' + id + '" type="file" accept="' + accept + '" class="media-picker-file">' +
+      '<button type="button" class="btn btn-outline btn-sm" id="' + id + '-btn-file">' + GS.icon('file', 14) + ' Pilih File</button>' +
+      '<button type="button" class="btn btn-outline-primary btn-sm" id="' + id + '-btn-cam">' + GS.icon('camera', 14) + ' Ambil Kamera</button>' +
+    '</div>' +
+    '<div id="' + id + '-prev" class="media-thumb-box">' +
+      '<img id="' + id + '-img" class="media-thumb-img" alt="Pratinjau">' +
+      '<div style="font-size:12px;flex:1" id="' + id + '-prev-txt"></div>' +
+    '</div>' +
+    '<span id="' + id + '-st" class="field-hint">' + hint + '</span>';
+  };
+
+  GS.bindMediaInput = function (id, onDataUrl, opts) {
+    opts = opts || {};
+    const maxW = opts.maxW || 1000;
+    const quality = opts.quality || 0.78;
+    let currentVal = '';
+    let pendingJob = Promise.resolve();
+
+    const fileEl = document.getElementById(id);
+    const btnFile = document.getElementById(id + '-btn-file');
+    const btnCam = document.getElementById(id + '-btn-cam');
+    const stEl = document.getElementById(id + '-st');
+    const prevBox = document.getElementById(id + '-prev');
+    const prevImg = document.getElementById(id + '-img');
+    const prevTxt = document.getElementById(id + '-prev-txt');
+
+    function setPreview_(dataUrl, label) {
+      currentVal = dataUrl;
+      if (typeof onDataUrl === 'function') onDataUrl(dataUrl);
+      if (stEl) stEl.innerHTML = '<strong style="color:#166534">✓ ' + GS.esc(label) + ' siap disimpan.</strong>';
+      if (prevBox && prevImg && prevTxt) {
+        if (String(dataUrl).startsWith('data:image/')) {
+          prevImg.src = dataUrl;
+          prevImg.style.display = 'block';
+        } else {
+          prevImg.style.display = 'none';
+        }
+        prevTxt.innerHTML = '<strong>' + GS.esc(label) + '</strong><br><span class="text-muted">Siap diunggah saat Anda klik Simpan.</span>';
+        prevBox.classList.add('show');
+      }
+    }
+
+    if (btnFile && fileEl) btnFile.onclick = function () { fileEl.click(); };
+    if (fileEl) {
+      fileEl.onchange = function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (stEl) stEl.textContent = 'Memproses berkas...';
+        pendingJob = GS.compressImage(f, maxW, quality).then(function (dataUrl) {
+          setPreview_(dataUrl, f.name);
+        });
+      };
+    }
+    if (btnCam) {
+      btnCam.onclick = function () {
+        GS.openCameraModal(function (dataUrl, label) {
+          setPreview_(dataUrl, label || 'Foto Kamera');
+        }, {
+          title: opts.cameraTitle || 'Ambil Foto Kamera',
+          facingMode: opts.facingMode || 'environment',
+          maxW: maxW,
+          quality: quality
+        });
+      };
+    }
+
+    return {
+      waitReady: function () { return pendingJob; },
+      getValue: function () { return currentVal; }
+    };
+  };
 })(window.GS);

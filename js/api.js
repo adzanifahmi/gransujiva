@@ -451,13 +451,22 @@
             if (uname && db.users.some(function (x) { return x.id_user !== me.id_user && (x.username || '').toLowerCase() === uname; })) {
               return { success: false, message: 'Username "' + uname + '" sudah dipakai pengguna lain.' };
             }
-            Object.assign(me, { nama_lengkap: data.nama_lengkap, username: uname || me.username || '', no_wa: data.no_wa, nama_wali: data.nama_wali, no_wa_wali: data.no_wa_wali, hubungan_wali: data.hubungan_wali });
+            Object.assign(me, {
+              nama_lengkap: data.nama_lengkap,
+              username: uname || me.username || '',
+              no_wa: data.no_wa,
+              nama_wali: data.nama_wali,
+              no_wa_wali: data.no_wa_wali,
+              hubungan_wali: data.hubungan_wali,
+              plat_nomor: String(data.plat_nomor || '').trim().toUpperCase()
+            });
             if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; }
             if (data.doc2_base64) { me.has_doc2 = true; me.url_doc2 = data.doc2_base64; }
+            if (data.kendaraan_base64) { me.has_kendaraan = true; me.url_foto_kendaraan = data.kendaraan_base64; }
             me.has_complete_docs = !!(me.has_ktp && me.has_doc2);
             saveDemo_(db);
           }
-          return { success: true, data: { updated: true, profile: me }, message: 'Profil & 2 dokumen identitas tersimpan!' };
+          return { success: true, data: { updated: true, profile: me }, message: 'Profil, dokumen & info kendaraan tersimpan!' };
 
         case 'requestRenewal': {
           const k = db.contracts.find(function (x) { return x.id_kontrak === data.id_kontrak; });
@@ -570,11 +579,16 @@
 
         case 'adminSaveUser': {
           const uname = String(data.username || '').trim().toLowerCase();
+          const roleVal = data.role || 'Penghuni';
+          const platVal = roleVal === 'Admin' ? '' : String(data.plat_nomor || '').trim().toUpperCase();
           if (data.id_user) {
             const u = db.users.find(function (x) { return x.id_user === data.id_user; });
-            if (u) Object.assign(u, { nama_lengkap: data.nama_lengkap, username: uname, no_wa: data.no_wa, role: data.role, no_kamar_aktif: data.no_kamar_aktif, tgl_mulai_huni: data.tgl_mulai_huni, status_akun: data.status_akun || 'Aktif' });
+            if (u) {
+              Object.assign(u, { nama_lengkap: data.nama_lengkap, username: uname, no_wa: data.no_wa, role: roleVal, no_kamar_aktif: data.no_kamar_aktif, tgl_mulai_huni: data.tgl_mulai_huni, plat_nomor: platVal, status_akun: data.status_akun || 'Aktif' });
+              if (data.kendaraan_base64 && roleVal !== 'Admin') { u.has_kendaraan = true; u.url_foto_kendaraan = data.kendaraan_base64; }
+            }
           } else {
-            const nu = { id_user: 'USR-' + Date.now().toString().slice(-4), nama_lengkap: data.nama_lengkap, username: uname, email: data.email || (uname ? uname + '@grandsujiva.local' : ''), no_wa: GS.normalizeWa(data.no_wa), role: data.role || 'Penghuni', no_kamar_aktif: data.no_kamar_aktif || '', tgl_mulai_huni: data.tgl_mulai_huni || '', has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: data.nama_wali || '', no_wa_wali: data.no_wa_wali || '', hubungan_wali: 'Orang Tua', status_akun: 'Aktif', created_at: new Date().toISOString() };
+            const nu = { id_user: 'USR-' + Date.now().toString().slice(-4), nama_lengkap: data.nama_lengkap, username: uname, email: data.email || (uname ? uname + '@grandsujiva.local' : ''), no_wa: GS.normalizeWa(data.no_wa), role: roleVal, no_kamar_aktif: data.no_kamar_aktif || '', tgl_mulai_huni: data.tgl_mulai_huni || '', plat_nomor: platVal, has_kendaraan: !!(data.kendaraan_base64 && roleVal !== 'Admin'), url_foto_kendaraan: roleVal === 'Admin' ? '' : (data.kendaraan_base64 || ''), has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: data.nama_wali || '', no_wa_wali: data.no_wa_wali || '', hubungan_wali: 'Orang Tua', status_akun: 'Aktif', created_at: new Date().toISOString() };
             db.users.push(nu);
             saveDemo_(db);
             return { success: true, message: 'Data akun berhasil disimpan.', data: nu };

@@ -79,7 +79,8 @@
   function isModalOpen_() {
     const m = document.getElementById('modal-root');
     const d = document.getElementById('drawer-root');
-    return (m && m.innerHTML.trim() !== '') || (d && d.innerHTML.trim() !== '');
+    const c = document.getElementById('camera-root');
+    return (m && m.innerHTML.trim() !== '') || (d && d.innerHTML.trim() !== '') || (c && c.innerHTML.trim() !== '');
   }
 
   function isFormBusy_() {
