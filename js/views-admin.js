@@ -366,7 +366,6 @@
     };
 
     document.getElementById('btn-save-room').onclick = async function () {
-      const btn = this; btn.disabled = true; btn.textContent = 'Menyimpan...';
       const payload = {
         id_kamar: r.id_kamar,
         status: document.getElementById('er-st').value,
@@ -379,12 +378,22 @@
         fotos: r.fotos || [],
         new_photos_base64: newPhotos
       };
+      // Optimistic UI 0ms!
+      Object.assign(r, payload);
+      GS.recomputeAdminKpi();
+      GS.closeDrawer();
+      GS.renderAdminPanel('kamar');
+      GS.toast('Menyimpan perubahan Kamar ' + r.no_kamar + '...', 'info');
+
       const res = await GS.api('adminSaveRoom', payload);
       if (res.success) {
-        GS.closeDrawer(); GS.toast(res.message, 'success');
-        await GS.refreshAdmin(false); await GS.refreshPublic(false);
-        GS.renderAdminPanel('kamar');
-      } else { GS.toast(res.message, 'error'); btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
+        GS.toast(res.message, 'success');
+        GS.refreshAdmin(false);
+        GS.refreshPublic(false);
+      } else {
+        GS.toast(res.message, 'error');
+        GS.refreshAdmin(true);
+      }
     };
   };
 
@@ -662,16 +671,22 @@
   };
 
   GS.admMarkPaid = async function (idTagihan) {
-    // Optimistic UI update agar respons 0ms!
+    // Optimistic UI 0ms! Langsung tandai Lunas & hitung ulang KPI seketika
     const adm = getAdm_();
     const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
     if (b) { b.status_bayar = 'Lunas'; b.tgl_lunas = new Date().toISOString(); }
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
+
     const res = await GS.api('adminMarkBillPaid', { id_tagihan: idTagihan });
     if (res.success) {
+      if (b && res.data && res.data.qr_token_hmac) b.qr_token_hmac = res.data.qr_token_hmac;
       GS.toast(res.message, 'success');
-      await GS.refreshAdmin(false);
-      GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
-    } else { GS.toast(res.message, 'error'); await GS.refreshAdmin(true); }
+      GS.refreshAdmin(false);
+    } else {
+      GS.toast(res.message, 'error');
+      GS.refreshAdmin(true);
+    }
   };
 
   GS.admSendWaReminder = async function (idTagihan) {
@@ -737,22 +752,32 @@
       }).join('') + '</tbody></table></div>';
   }
   GS.admDelUser = async function (id) {
-    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; });
+    const adm = getAdm_();
+    const u = (adm.users || []).find(function (x) { return x.id_user === id; });
     if (!u) return;
     if (!confirm('Hapus permanen akun "' + u.nama_lengkap + '" (' + u.email + ')?')) return;
     let freeRoom = false;
     if (u.no_kamar_aktif) {
       freeRoom = confirm('Akun ini terdaftar di Kamar ' + u.no_kamar_aktif + '. Ubah status Kamar ' + u.no_kamar_aktif + ' kembali menjadi Kosong juga?');
     }
+    // Optimistic UI 0ms! Langsung hapus dari tabel seketika
+    adm.users = (adm.users || []).filter(function (x) { return x.id_user !== id; });
+    if (freeRoom && u.no_kamar_aktif) {
+      const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(u.no_kamar_aktif); });
+      if (rm) { rm.status = 'Kosong'; rm.hold_expired_at = ''; }
+    }
+    GS.recomputeAdminKpi();
+    GS.closeModal();
+    GS.renderAdminPanel('akun');
+
     const res = await GS.api('adminDeleteUser', { id_user: id, free_room: freeRoom });
     if (res.success) {
-      GS.closeModal();
       GS.toast(res.message, 'success');
-      await GS.refreshAdmin(false);
-      if (freeRoom) await GS.refreshPublic(false);
-      GS.renderAdminPanel('akun');
+      GS.refreshAdmin(false);
+      if (freeRoom) GS.refreshPublic(false);
     } else {
       GS.toast(res.message || 'Gagal menghapus akun.', 'error');
+      GS.refreshAdmin(true);
     }
   };
   GS.admEditUser = function (id) {
@@ -769,8 +794,33 @@
       const payload = { id_user: u.id_user, nama_lengkap: document.getElementById('eu-nm').value, email: document.getElementById('eu-em').value, no_wa: document.getElementById('eu-wa').value, role: document.getElementById('eu-rl').value, no_kamar_aktif: document.getElementById('eu-km').value, tgl_mulai_huni: document.getElementById('eu-tg').value };
       const ps = document.getElementById('eu-ps').value;
       if (id && ps) payload.reset_password = ps; else if (!id) payload.password = ps;
+
+      // Optimistic UI 0ms untuk edit akun
+      const adm = getAdm_();
+      if (id) {
+        Object.assign(u, payload);
+        GS.recomputeAdminKpi();
+        GS.closeModal();
+        GS.renderAdminPanel('akun');
+      } else {
+        this.disabled = true; this.textContent = 'Menyimpan...';
+      }
+
       const res = await GS.api('adminSaveUser', payload);
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('akun'); } else GS.toast(res.message, 'error');
+      if (res.success) {
+        if (!id && res.data) {
+          adm.users = (adm.users || []).concat([res.data]);
+          GS.recomputeAdminKpi();
+          GS.closeModal();
+          GS.renderAdminPanel('akun');
+        }
+        GS.toast(res.message, 'success');
+        GS.refreshAdmin(false);
+      } else {
+        GS.toast(res.message, 'error');
+        if (!id) { this.disabled = false; this.textContent = 'Simpan Akun'; }
+        else GS.refreshAdmin(true);
+      }
     };
   };
 

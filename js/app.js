@@ -42,15 +42,56 @@
   };
 
   // ==========================================================================
-  // 2. SWR LOADERS (TAMPILKAN CACHE 0ms + REVALIDASI LATAR BELAKANG)
+  // 2. SWR LOADERS + OPTIMISTIC KPI RECOMPUTE
   // ==========================================================================
+  GS.recomputeAdminKpi = function () {
+    const adm = GS.state.adminData;
+    if (!adm) return;
+    const rooms = adm.rooms || [];
+    const bills = adm.bills || [];
+    const expenses = adm.expenses || [];
+    const bookings = adm.bookings || [];
+    const contracts = adm.contracts || [];
+    const surveys = adm.surveys || [];
+    const complaints = adm.complaints || [];
+    const totalUnit = rooms.length || 42;
+    const terisi = rooms.filter(function (r) { return r.status === 'Terisi'; }).length;
+    const pemasukan = bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
+    const pengeluaran = expenses.reduce(function (a, b) { return a + Number(b.nominal || 0); }, 0);
+    const tunggakan = bills.filter(function (b) { return b.status_bayar !== 'Lunas'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
+    adm.kpi = {
+      totalUnit: totalUnit,
+      terisi: terisi,
+      okupansiPersen: Math.round((terisi / totalUnit) * 100),
+      pemasukan: pemasukan,
+      pengeluaran: pengeluaran,
+      labaBersih: pemasukan - pengeluaran,
+      tunggakan: tunggakan,
+      antreanBooking: bookings.filter(function (b) { return b.status_booking === 'Menunggu Verifikasi' || b.status_booking === 'Menunggu Bayar'; }).length,
+      antreanKontrak: contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
+      antreanSurvey: surveys.filter(function (s) { return s.status_survey === 'Menunggu'; }).length,
+      antreanKeluhan: complaints.filter(function (c) { return c.status !== 'Selesai'; }).length,
+      antreanTagihan: bills.filter(function (b) { return b.status_bayar !== 'Lunas'; }).length
+    };
+    GS.Store.set('admin_boot', adm);
+  };
+
+  function isModalOpen_() {
+    const m = document.getElementById('modal-root');
+    const d = document.getElementById('drawer-root');
+    return (m && m.innerHTML.trim() !== '') || (d && d.innerHTML.trim() !== '');
+  }
+
+  let _lastVer = { vg: '', vr: '', va: '' };
+
   GS.refreshPublic = async function (showToast) {
     const res = await GS.api('publicBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.publicData = res.data;
+      if (res.data._ver) { _lastVer.vg = res.data._ver.vg; _lastVer.vr = res.data._ver.vr; }
       GS.Store.set('public_boot', res.data);
-      if (showToast) GS.toast('Data 42 kamar disinkronkan dari Sheets (' + (res.ms || 0) + ' ms).', 'success');
-      if (location.hash === '' || location.hash === '#/' || location.hash === '#') {
+      if (showToast) GS.toast('Data 42 kamar disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
+      if (!isModalOpen_() && (location.hash === '' || location.hash === '#/' || location.hash === '#')) {
         GS.renderPublicHome();
       }
     }
@@ -64,6 +105,9 @@
       GS.state.residentData = res.data;
       GS.Store.set('res_boot_' + auth.user.id_user, res.data);
       if (showToast) GS.toast('Data portal penghuni disinkronkan.', 'success');
+      if (!isModalOpen_() && location.hash.startsWith('#/penghuni')) {
+        GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
+      }
     }
   };
 
@@ -71,9 +115,10 @@
     const res = await GS.api('adminBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.adminData = res.data;
+      if (res.data._ver) { _lastVer = Object.assign({}, res.data._ver); }
       GS.Store.set('admin_boot', res.data);
-      if (showToast) GS.toast('Data manajemen disinkronkan langsung dari Sheets (' + (res.ms || 0) + ' ms).', 'success');
-      if (location.hash.startsWith('#/admin')) {
+      if (showToast) GS.toast('Data manajemen disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
+      if (!isModalOpen_() && location.hash.startsWith('#/admin')) {
         GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
       }
     }
@@ -203,22 +248,59 @@
   }
 
   // ==========================================================================
-  // 5. ADAPTIVE VISIBILITY-AWARE POLLING KHUSUS ADMIN (Scale Turbo 4.3)
+  // 5. REAL-TIME AUTO-SYNC RINGAN (checkVersion ~150ms, 0 Baca Sheets!)
+  // Otomatis update saat ada perubahan di web lain maupun edit manual Sheets
   // ==========================================================================
   let _lastInteraction = Date.now();
+  let _syncBusy = false;
   ['click', 'keydown', 'pointerdown'].forEach(function (ev) {
     window.addEventListener(ev, function () { _lastInteraction = Date.now(); }, { passive: true });
   });
 
+  async function checkRealtimeSync_() {
+    if (_syncBusy || GS.isDemoMode() || !navigator.onLine) return;
+    if (document.visibilityState !== 'visible') return;
+    if (isModalOpen_()) return;
+    _syncBusy = true;
+    try {
+      const vRes = await GS.api('checkVersion', {});
+      if (!vRes || !vRes.success || !vRes.data) return;
+      const nv = vRes.data;
+      const hash = location.hash || '#/';
+
+      if (hash.startsWith('#/admin')) {
+        if (!_lastVer.va || nv.va !== _lastVer.va || nv.vr !== _lastVer.vr || nv.vg !== _lastVer.vg) {
+          _lastVer = nv;
+          await GS.refreshAdmin(false);
+        }
+      } else if (hash.startsWith('#/penghuni')) {
+        if (!_lastVer.vg || nv.vg !== _lastVer.vg || nv.va !== _lastVer.va) {
+          _lastVer = nv;
+          await GS.refreshResident(false);
+        }
+      } else if (hash === '#/' || hash === '' || hash === '#') {
+        if (!_lastVer.vr || nv.vr !== _lastVer.vr || nv.vg !== _lastVer.vg) {
+          _lastVer = nv;
+          await GS.refreshPublic(false);
+        }
+      }
+    } finally {
+      _syncBusy = false;
+    }
+  }
+
   function startAdaptiveAdminPoll_() {
+    // Sinkron otomatis seketika saat pengguna pindah tab kembali ke web (misal selesai edit Sheets!)
+    window.addEventListener('focus', function () { checkRealtimeSync_(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checkRealtimeSync_();
+    });
+    // Cek versi ringan tiap 8 detik saat aktif (0 baca Sheets, hanya baca CacheService ~150ms)
     setInterval(function () {
-      if (GS.isDemoMode()) return;
-      if (document.visibilityState !== 'visible') return;
-      if (!location.hash.startsWith('#/admin')) return;
       const idleMs = Date.now() - _lastInteraction;
-      if (idleMs > 60000) return; // Hemat kuota saat admin tidak aktif
-      GS.refreshAdmin(false);
-    }, 30000);
+      if (idleMs > 90000) return;
+      checkRealtimeSync_();
+    }, 8000);
   }
 
   // ==========================================================================

@@ -112,7 +112,7 @@
   }
 
   GS.api = async function (action, data) {
-    const isRead = /^(ping|publicBootstrap|residentBootstrap|adminBootstrap|batch|validateVoucher|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
+    const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|batch|validateVoucher|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
     if (GS.isDemoMode()) {
       return DemoEngine.handle(action, data || {});
     }
