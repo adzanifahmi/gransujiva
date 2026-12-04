@@ -345,7 +345,10 @@
         return '<div class="floor-section">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm">' +
             '<h3 style="margin:0;font-size:16px">Lantai ' + lt + ' <span class="text-muted" style="font-weight:500">— Kamar ' + rng + '</span></h3>' +
-            '<span class="badge badge-avail">' + flRooms.filter(function (r) { return r.status === 'Kosong'; }).length + ' Kosong</span>' +
+            '<div class="flex items-center gap-xs">' +
+              '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admBulkFloor(' + lt + ')">' + GS.icon('zap', 13) + ' Atur Massal Lt. ' + lt + '</button>' +
+              '<span class="badge badge-avail">' + flRooms.filter(function (r) { return r.status === 'Kosong'; }).length + ' Kosong</span>' +
+            '</div>' +
           '</div>' +
           '<div class="floor-grid">' +
             flRooms.map(function (r) {
@@ -383,7 +386,8 @@
           '<span class="badge badge-occ">Terisi: ' + cnt('Terisi') + '</span>' +
           '<span class="badge badge-draft">Perbaikan: ' + cnt('Perbaikan') + '</span>' +
         '</div>' +
-        '<div class="flex gap-xs">' +
+        '<div class="flex gap-xs flex-wrap">' +
+          '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admBulkFloor(1)">' + GS.icon('zap', 14) + ' Atur Massal per Lantai</button>' +
           '<button type="button" class="btn btn-sm ' + (admState.roomView === 'map' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admSetRoomView(\'map\')">' + GS.icon('grid', 14) + ' Denah Visual</button>' +
           '<button type="button" class="btn btn-sm ' + (admState.roomView === 'table' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admSetRoomView(\'table\')">' + GS.icon('checklist', 14) + ' Daftar Tabel</button>' +
         '</div>' +
@@ -391,6 +395,199 @@
   }
 
   GS.admSetRoomView = function (v) { admState.roomView = v; GS.renderAdminPanel('kamar'); };
+
+  // Pengaturan Massal per Lantai (1-Klik Terapkan Harga, Ukuran, Fasilitas, Deskripsi & Foto ke Seluruh Lantai)
+  GS.admBulkFloor = function (defaultLantai) {
+    const adm = getAdm_();
+    const rooms = adm.rooms || [];
+    let selectedLt = String(defaultLantai || '1');
+    const getSample_ = function (lt) {
+      return rooms.find(function (r) { return lt === 'all' ? true : String(r.lantai) === String(lt); }) || rooms[0] || { ukuran: '3 x 4 m', harga_asli: 1900000, harga_promo: 1700000, is_promo_aktif: true, fasilitas: '', deskripsi: '', fotos: [] };
+    };
+    const sample = getSample_(selectedLt);
+    const currentFotos = Array.isArray(sample.fotos) ? sample.fotos.slice() : [];
+    const newPhotos = [];
+    let pendingUploadJob = Promise.resolve();
+
+    GS.openDrawer(
+      'Atur Massal Kamar per Lantai',
+      '<form id="form-bulk-floor">' +
+        '<div style="background:var(--secondary-tint);border:1px solid var(--secondary-border);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">' +
+          'Terapkan pengaturan ke <strong>seluruh kamar di lantai pilihan sekaligus</strong> (status Kosong/Terisi tidak ikut berubah). Anda tetap bisa mengedit kamar tertentu secara manual kapan saja.' +
+        '</div>' +
+        '<div class="field"><label>Target Lantai</label>' +
+          '<select id="bf-lt" class="select">' +
+            '<option value="1" ' + (selectedLt === '1' ? 'selected' : '') + '>Lantai 1 — Kamar 101 s/d 108 (8 Unit)</option>' +
+            '<option value="2" ' + (selectedLt === '2' ? 'selected' : '') + '>Lantai 2 — Kamar 201 s/d 217 (17 Unit)</option>' +
+            '<option value="3" ' + (selectedLt === '3' ? 'selected' : '') + '>Lantai 3 — Kamar 301 s/d 317 (17 Unit)</option>' +
+            '<option value="all" ' + (selectedLt === 'all' ? 'selected' : '') + '>Semua Lantai — Seluruh 42 Unit</option>' +
+          '</select>' +
+        '</div>' +
+
+        '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
+          '<label class="flex items-center gap-sm mb-sm" style="cursor:pointer"><input id="bf-chk-price" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary)"> <strong>1. Terapkan Harga Asli, Harga Promo &amp; Status Promo</strong></label>' +
+          '<div class="form-grid-2">' +
+            '<div class="field"><label>Harga Asli (/bln)</label><input id="bf-asli" type="number" class="input" value="' + (sample.harga_asli || 1900000) + '"></div>' +
+            '<div class="field"><label>Harga Promo (/bln)</label><input id="bf-promo" type="number" class="input" value="' + (sample.harga_promo || 1700000) + '"></div>' +
+          '</div>' +
+          '<label class="flex items-center gap-sm" style="cursor:pointer;font-size:13px"><input id="bf-ispromo" type="checkbox" ' + (sample.is_promo_aktif ? 'checked' : '') + ' style="width:16px;height:16px;accent-color:var(--primary)"> Aktifkan Tampilan Harga Promo (Coret Harga Asli)</label>' +
+        '</div>' +
+
+        '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
+          '<label class="flex items-center gap-sm mb-sm" style="cursor:pointer"><input id="bf-chk-size" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary)"> <strong>2. Terapkan Ukuran Kamar</strong></label>' +
+          '<div class="field" style="margin-bottom:0"><input id="bf-uk" class="input" value="' + GS.esc(sample.ukuran || '3 x 4 m') + '" placeholder="Misal: 3 x 4 m"></div>' +
+        '</div>' +
+
+        '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
+          '<label class="flex items-center gap-sm mb-sm" style="cursor:pointer"><input id="bf-chk-desc" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary)"> <strong>3. Terapkan Fasilitas &amp; Deskripsi Kamar</strong></label>' +
+          '<div class="field"><label>Fasilitas</label><textarea id="bf-fas" class="textarea">' + GS.esc(sample.fasilitas || '') + '</textarea></div>' +
+          '<div class="field" style="margin-bottom:0"><label>Deskripsi Kamar</label><textarea id="bf-desk" class="textarea">' + GS.esc(sample.deskripsi || '') + '</textarea></div>' +
+        '</div>' +
+
+        '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:8px">' +
+          '<label class="flex items-center gap-sm mb-sm" style="cursor:pointer"><input id="bf-chk-photos" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary)"> <strong>4. Terapkan Galeri Foto Kamar <span id="bf-p-cnt" class="text-muted" style="font-weight:500"></span></strong></label>' +
+          '<div id="bf-foto-grid"></div>' +
+          '<div class="media-picker">' +
+            '<input id="bf-photos" type="file" accept="image/*" multiple class="media-picker-file">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="bf-btn-file">' + GS.icon('file', 14) + ' Tambah Foto (Multi)</button>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" id="bf-btn-cam">' + GS.icon('camera', 14) + ' Ambil Kamera</button>' +
+          '</div>' +
+          '<span id="bf-p-st" class="field-hint">Foto diunggah 1x ke Drive lalu otomatis diterapkan ke seluruh kamar di lantai ini (hemat penyimpanan).</span>' +
+        '</div>' +
+      '</form>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeDrawer()">Batal</button><button type="button" class="btn btn-primary" id="btn-save-bf">' + GS.icon('zap', 15) + ' Terapkan ke Seluruh Lantai</button>'
+    );
+
+    function renderBfPhotos_() {
+      const grid = document.getElementById('bf-foto-grid');
+      const cntEl = document.getElementById('bf-p-cnt');
+      const total = currentFotos.length + newPhotos.length;
+      if (cntEl) cntEl.textContent = '(' + total + ' foto)';
+      if (!grid) return;
+      if (!total) {
+        grid.innerHTML = '<div style="padding:8px 10px;border-radius:8px;background:#fff;border:1px dashed var(--outline);font-size:12px;margin-bottom:8px" class="text-muted">Belum ada foto terpilih. Tambahkan foto di bawah atau hilangkan centang poin 4 jika tidak ingin mengubah foto.</div>';
+        return;
+      }
+      grid.innerHTML = '<div class="photo-mgr-grid">' +
+        currentFotos.map(function (url, idx) {
+          return '<div class="photo-mgr-item">' +
+            '<img src="' + GS.esc(url) + '" alt="Foto ' + (idx + 1) + '">' +
+            '<button type="button" class="photo-mgr-del" title="Hapus foto ini" data-bf-old="' + idx + '">×</button>' +
+            '<div class="photo-mgr-tag">' + (idx === 0 ? '<span class="photo-mgr-pill is-cover">★ Utama</span>' : '<button type="button" class="photo-mgr-pill" data-bf-cov="' + idx + '">Jadikan Utama</button>') + '</div>' +
+          '</div>';
+        }).join('') +
+        newPhotos.map(function (b64, idx) {
+          return '<div class="photo-mgr-item">' +
+            '<img src="' + b64 + '" alt="Foto Baru ' + (idx + 1) + '">' +
+            '<button type="button" class="photo-mgr-del" title="Batalkan foto ini" data-bf-new="' + idx + '">×</button>' +
+            '<div class="photo-mgr-tag"><span class="photo-mgr-pill is-new">Baru</span></div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+      grid.querySelectorAll('[data-bf-old]').forEach(function (btn) {
+        btn.onclick = function () { currentFotos.splice(Number(btn.getAttribute('data-bf-old')), 1); renderBfPhotos_(); };
+      });
+      grid.querySelectorAll('[data-bf-cov]').forEach(function (btn) {
+        btn.onclick = function () { const p = currentFotos.splice(Number(btn.getAttribute('data-bf-cov')), 1)[0]; if (p) currentFotos.unshift(p); renderBfPhotos_(); };
+      });
+      grid.querySelectorAll('[data-bf-new]').forEach(function (btn) {
+        btn.onclick = function () { newPhotos.splice(Number(btn.getAttribute('data-bf-new')), 1); renderBfPhotos_(); };
+      });
+    }
+    renderBfPhotos_();
+
+    // Saat pindah pilihan lantai, muat nilai awal dari kamar pertama di lantai tersebut
+    document.getElementById('bf-lt').onchange = function () {
+      selectedLt = this.value;
+      const sm = getSample_(selectedLt);
+      document.getElementById('bf-asli').value = sm.harga_asli || 1900000;
+      document.getElementById('bf-promo').value = sm.harga_promo || 1700000;
+      document.getElementById('bf-ispromo').checked = !!sm.is_promo_aktif;
+      document.getElementById('bf-uk').value = sm.ukuran || '3 x 4 m';
+      document.getElementById('bf-fas').value = sm.fasilitas || '';
+      document.getElementById('bf-desk').value = sm.deskripsi || '';
+      currentFotos.length = 0;
+      if (Array.isArray(sm.fotos)) sm.fotos.forEach(function (u) { currentFotos.push(u); });
+      renderBfPhotos_();
+    };
+
+    document.getElementById('bf-btn-file').onclick = function () { document.getElementById('bf-photos').click(); };
+    document.getElementById('bf-btn-cam').onclick = function () {
+      GS.openCameraModal(function (dataUrl) {
+        newPhotos.push(dataUrl);
+        document.getElementById('bf-chk-photos').checked = true;
+        renderBfPhotos_();
+      }, { title: 'Foto Kamar Lantai ' + selectedLt, facingMode: 'environment', maxW: 1100, quality: 0.78 });
+    };
+    document.getElementById('bf-photos').onchange = function (e) {
+      const files = Array.from(e.target.files || []).slice(0, 6);
+      if (!files.length) return;
+      document.getElementById('bf-chk-photos').checked = true;
+      document.getElementById('bf-p-st').textContent = 'Mengompresi ' + files.length + ' foto...';
+      pendingUploadJob = (async function () {
+        for (const f of files) { newPhotos.push(await GS.compressImage(f, 1100, 0.78)); }
+        renderBfPhotos_();
+        document.getElementById('bf-p-st').innerHTML = '<strong style="color:#166534">✓ ' + newPhotos.length + ' foto baru siap diterapkan ke seluruh lantai.</strong>';
+      })();
+    };
+
+    document.getElementById('btn-save-bf').onclick = async function () {
+      await pendingUploadJob;
+      const lt = document.getElementById('bf-lt').value;
+      const payload = {
+        lantai: lt,
+        apply_price: document.getElementById('bf-chk-price').checked,
+        apply_size: document.getElementById('bf-chk-size').checked,
+        apply_desc: document.getElementById('bf-chk-desc').checked,
+        apply_photos: document.getElementById('bf-chk-photos').checked,
+        harga_asli: Number(document.getElementById('bf-asli').value),
+        harga_promo: Number(document.getElementById('bf-promo').value),
+        is_promo_aktif: document.getElementById('bf-ispromo').checked,
+        ukuran: document.getElementById('bf-uk').value.trim(),
+        fasilitas: document.getElementById('bf-fas').value,
+        deskripsi: document.getElementById('bf-desk').value,
+        fotos: currentFotos.slice(),
+        new_photos_base64: newPhotos.slice()
+      };
+      if (!payload.apply_price && !payload.apply_size && !payload.apply_desc && !payload.apply_photos) {
+        return GS.toast('Centang minimal satu bagian yang ingin diterapkan.', 'warning');
+      }
+      if (payload.apply_price && payload.is_promo_aktif && payload.harga_promo > payload.harga_asli) {
+        return GS.toast('Harga promo tidak boleh lebih tinggi dari harga asli.', 'error');
+      }
+
+      // Optimistic UI 0ms! Langsung perbarui seluruh kamar di lantai target seketika
+      const mergedFotos = currentFotos.concat(newPhotos);
+      let cntUpd = 0;
+      rooms.forEach(function (rm) {
+        if (lt !== 'all' && String(rm.lantai) !== String(lt)) return;
+        cntUpd++;
+        if (payload.apply_price) { rm.harga_asli = payload.harga_asli; rm.harga_promo = payload.harga_promo; rm.is_promo_aktif = payload.is_promo_aktif; }
+        if (payload.apply_size) { rm.ukuran = payload.ukuran; }
+        if (payload.apply_desc) { rm.fasilitas = payload.fasilitas; rm.deskripsi = payload.deskripsi; }
+        if (payload.apply_photos) { rm.fotos = mergedFotos.slice(); }
+      });
+      GS.recomputeAdminKpi();
+      GS.closeDrawer();
+      GS.renderAdminPanel('kamar');
+      GS.toast('Menerapkan pengaturan ke ' + cntUpd + ' kamar sekaligus...', 'info');
+
+      const res = await GS.api('adminBulkUpdateFloor', payload);
+      if (res.success) {
+        if (res.data && Array.isArray(res.data.fotos)) {
+          rooms.forEach(function (rm) {
+            if (lt === 'all' || String(rm.lantai) === String(lt)) rm.fotos = res.data.fotos.slice();
+          });
+        }
+        GS.toast(res.message, 'success');
+        GS.refreshAdmin(false);
+        GS.refreshPublic(false);
+      } else {
+        GS.toast(res.message || 'Gagal menerapkan pengaturan lantai.', 'error');
+        GS.refreshAdmin(true);
+      }
+    };
+  };
 
   GS.admEditRoom = function (idKamar) {
     const r = (getAdm_().rooms || []).find(function (x) { return x.id_kamar === idKamar; });

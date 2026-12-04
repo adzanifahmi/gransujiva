@@ -527,10 +527,27 @@
           const r = db.rooms.find(function (x) { return x.id_kamar === data.id_kamar; });
           if (r) {
             Object.assign(r, { ukuran: data.ukuran, fasilitas: data.fasilitas, harga_asli: Number(data.harga_asli), harga_promo: Number(data.harga_promo), is_promo_aktif: !!data.is_promo_aktif, status: data.status, deskripsi: data.deskripsi });
+            if (Array.isArray(data.fotos)) r.fotos = data.fotos.slice();
             if (Array.isArray(data.new_photos_base64) && data.new_photos_base64.length) r.fotos = (r.fotos || []).concat(data.new_photos_base64);
             saveDemo_(db);
           }
           return { success: true, message: 'Kamar ' + (r ? r.no_kamar : '') + ' berhasil diperbarui.' };
+        }
+
+        case 'adminBulkUpdateFloor': {
+          const lt = String(data.lantai || 'all');
+          const merged = (Array.isArray(data.fotos) ? data.fotos.slice() : []).concat(Array.isArray(data.new_photos_base64) ? data.new_photos_base64 : []);
+          let cnt = 0;
+          db.rooms.forEach(function (r) {
+            if (lt !== 'all' && String(r.lantai) !== lt) return;
+            cnt++;
+            if (data.apply_price) { r.harga_asli = Number(data.harga_asli); r.harga_promo = Number(data.harga_promo); r.is_promo_aktif = !!data.is_promo_aktif; }
+            if (data.apply_size) r.ukuran = data.ukuran;
+            if (data.apply_desc) { r.fasilitas = data.fasilitas; r.deskripsi = data.deskripsi; }
+            if (data.apply_photos) r.fotos = merged.slice();
+          });
+          saveDemo_(db);
+          return { success: true, data: { updatedCount: cnt, fotos: data.apply_photos ? merged : null }, message: 'Pengaturan diterapkan ke ' + cnt + ' kamar sekaligus!' };
         }
 
         case 'adminSaveInventory': {
