@@ -105,7 +105,9 @@
   let _lastVer = { vg: '', vr: '', va: '' };
 
   GS.refreshPublic = async function (showToast) {
+    const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
     const res = await GS.api('publicBootstrap', { force: !!showToast });
+    if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
     if (res && res.success && res.data) {
       GS.state.publicData = res.data;
       if (res.data._ver) { _lastVer.vg = res.data._ver.vg; _lastVer.vr = res.data._ver.vr; }
@@ -120,7 +122,9 @@
   GS.refreshResident = async function (showToast) {
     const auth = GS.Store.getAuth();
     if (!auth) return;
+    const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
     const res = await GS.api('residentBootstrap', { force: !!showToast });
+    if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
     if (res && res.success && res.data) {
       GS.state.residentData = res.data;
       if (res.data._ver) { _lastVer = Object.assign({}, _lastVer, res.data._ver); }
@@ -139,7 +143,9 @@
   };
 
   GS.refreshAdmin = async function (showToast) {
+    const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
     const res = await GS.api('adminBootstrap', { force: !!showToast });
+    if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
     if (res && res.success && res.data) {
       GS.state.adminData = res.data;
       if (res.data._ver) { _lastVer = Object.assign({}, res.data._ver); }
@@ -289,6 +295,7 @@
   // Langsung tarik pembaruan tanpa lewat checkVersion saat tab lain mengirim sinyal perubahan!
   async function syncCurrentViewDirect_() {
     if (_syncBusy || !navigator.onLine) return;
+    if (GS.getWriteState && GS.getWriteState().pending > 0) return;
     if (isFormBusy_()) return;
     _syncBusy = true;
     try {
@@ -307,6 +314,7 @@
 
   async function checkRealtimeSync_(forceImmediate) {
     if (_syncBusy || GS.isDemoMode() || !navigator.onLine) return;
+    if (GS.getWriteState && GS.getWriteState().pending > 0) return;
     if (document.visibilityState !== 'visible') return;
     if (isFormBusy_()) return;
     if (!forceImmediate && Date.now() - _lastCheckAt < 1800) return;

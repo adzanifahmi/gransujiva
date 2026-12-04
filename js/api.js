@@ -67,6 +67,11 @@
   // ==========================================================================
   const _inflight = {};
   let _writeEpoch = 0;
+  let _pendingWrites = 0;
+
+  GS.getWriteState = function () {
+    return { epoch: _writeEpoch, pending: _pendingWrites };
+  };
 
   // Broadcast sinkronisasi instan (<1ms) antar-tab browser (Admin <-> Penghuni)
   let _bc = null;
@@ -129,9 +134,14 @@
     }
     if (!isRead) {
       _writeEpoch++;
-      const r = await fetchGas_(action, data, false, genReqId_());
-      if (r && r.success) GS.broadcastSync(action);
-      return r;
+      _pendingWrites++;
+      try {
+        const r = await fetchGas_(action, data, false, genReqId_());
+        if (r && r.success) GS.broadcastSync(action);
+        return r;
+      } finally {
+        _pendingWrites = Math.max(0, _pendingWrites - 1);
+      }
     }
     const key = _writeEpoch + '|' + action + '|' + JSON.stringify(data || {});
     if (_inflight[key]) return _inflight[key];

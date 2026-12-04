@@ -488,17 +488,23 @@
     const invMedia = GS.bindMediaInput('inv-foto', null, { cameraTitle: 'Foto Kondisi Kamar ' + noKamar, facingMode: 'environment', maxW: 1000, quality: 0.75 });
     document.getElementById('btn-save-inv').onclick = async function () {
       await invMedia.waitReady();
+      const adm = getAdm_();
       const items = Array.from(document.querySelectorAll('.inv-cond')).map(function (sel, idx) {
         return { item: sel.getAttribute('data-item'), kondisi: sel.value, catatan: (document.getElementById('inv-n-' + idx) || {}).value || '' };
       });
-      const res = await GS.api('adminSaveInventory', {
+      const payload = {
         no_kamar: noKamar, id_kontrak: idKontrak || '',
         jenis_cek: document.getElementById('inv-jenis').value,
         tgl_cek: document.getElementById('inv-tgl').value,
         items: items, catatan_kondisi: document.getElementById('inv-cat').value, foto_base64: invMedia.getValue()
-      });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); }
-      else GS.toast(res.message, 'error');
+      };
+      // Optimistic UI 0ms!
+      adm.inventories = [Object.assign({ id_cek: 'INV-BARU', item_checklist_json: JSON.stringify(items) }, payload)].concat(adm.inventories || []);
+      GS.closeModal();
+      GS.toast('Menyimpan checklist inventaris Kamar ' + noKamar + '...', 'info');
+      const res = await GS.api('adminSaveInventory', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
 
@@ -1113,11 +1119,15 @@
     document.getElementById('bn-pimg').onchange = async function (e) { if (e.target.files[0]) promoB64 = await GS.compressImage(e.target.files[0], 1400, 0.8); };
     document.getElementById('form-banner').onsubmit = async function (e) {
       e.preventDefault();
+      const adm = getAdm_();
       const payload = { HERO_HEADLINE: document.getElementById('bn-h1').value, HERO_SUBTITLE: document.getElementById('bn-sub').value, HERO_CTA_TEXT: document.getElementById('bn-cta').value, PROMO_BANNER_TITLE: document.getElementById('bn-pt').value, PROMO_BANNER_SUBTITLE: document.getElementById('bn-ps').value };
       if (heroB64) payload.hero_image_base64 = heroB64;
       if (promoB64) payload.promo_image_base64 = promoB64;
+      Object.assign(adm.settings, payload);
+      GS.toast('Menyimpan perubahan banner...', 'info');
       const res = await GS.api('adminSaveSettings', payload);
-      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   }
 
@@ -1144,11 +1154,26 @@
     );
     document.getElementById('tp-f').onchange = async function (e) { if (e.target.files[0]) fB64 = await GS.compressImage(e.target.files[0], 900, 0.78); };
     document.getElementById('btn-tp-sv').onclick = async function () {
-      const res = await GS.api('adminSavePlace', { id_tempat: t.id_tempat, nama_tempat: document.getElementById('tp-n').value, kategori: document.getElementById('tp-k').value, jarak_waktu: document.getElementById('tp-j').value, urutan: document.getElementById('tp-u').value, deskripsi: document.getElementById('tp-d').value, link_maps: document.getElementById('tp-m').value, url_foto: t.url_foto || '', foto_base64: fB64 });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('tempat'); }
+      const adm = getAdm_();
+      const payload = { id_tempat: t.id_tempat, nama_tempat: document.getElementById('tp-n').value, kategori: document.getElementById('tp-k').value, jarak_waktu: document.getElementById('tp-j').value, urutan: Number(document.getElementById('tp-u').value), deskripsi: document.getElementById('tp-d').value, link_maps: document.getElementById('tp-m').value, url_foto: t.url_foto || '', foto_base64: fB64 };
+      if (id) Object.assign(t, payload);
+      else adm.places = (adm.places || []).concat([Object.assign({ id_tempat: 'TMP-' + Date.now() }, payload)]);
+      GS.closeModal();
+      GS.renderAdminPanel('tempat');
+      const res = await GS.api('adminSavePlace', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
-  GS.admDelPlace = async function (id) { if (!confirm('Hapus lokasi ini?')) return; const res = await GS.api('adminDeletePlace', { id_tempat: id }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('tempat'); } };
+  GS.admDelPlace = async function (id) {
+    if (!confirm('Hapus lokasi ini?')) return;
+    const adm = getAdm_();
+    adm.places = (adm.places || []).filter(function (x) { return x.id_tempat !== id; });
+    GS.renderAdminPanel('tempat');
+    const res = await GS.api('adminDeletePlace', { id_tempat: id });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
 
   function renderAdmPengumuman_(el, adm) {
     const list = adm.announcements || [];
@@ -1172,11 +1197,26 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-an-sv">Simpan</button>'
     );
     document.getElementById('btn-an-sv').onclick = async function () {
-      const res = await GS.api('adminSaveAnnouncement', { id_pengumuman: a.id_pengumuman, judul: document.getElementById('an-j').value, isi: document.getElementById('an-i').value, target: document.getElementById('an-t').value, tanggal: document.getElementById('an-tg').value, is_aktif: document.getElementById('an-ak').checked });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('pengumuman'); }
+      const adm = getAdm_();
+      const payload = { id_pengumuman: a.id_pengumuman, judul: document.getElementById('an-j').value, isi: document.getElementById('an-i').value, target: document.getElementById('an-t').value, tanggal: document.getElementById('an-tg').value, is_aktif: document.getElementById('an-ak').checked };
+      if (id) Object.assign(a, payload);
+      else adm.announcements = [Object.assign({ id_pengumuman: 'PNG-' + Date.now() }, payload)].concat(adm.announcements || []);
+      GS.closeModal();
+      GS.renderAdminPanel('pengumuman');
+      const res = await GS.api('adminSaveAnnouncement', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
-  GS.admDelAnn = async function (id) { if (!confirm('Hapus pengumuman ini?')) return; const res = await GS.api('adminDeleteAnnouncement', { id_pengumuman: id }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengumuman'); } };
+  GS.admDelAnn = async function (id) {
+    if (!confirm('Hapus pengumuman ini?')) return;
+    const adm = getAdm_();
+    adm.announcements = (adm.announcements || []).filter(function (x) { return x.id_pengumuman !== id; });
+    GS.renderAdminPanel('pengumuman');
+    const res = await GS.api('adminDeleteAnnouncement', { id_pengumuman: id });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
 
   function renderAdmTatib_(el, adm) {
     const s = adm.settings || {};
@@ -1190,8 +1230,12 @@
     document.getElementById('form-tatib').onsubmit = async function (e) {
       e.preventDefault();
       const list = document.getElementById('tt-ru').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-      const res = await GS.api('adminSaveSettings', { ALAMAT: document.getElementById('tt-al').value, MAPS_EMBED_URL: document.getElementById('tt-em').value, MAPS_LINK_URL: document.getElementById('tt-lk').value, TATA_TERTIB: list });
-      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); }
+      const payload = { ALAMAT: document.getElementById('tt-al').value, MAPS_EMBED_URL: document.getElementById('tt-em').value, MAPS_LINK_URL: document.getElementById('tt-lk').value, TATA_TERTIB: list };
+      Object.assign(adm.settings, payload);
+      GS.toast('Menyimpan tata tertib & lokasi...', 'info');
+      const res = await GS.api('adminSaveSettings', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   }
 
@@ -1333,8 +1377,12 @@
 
     document.getElementById('form-wa-set').onsubmit = async function (e) {
       e.preventDefault();
-      const res = await GS.api('adminSaveSettings', { WA_ADMIN: document.getElementById('ws-wa').value, HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H3: document.getElementById('ws-h3').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value });
-      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); }
+      const payload = { WA_ADMIN: document.getElementById('ws-wa').value, HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H3: document.getElementById('ws-h3').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value };
+      Object.assign(adm.settings, payload);
+      GS.toast('Menyimpan pengaturan WA & rekening...', 'info');
+      const res = await GS.api('adminSaveSettings', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
     document.getElementById('form-secrets').onsubmit = async function (e) {
       e.preventDefault();
