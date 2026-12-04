@@ -157,7 +157,7 @@
   // ==========================================================================
   function renderAdmPantauan_(el, adm) {
     const k = adm.kpi || {};
-    const unpaid = (adm.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; });
+    const unpaid = (adm.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; });
     el.innerHTML =
       '<div class="kpi-grid">' +
         '<div class="kpi-card kpi-navy">' +
@@ -610,14 +610,15 @@
   // ==========================================================================
   function renderAdmTagihan_(el, adm) {
     const bills = adm.bills || [];
-    const isDueSoon = function (b) { if (b.status_bayar === 'Lunas') return false; const d = GS.daysUntil(b.jatuh_tempo); return d !== null && d <= 3; };
+    const isDueSoon = function (b) { if (b.status_bayar === 'Lunas' || b.status_bayar === 'Dibatalkan') return false; const d = GS.daysUntil(b.jatuh_tempo); return d !== null && d <= 3; };
     const filtered = bills.filter(function (b) {
       if (admState.billTab === 'due' && !isDueSoon(b)) return false;
       if (admState.billTab === 'verify' && b.status_bayar !== 'Menunggu Verifikasi') return false;
       if (admState.billTab === 'unpaid' && b.status_bayar !== 'Belum Lunas') return false;
       if (admState.billTab === 'paid' && b.status_bayar !== 'Lunas') return false;
+      if (admState.billTab === 'cancelled' && b.status_bayar !== 'Dibatalkan') return false;
       if (admState.billSearch) {
-        const hay = (b.id_tagihan + ' ' + b.no_kamar + ' ' + b.nama_penghuni + ' ' + b.periode_bulan).toLowerCase();
+        const hay = (b.id_tagihan + ' ' + b.no_kamar + ' ' + b.nama_penghuni + ' ' + GS.fmtPeriode(b.periode_bulan) + ' ' + b.jenis_tagihan).toLowerCase();
         if (hay.indexOf(admState.billSearch.toLowerCase()) === -1) return false;
       }
       return true;
@@ -637,27 +638,33 @@
           ['due', 'Jatuh Tempo H-3 / H-0', bills.filter(isDueSoon).length],
           ['verify', 'Verifikasi Bukti', bills.filter(function (b) { return b.status_bayar === 'Menunggu Verifikasi'; }).length],
           ['unpaid', 'Belum Lunas', bills.filter(function (b) { return b.status_bayar === 'Belum Lunas'; }).length],
-          ['paid', 'Lunas', bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).length]
+          ['paid', 'Lunas', bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).length],
+          ['cancelled', 'Dibatalkan', bills.filter(function (b) { return b.status_bayar === 'Dibatalkan'; }).length]
         ].map(function (t) {
           return '<button type="button" class="tab-btn ' + (admState.billTab === t[0] ? 'active' : '') + '" onclick="GS.admSetBillTab(\'' + t[0] + '\')">' + t[1] + ' <span class="tab-count">' + t[2] + '</span></button>';
         }).join('') +
       '</div>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Periode &amp; Jenis</th><th>Nominal</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       filtered.map(function (b) {
+        const isCanc = b.status_bayar === 'Dibatalkan';
+        const isPaid = b.status_bayar === 'Lunas';
         const d = GS.daysUntil(b.jatuh_tempo);
-        const duePill = b.status_bayar !== 'Lunas' && d !== null
+        const duePill = !isPaid && !isCanc && d !== null
           ? (d <= 0 ? ' <span class="badge badge-over">H-0 / Telat</span>' : (d <= 3 ? ' <span class="badge badge-hold">H-' + d + '</span>' : '')) : '';
-        return '<tr>' +
+        return '<tr style="' + (isCanc ? 'opacity:0.65' : '') + '">' +
           '<td><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '<br><span class="text-muted" style="font-size:11px">' + GS.esc(b.id_tagihan) + '</span></td>' +
-          '<td>' + GS.esc(b.periode_bulan) + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.jenis_tagihan) + '</span></td>' +
-          '<td class="tabular-nums"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
+          '<td>' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.jenis_tagihan) + '</span></td>' +
+          '<td class="tabular-nums" style="' + (isCanc ? 'text-decoration:line-through' : '') + '"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
           '<td>' + GS.fmtDate(b.jatuh_tempo) + duePill + '</td>' +
           '<td>' + GS.statusBadge(b.status_bayar) + '</td>' +
           '<td><div class="flex gap-xs flex-wrap">' +
-            (b.url_bukti_bayar ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admViewBillProof(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('image', 13) + ' Bukti</button>' : '') +
-            (b.status_bayar !== 'Lunas' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' : '') +
-            (b.status_bayar !== 'Lunas' ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
-            (b.status_bayar === 'Lunas' ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admOpenReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Kwitansi QR</button>' : '') +
+            (b.url_bukti_bayar && !isCanc ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admViewBillProof(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('image', 13) + ' Bukti</button>' : '') +
+            (!isPaid && !isCanc ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' : '') +
+            (!isPaid && !isCanc ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
+            (isPaid ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admOpenReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Kwitansi QR</button>' : '') +
+            (!isCanc
+              ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('close', 13) + ' Batal</button>'
+              : '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\', true)">' + GS.icon('trash', 13) + ' Hapus</button>') +
           '</div></td></tr>';
       }).join('') + '</tbody></table></div>';
 
@@ -665,6 +672,64 @@
   }
   GS.admSetBillTab = function (t) { admState.billTab = t; GS.renderAdminPanel('tagihan'); };
   GS.admOpenReceipt = function (id) { const b = (getAdm_().bills || []).find(function (x) { return x.id_tagihan === id; }); if (b) GS.openReceiptModal(b); };
+  GS.admCancelBill = function (idTagihan, forcePermanent) {
+    const adm = getAdm_();
+    const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (!b) return;
+    if (forcePermanent) {
+      if (!confirm('Hapus permanen tagihan "' + b.id_tagihan + '" (' + b.jenis_tagihan + ' — ' + GS.rp(b.nominal_tagihan) + ') dari database?')) return;
+      adm.bills = (adm.bills || []).filter(function (x) { return x.id_tagihan !== idTagihan; });
+      GS.recomputeAdminKpi();
+      GS.renderAdminPanel('tagihan');
+      GS.api('adminCancelBill', { id_tagihan: idTagihan, permanent: true }).then(function (res) {
+        if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+        else { GS.toast(res.message || 'Gagal menghapus tagihan.', 'error'); GS.refreshAdmin(true); }
+      });
+      return;
+    }
+
+    GS.openModal(
+      'Batalkan Tagihan — ' + b.id_tagihan,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '</div>' +
+        '<div>' + GS.esc(b.jenis_tagihan) + ' (' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + ') • <strong>' + GS.rp(b.nominal_tagihan) + '</strong></div>' +
+        '<div style="margin-top:4px">Status saat ini: ' + GS.statusBadge(b.status_bayar) + '</div>' +
+      '</div>' +
+      (b.status_bayar === 'Lunas'
+        ? '<div style="background:var(--st-over-surf);border:1px solid var(--st-over-bdr);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#991B1B;margin-bottom:14px">' +
+            '<strong>Perhatian:</strong> Tagihan ini berstatus <strong>Lunas</strong>. Membatalkannya akan otomatis mengurangi Total Pemasukan di Rekap &amp; Laporan serta menonaktifkan Kwitansi QR terkait.' +
+          '</div>' : '') +
+      '<div class="field"><label>Alasan Pembatalan (Opsional)</label><input id="cb-alasan" class="input" placeholder="Misal: Salah terbit, batal perpanjang, atau transaksi uji coba..."></div>' +
+      '<label class="flex items-center gap-sm" style="font-size:13px;cursor:pointer"><input id="cb-perm" type="checkbox" style="width:16px;height:16px;accent-color:var(--error)"> Hapus permanen baris dari daftar &amp; Google Sheets (jika tidak dicentang, disimpan sebagai arsip berstatus <strong>Dibatalkan</strong>)</label>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>' +
+      '<button type="button" class="btn btn-danger" id="btn-cb-go">' + GS.icon('close', 15) + ' Konfirmasi Batalkan Tagihan</button>'
+    );
+
+    document.getElementById('btn-cb-go').onclick = async function () {
+      const alasan = document.getElementById('cb-alasan').value.trim();
+      const permanent = document.getElementById('cb-perm').checked;
+      // Optimistic UI 0ms!
+      if (permanent) {
+        adm.bills = (adm.bills || []).filter(function (x) { return x.id_tagihan !== idTagihan; });
+      } else {
+        b.status_bayar = 'Dibatalkan';
+        b.tgl_lunas = '';
+        b.qr_token_hmac = '';
+      }
+      GS.recomputeAdminKpi();
+      GS.closeModal();
+      GS.renderAdminPanel('tagihan');
+
+      const res = await GS.api('adminCancelBill', { id_tagihan: idTagihan, alasan: alasan, permanent: permanent });
+      if (res.success) {
+        GS.toast(res.message, 'success');
+        GS.refreshAdmin(false);
+      } else {
+        GS.toast(res.message || 'Gagal membatalkan tagihan.', 'error');
+        GS.refreshAdmin(true);
+      }
+    };
+  };
   GS.admViewBillProof = function (id) {
     const b = (getAdm_().bills || []).find(function (x) { return x.id_tagihan === id; });
     if (!b || !b.url_bukti_bayar) return GS.toast('Belum ada bukti pembayaran.', 'warning');

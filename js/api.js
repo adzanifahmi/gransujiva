@@ -292,7 +292,7 @@
     const terisi = db.rooms.filter(function (r) { return r.status === 'Terisi'; }).length;
     const pemasukan = db.bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
     const pengeluaran = db.expenses.reduce(function (a, b) { return a + Number(b.nominal || 0); }, 0);
-    const tunggakan = db.bills.filter(function (b) { return b.status_bayar !== 'Lunas'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
+    const tunggakan = db.bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
     return {
       totalUnit: totalUnit, terisi: terisi, okupansiPersen: Math.round((terisi / totalUnit) * 100),
       pemasukan: pemasukan, pengeluaran: pengeluaran, labaBersih: pemasukan - pengeluaran, tunggakan: tunggakan,
@@ -300,7 +300,7 @@
       antreanKontrak: db.contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
       antreanSurvey: db.surveys.filter(function (s) { return s.status_survey === 'Menunggu'; }).length,
       antreanKeluhan: db.complaints.filter(function (c) { return c.status !== 'Selesai'; }).length,
-      antreanTagihan: db.bills.filter(function (b) { return b.status_bayar !== 'Lunas'; }).length
+      antreanTagihan: db.bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length
     };
   }
 
@@ -564,6 +564,17 @@
           const b = db.bills.find(function (x) { return x.id_tagihan === data.id_tagihan; });
           if (b) { b.status_bayar = 'Lunas'; b.tgl_lunas = new Date().toISOString(); b.qr_token_hmac = 'GSQR_' + b.id_tagihan + '_' + Math.random().toString(36).slice(2, 8).toUpperCase(); saveDemo_(db); }
           return { success: true, message: 'Tagihan ditandai LUNAS & Kwitansi QR diterbitkan!', data: b };
+        }
+
+        case 'adminCancelBill': {
+          if (data.permanent) {
+            db.bills = db.bills.filter(function (x) { return x.id_tagihan !== data.id_tagihan; });
+          } else {
+            const b = db.bills.find(function (x) { return x.id_tagihan === data.id_tagihan; });
+            if (b) { b.status_bayar = 'Dibatalkan'; b.tgl_lunas = ''; b.qr_token_hmac = ''; }
+          }
+          saveDemo_(db);
+          return { success: true, message: data.permanent ? 'Tagihan dihapus permanen.' : 'Tagihan berhasil dibatalkan.' };
         }
 
         case 'adminMarkReminderSent': {

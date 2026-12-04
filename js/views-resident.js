@@ -98,7 +98,7 @@
   function renderResHome_(rd) {
     const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
     const pastContracts = (rd.contracts || []).filter(function (c) { return c.status_kontrak === 'Selesai'; });
-    const unpaid = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; });
+    const unpaid = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; });
     const unpaidTotal = unpaid.reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
     const daysLeft = k ? GS.daysUntil(k.tgl_selesai) : null;
     const rules = (rd.settings && Array.isArray(rd.settings.TATA_TERTIB)) ? rd.settings.TATA_TERTIB : [];
@@ -239,19 +239,22 @@
         ? '<div class="empty-state"><div class="empty-icon">' + GS.icon('receipt', 24) + '</div><h3>Belum ada tagihan</h3><p class="text-muted">Seluruh riwayat tagihan &amp; kwitansi digital Anda akan muncul di sini.</p></div>'
         : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID &amp; Periode</th><th>Jenis</th><th>Harga Asli / Potongan</th><th>Total Tagihan</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
           bills.map(function (b) {
-            return '<tr>' +
-              '<td><strong>' + GS.esc(b.id_tagihan) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.periode_bulan) + '</span></td>' +
+            const isCanc = b.status_bayar === 'Dibatalkan';
+            return '<tr style="' + (isCanc ? 'opacity:0.6' : '') + '">' +
+              '<td><strong>' + GS.esc(b.id_tagihan) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + '</span></td>' +
               '<td>' + GS.esc(b.jenis_tagihan) + '</td>' +
               '<td class="tabular-nums">' + GS.rp(b.harga_asli || b.nominal_tagihan) + (b.potongan_promo_voucher > 0 ? '<br><span class="text-secondary" style="font-size:11.5px">- ' + GS.rp(b.potongan_promo_voucher) + '</span>' : '') + '</td>' +
-              '<td class="tabular-nums"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
+              '<td class="tabular-nums" style="' + (isCanc ? 'text-decoration:line-through' : '') + '"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
               '<td>' + GS.fmtDate(b.jatuh_tempo) + '</td>' +
               '<td>' + GS.statusBadge(b.status_bayar) + '</td>' +
               '<td>' +
-                (b.status_bayar === 'Lunas'
-                  ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openResidentReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 14) + ' Kwitansi QR</button>'
-                  : '<button type="button" class="btn ' + (b.status_bayar === 'Menunggu Verifikasi' ? 'btn-outline' : 'btn-primary') + ' btn-sm" onclick="GS.openUploadBillModal(\'' + GS.esc(b.id_tagihan) + '\')">' +
-                      (b.status_bayar === 'Menunggu Verifikasi' ? 'Ubah Bukti' : (String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1 ? 'Unggah Bukti Pelunasan' : 'Unggah Bukti')) +
-                    '</button>') +
+                (isCanc
+                  ? '<span class="text-muted" style="font-size:12px">Dibatalkan</span>'
+                  : (b.status_bayar === 'Lunas'
+                      ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openResidentReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 14) + ' Kwitansi QR</button>'
+                      : '<button type="button" class="btn ' + (b.status_bayar === 'Menunggu Verifikasi' ? 'btn-outline' : 'btn-primary') + ' btn-sm" onclick="GS.openUploadBillModal(\'' + GS.esc(b.id_tagihan) + '\')">' +
+                          (b.status_bayar === 'Menunggu Verifikasi' ? 'Ubah Bukti' : (String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1 ? 'Unggah Bukti Pelunasan' : 'Unggah Bukti')) +
+                        '</button>')) +
               '</td>' +
             '</tr>';
           }).join('') +

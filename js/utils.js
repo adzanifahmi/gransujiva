@@ -77,6 +77,21 @@ window.GS = window.GS || {};
     return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
+  GS.fmtPeriode = function (val) {
+    if (!val) return '-';
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}$/.test(s)) {
+      const p = s.split('-');
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, 1);
+      return d.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+    }
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+    }
+    return s;
+  };
+
   GS.fmtDateTime = function (val) {
     if (!val) return '-';
     const d = new Date(val);
@@ -120,7 +135,7 @@ window.GS = window.GS || {};
       'Dipesan': 'badge-hold', 'Menunggu': 'badge-hold', 'Menunggu Bayar': 'badge-hold', 'Menunggu Verifikasi': 'badge-hold', 'Pengajuan Perpanjang': 'badge-hold', 'Dilaporkan': 'badge-hold',
       'Terisi': 'badge-occ', 'Diproses': 'badge-occ',
       'Belum Lunas': 'badge-over', 'Ditolak': 'badge-over', 'Kedaluwarsa': 'badge-over', 'Pengajuan Pindah': 'badge-over', 'Batal': 'badge-over',
-      'Perbaikan': 'badge-draft', 'Nonaktif': 'badge-draft'
+      'Perbaikan': 'badge-draft', 'Nonaktif': 'badge-draft', 'Dibatalkan': 'badge-draft'
     };
     return '<span class="badge ' + (map[s] || 'badge-draft') + '">' + GS.esc(s || '-') + '</span>';
   };

@@ -58,7 +58,7 @@
     const terisi = rooms.filter(function (r) { return r.status === 'Terisi'; }).length;
     const pemasukan = bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
     const pengeluaran = expenses.reduce(function (a, b) { return a + Number(b.nominal || 0); }, 0);
-    const tunggakan = bills.filter(function (b) { return b.status_bayar !== 'Lunas'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
+    const tunggakan = bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
     adm.kpi = {
       totalUnit: totalUnit,
       terisi: terisi,
@@ -71,7 +71,7 @@
       antreanKontrak: contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
       antreanSurvey: surveys.filter(function (s) { return s.status_survey === 'Menunggu'; }).length,
       antreanKeluhan: complaints.filter(function (c) { return c.status !== 'Selesai'; }).length,
-      antreanTagihan: bills.filter(function (b) { return b.status_bayar !== 'Lunas'; }).length
+      antreanTagihan: bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length
     };
     GS.Store.set('admin_boot', adm);
   };
