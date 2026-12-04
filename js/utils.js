@@ -50,7 +50,9 @@ window.GS = window.GS || {};
     checklist: '<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
     user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     building: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
-    alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/>'
+    alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>'
   };
 
   GS.icon = function (name, size) {
@@ -743,4 +745,47 @@ window.GS = window.GS || {};
       getValue: function () { return currentVal; }
     };
   };
+
+  // ==========================================================================
+  // AUTO TOGGLE MATA PASSWORD (Otomatis aktif di semua input type="password")
+  // ==========================================================================
+  function enhancePasswordInputs_(root) {
+    const inputs = (root || document).querySelectorAll('input[type="password"]:not([data-pw-ready])');
+    inputs.forEach(function (inp) {
+      inp.setAttribute('data-pw-ready', '1');
+      if (!inp.parentNode) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle';
+      btn.title = 'Tampilkan kata sandi';
+      btn.setAttribute('aria-label', 'Tampilkan kata sandi');
+      btn.innerHTML = GS.icon('eye', 17);
+      btn.onclick = function () {
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.innerHTML = GS.icon(show ? 'eyeOff' : 'eye', 17);
+        btn.title = show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
+        btn.setAttribute('aria-label', btn.title);
+      };
+      wrap.appendChild(btn);
+    });
+  }
+
+  function initPwToggle_() {
+    enhancePasswordInputs_(document);
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      const obs = new MutationObserver(function () { enhancePasswordInputs_(document); });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPwToggle_);
+  } else {
+    initPwToggle_();
+  }
 })(window.GS);

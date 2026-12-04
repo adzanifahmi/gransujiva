@@ -746,6 +746,18 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 .photo-mgr-pill.is-new { background: rgba(198, 164, 99, 0.94); color: #1A1E24; }
 .photo-mgr-pill.is-cover { background: #0D3B2E; color: #F5E6C4; cursor: default; }
 
+/* Password Show / Hide Eye Toggle */
+.pw-wrap { position: relative; display: flex; align-items: center; }
+.pw-wrap .input { padding-right: 42px; }
+.pw-wrap .input::-ms-reveal, .pw-wrap .input::-ms-clear { display: none; }
+.pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 32px; height: 32px; border: none; background: transparent; color: var(--muted);
+  border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: color 140ms ease, background 140ms ease;
+}
+.pw-toggle:hover { color: var(--primary); background: var(--surface); }
+
 /* Camera Capture Modal (Desktop Webcam & Mobile Rear/Front Camera) */
 .cam-backdrop {
   position: fixed; inset: 0; z-index: 90; background: rgba(10, 16, 14, 0.84);
