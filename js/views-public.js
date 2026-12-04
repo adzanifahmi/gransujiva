@@ -835,7 +835,7 @@
 
           '<div>' +
             '<div class="card mb-md" style="overflow:hidden">' +
-              '<iframe title="Peta Lokasi Grand Sujiva" src="' + GS.esc(s.MAPS_EMBED_URL || 'https://www.google.com/maps?q=Jl.+Indah+Dieng+D+No.+6,+Malang&output=embed') + '" style="width:100%;height:240px;border:0" loading="lazy"></iframe>' +
+              '<iframe title="Peta Lokasi Grand Sujiva" src="' + GS.esc(GS.normalizeMapsEmbed(s.MAPS_EMBED_URL, s.ALAMAT)) + '" style="width:100%;height:260px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
               '<div class="card-body flex items-center justify-between flex-wrap gap-sm">' +
                 '<div><strong>Grand Sujiva Malang</strong><div class="text-muted" style="font-size:12.5px">' + GS.esc(s.ALAMAT || 'Jl. Indah Dieng D No. 6, Malang') + '</div></div>' +
                 '<a href="' + GS.esc(s.MAPS_LINK_URL || '#') + '" target="_blank" rel="noopener" class="btn btn-outline-gold btn-sm">' + GS.icon('mapPin', 14) + ' Buka Google Maps</a>' +

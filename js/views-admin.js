@@ -1574,7 +1574,7 @@
     el.innerHTML = '<div class="card"><div class="card-body"><form id="form-tatib">' +
       '<h3 style="margin:0 0 12px">Tata Tertib &amp; Lokasi (Sinkron ke Landing Page &amp; E-Kontrak)</h3>' +
       '<div class="field"><label>Alamat Lengkap Properti</label><input id="tt-al" class="input" value="' + GS.esc(s.ALAMAT || '') + '"></div>' +
-      '<div class="form-grid-2"><div class="field"><label>URL Google Maps Embed (iframe)</label><input id="tt-em" class="input" value="' + GS.esc(s.MAPS_EMBED_URL || '') + '"></div><div class="field"><label>Link Google Maps (Buka di App)</label><input id="tt-lk" class="input" value="' + GS.esc(s.MAPS_LINK_URL || '') + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>URL Google Maps Embed (iframe)</label><input id="tt-em" class="input" placeholder="Kosongkan agar otomatis dari alamat, atau tempel kode Embed Google Maps" value="' + GS.esc(s.MAPS_EMBED_URL || '') + '"><span class="field-hint">Bisa kosong (otomatis pakai alamat) atau tempel URL/kode <code>&lt;iframe&gt;</code> dari menu Bagikan → Sematkan peta.</span></div><div class="field"><label>Link Google Maps (Tombol Buka di App)</label><input id="tt-lk" class="input" placeholder="https://maps.app.goo.gl/..." value="' + GS.esc(s.MAPS_LINK_URL || '') + '"></div></div>' +
       '<div class="field"><label>Daftar Butir Tata Tertib (1 baris = 1 poin peraturan)</label><textarea id="tt-ru" class="textarea" style="min-height:180px">' + GS.esc(rules) + '</textarea></div>' +
       '<button type="submit" class="btn btn-primary">Simpan Tata Tertib &amp; Lokasi</button></form></div></div>';
     document.getElementById('form-tatib').onsubmit = async function (e) {

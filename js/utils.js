@@ -128,6 +128,26 @@ window.GS = window.GS || {};
     return 'https://wa.me/' + num + '?text=' + encodeURIComponent(message || 'Halo Admin Grand Sujiva Malang, saya ingin bertanya.');
   };
 
+  // Konversi otomatis segala bentuk link Google Maps / kode <iframe> menjadi URL embed yang valid
+  GS.normalizeMapsEmbed = function (rawUrl, fallbackAddress) {
+    let s = String(rawUrl || '').trim();
+    // Jika admin menempel kode <iframe src="..."> penuh dari Google Maps, ambil nilai src-nya
+    const srcMatch = s.match(/src=["']([^"']+)["']/i);
+    if (srcMatch && srcMatch[1]) s = srcMatch[1].trim();
+
+    if (/google\.[^/]+\/maps\/embed/i.test(s) || /[?&]output=embed\b/i.test(s)) {
+      return s;
+    }
+    // Jika URL biasa mengandung koordinat @lat,lng -> konversi langsung ke embed koordinat akurat
+    const coordMatch = s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (coordMatch) {
+      return 'https://maps.google.com/maps?q=' + coordMatch[1] + ',' + coordMatch[2] + '&z=16&output=embed';
+    }
+    // Fallback otomatis dari Alamat Lengkap properti (pasti tampil di iframe tanpa blokir X-Frame-Options!)
+    const q = String(fallbackAddress || 'Jl. Indah Dieng D No. 6, Malang, Jawa Timur').trim();
+    return 'https://maps.google.com/maps?q=' + encodeURIComponent(q) + '&z=16&output=embed';
+  };
+
   GS.statusBadge = function (st) {
     const s = String(st || '');
     const map = {
