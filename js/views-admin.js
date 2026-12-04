@@ -96,14 +96,14 @@
         '</aside>' +
         '<div class="portal-main">' +
           '<header class="portal-topbar">' +
-            '<div class="flex items-center gap-sm">' +
+            '<div class="topbar-left">' +
               '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
-              '<div>' +
-                '<div style="font-weight:700;font-size:15px" id="admin-page-title">Pantauan Manajemen</div>' +
-                '<div class="text-muted" style="font-size:11.5px">Grand Sujiva • Kos Putri Eksklusif Malang</div>' +
+              '<div class="topbar-title-wrap">' +
+                '<div class="topbar-title" id="admin-page-title">Pantauan Manajemen</div>' +
+                '<div class="topbar-sub">Grand Sujiva • Kos Putri Eksklusif Malang</div>' +
               '</div>' +
             '</div>' +
-            '<div class="flex items-center gap-xs">' +
+            '<div class="topbar-actions">' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data Server" onclick="GS.refreshAdmin(true)">' + GS.icon('refresh', 15) + '</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Ubah Sandi</button>' +
               '<button type="button" class="btn btn-primary btn-sm" onclick="GS.logout()">' + GS.icon('logout', 14) + ' Keluar (Admin)</button>' +

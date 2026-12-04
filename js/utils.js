@@ -842,4 +842,25 @@ window.GS = window.GS || {};
   } else {
     initPwToggle_();
   }
+
+  // ==========================================================================
+  // KUNCI ANTI-ZOOM MOBILE (iOS Safari & Android Chrome — Seperti Aplikasi Native)
+  // ==========================================================================
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evName) {
+    document.addEventListener(evName, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+  let _lastTouchEnd = 0;
+  document.addEventListener('touchend', function (e) {
+    const now = Date.now();
+    if (now - _lastTouchEnd <= 280) {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && tag !== 'CANVAS') {
+        e.preventDefault();
+      }
+    }
+    _lastTouchEnd = now;
+  }, { passive: false });
 })(window.GS);

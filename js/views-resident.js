@@ -65,15 +65,15 @@
         '</aside>' +
         '<div class="portal-main">' +
           '<header class="portal-topbar">' +
-            '<div class="flex items-center gap-sm">' +
+            '<div class="topbar-left">' +
               '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
-              '<div>' +
-                '<div style="font-weight:700;font-size:15px">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
-                '<div class="text-muted" style="font-size:11.5px">' + (locked ? 'Siap Jadwal Survey • Lengkapi 2 dokumen saat ingin Booking kamar' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
+              '<div class="topbar-title-wrap">' +
+                '<div class="topbar-title">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
+                '<div class="topbar-sub">' + (locked ? 'Siap Survey • Lengkapi 2 dokumen untuk Booking' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="flex items-center gap-xs">' +
-              (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: Wajib 2 Dok)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
+            '<div class="topbar-actions">' +
+              (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: 2 Dok)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
             '</div>' +
@@ -106,7 +106,7 @@
     const rules = (rd.settings && Array.isArray(rd.settings.TATA_TERTIB)) ? rd.settings.TATA_TERTIB : [];
 
     const body =
-      '<div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+      '<div class="kpi-grid kpi-grid-3">' +
         '<div class="kpi-card kpi-navy">' +
           '<div class="kpi-label">UNIT KAMAR AKTIF</div>' +
           '<div class="kpi-val">' + (rd.profile.no_kamar_aktif ? ('Kamar ' + GS.esc(rd.profile.no_kamar_aktif)) : 'Belum Ada') + '</div>' +
