@@ -453,12 +453,15 @@
             '<div class="sec-head">' +
               '<div class="sec-kicker">STANDAR HUNIAN BOUTIQUE</div>' +
               '<h2 class="sec-title">Mengapa Memilih Grand Sujiva?</h2>' +
+              '<p class="sec-desc">Fasilitas kamar premium dipadukan dengan fasilitas bersama yang lengkap, aman, dan nyaman untuk keseharian Anda.</p>' +
             '</div>' +
             '<div class="why-grid">' +
-              '<div class="why-card"><div class="why-icon">' + GS.icon('home', 24) + '</div><h3 class="why-title">Full Furnished Premium</h3><p class="why-desc">AC, kamar mandi dalam, water heater, Smart TV, WiFi kencang, bed, lemari &amp; meja belajar.</p></div>' +
-              '<div class="why-card"><div class="why-icon">' + GS.icon('shield', 24) + '</div><h3 class="why-title">Khusus Putri &amp; Aman</h3><p class="why-desc">Lingkungan tenang di Dieng Malang dengan verifikasi identitas &amp; kontak darurat orang tua/wali.</p></div>' +
-              '<div class="why-card"><div class="why-icon">' + GS.icon('qr', 24) + '</div><h3 class="why-title">E-Kontrak &amp; Kwitansi QR</h3><p class="why-desc">Kontrak digital bertanda tangan layar dan kwitansi PDF resmi ber-QR HMAC anti pemalsuan.</p></div>' +
-              '<div class="why-card"><div class="why-icon">' + GS.icon('lock', 24) + '</div><h3 class="why-title">Booking Anti Bentrok</h3><p class="why-desc">Sistem Auto-Lock 24 jam mengunci kamar pilihan Anda secara otomatis dari pemesanan ganda.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('home', 24) + '</div><h3 class="why-title">Full Furnished Premium</h3><p class="why-desc">AC, kamar mandi dalam, water heater, Smart TV, spring bed, lemari pakaian &amp; meja belajar siap huni.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('building', 24) + '</div><h3 class="why-title">Pantry &amp; Kulkas Tiap Lantai</h3><p class="why-desc">Tersedia area pantry bersama beserta lemari es di setiap lantai (Lt. 1, 2 &amp; 3) untuk kenyamanan penghuni.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('refresh', 24) + '</div><h3 class="why-title">Laundry Room &amp; Mesin Cuci</h3><p class="why-desc">Dilengkapi ruang laundry khusus dan mesin cuci bersama yang bersih serta praktis digunakan kapan saja.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('zap', 24) + '</div><h3 class="why-title">Free Air &amp; WiFi Kencang</h3><p class="why-desc">Sudah termasuk gratis air bersih dan WiFi berkecepatan tinggi. Listrik menggunakan sistem token mandiri (non listrik).</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('shield', 24) + '</div><h3 class="why-title">Parkir Luas, Akses Mobil &amp; CCTV</h3><p class="why-desc">Parkiran aman dan luas dengan akses masuk mobil yang mudah, pantauan CCTV 24 jam, serta khusus hunian putri.</p></div>' +
+              '<div class="why-card"><div class="why-icon">' + GS.icon('qr', 24) + '</div><h3 class="why-title">Booking Aman &amp; E-Kontrak QR</h3><p class="why-desc">Sistem Auto-Lock 24 jam anti pemesanan ganda, kontrak tanda tangan digital, serta kwitansi PDF resmi ber-QR.</p></div>' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -567,9 +570,15 @@
               '</div>' +
               '<p class="text-muted" style="margin:0 0 16px">' + GS.esc(room.deskripsi) + '</p>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Lengkap Kamar</h3>' +
-              '<div class="flex flex-wrap gap-xs mb-lg">' +
-                ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'WiFi Kencang', 'Smart TV'].map(function (f) {
+              '<div class="flex flex-wrap gap-xs mb-md">' +
+                ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'].map(function (f) {
                   return '<span class="badge badge-sand">' + GS.icon('check', 12) + ' ' + f + '</span>';
+                }).join('') +
+              '</div>' +
+              '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Bersama &amp; Keamanan</h3>' +
+              '<div class="flex flex-wrap gap-xs mb-lg">' +
+                ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'].map(function (f) {
+                  return '<span class="badge badge-avail">' + GS.icon('shield', 12) + ' ' + f + '</span>';
                 }).join('') +
               '</div>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Perbandingan Harga Asli &amp; Promo Paket Sewa</h3>' +

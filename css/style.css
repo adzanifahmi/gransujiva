@@ -353,7 +353,7 @@ button { cursor: pointer; }
 .price-unit { font-size: 12px; font-weight: 500; color: var(--muted); }
 
 /* Why Choose Section */
-.why-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.why-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .why-card {
   background: var(--card); border: 1px solid var(--outline); border-radius: var(--r-xl);
   padding: 24px 20px; text-align: center; box-shadow: var(--shadow-sm);
