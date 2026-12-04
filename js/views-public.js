@@ -606,7 +606,7 @@
                     ? '<div style="padding:18px;border-radius:12px;background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr);text-align:center">' +
                         '<div style="color:var(--error);margin-bottom:8px">' + GS.icon('lock', 26) + '</div>' +
                         '<strong style="color:#991B1B;font-size:14.5px">Booking Terkunci — 2 Dokumen Identitas Wajib</strong>' +
-                        '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Unggah <strong>Dokumen 1 (KTP Asli)</strong> &amp; <strong>Dokumen 2 (KTM/Kartu Kerja/Selfie KTP)</strong> di Profil terlebih dahulu agar fitur booking &amp; survey terbuka.</p>' +
+                        '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Ingin lihat lokasi dulu? Anda bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700">Jadwalkan Survey tanpa KTP</a>. Untuk mengunci / Booking kamar, lengkapi <strong>Dokumen 1 (KTP Asli)</strong> &amp; <strong>Dokumen 2 (KTM/Kartu Kerja/Selfie KTP)</strong> terlebih dahulu.</p>' +
                         '<div class="flex gap-xs mb-md" style="justify-content:center;flex-wrap:wrap">' +
                           '<span class="badge ' + (auth.user.has_ktp ? 'badge-avail' : 'badge-over') + '">Dok 1 (KTP): ' + (auth.user.has_ktp ? 'Lengkap' : 'Belum') + '</span>' +
                           '<span class="badge ' + (auth.user.has_doc2 ? 'badge-avail' : 'badge-over') + '">Dok 2 (Pendukung): ' + (auth.user.has_doc2 ? 'Lengkap' : 'Belum') + '</span>' +
@@ -798,16 +798,13 @@
             '<h2 class="font-display" style="margin:0 0 12px;font-size:22px">Jadwalkan Survey Lokasi</h2>' +
             (!auth
               ? '<div style="padding:18px;border-radius:12px;background:var(--secondary-tint);border:1px solid var(--secondary-border)">' +
-                  '<p style="margin:0 0 12px">Silakan masuk atau daftar akun terlebih dahulu untuk mengatur jadwal kunjungan survey ke Grand Sujiva.</p>' +
+                  '<p style="margin:0 0 12px">Silakan masuk atau daftar akun terlebih dahulu untuk mengatur jadwal kunjungan survey ke Grand Sujiva (<strong>tanpa perlu unggah KTP untuk survey</strong>).</p>' +
                   '<a href="#/masuk" class="btn btn-primary">Masuk / Daftar Akun</a>' +
                 '</div>'
-              : (!(auth.user.role === 'Admin' || auth.user.has_complete_docs || (auth.user.has_ktp && auth.user.has_doc2))
-                ? '<div style="padding:18px;border-radius:12px;background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr)">' +
-                    '<strong style="color:#991B1B">' + GS.icon('lock', 15) + ' Jadwal Survey Terkunci — Wajib Unggah 2 Dokumen Identitas</strong>' +
-                    '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Lengkapi Dokumen 1 (Foto KTP Asli) dan Dokumen 2 (KTM/Kartu Kerja/Selfie KTP) di menu Profil terlebih dahulu.</p>' +
-                    '<a href="#/penghuni/profil" class="btn btn-primary">Unggah 2 Dokumen Sekarang →</a>' +
-                  '</div>'
-                : '<form id="form-survey">' +
+              : '<div style="background:var(--secondary-tint);border:1px solid var(--secondary-border);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px;color:var(--primary)">' +
+                  GS.icon('check', 13) + ' <strong>Bebas Survey Tanpa KTP:</strong> Cukup pilih jadwal kunjungan di bawah ini. Unggah 2 dokumen identitas hanya diwajibkan jika nanti Anda cocok dan ingin <strong>Booking Kamar</strong>.' +
+                '</div>' +
+                '<form id="form-survey">' +
                   '<div class="form-grid-2">' +
                     '<div class="field"><label>Nama Lengkap</label><input id="sv-nama" class="input" required value="' + GS.esc(auth.user.nama_lengkap) + '"></div>' +
                     '<div class="field"><label>No. WhatsApp</label><input id="sv-wa" class="input" required value="' + GS.esc(auth.user.no_wa || '') + '"></div>' +
@@ -823,7 +820,7 @@
                   '</div>' +
                   '<div class="field"><label>Catatan Tambahan</label><textarea id="sv-note" class="textarea" placeholder="Misal: datang bersama orang tua, ingin melihat kamar lantai 1..."></textarea></div>' +
                   '<button type="submit" class="btn btn-primary w-full">' + GS.icon('calendar', 16) + ' Kirim Jadwal Survey</button>' +
-                '</form>')
+                '</form>'
             ) +
           '</div></div>' +
 
@@ -862,7 +859,11 @@
           catatan: document.getElementById('sv-note').value
         });
         if (res.success) {
+          if (GS.state.residentData && res.data) {
+            GS.state.residentData.surveys = [res.data].concat(GS.state.residentData.surveys || []);
+          }
           GS.toast(res.message, 'success');
+          GS.refreshResident(false);
           location.hash = '#/penghuni/booking';
         } else {
           GS.toast(res.message, 'error');
@@ -977,8 +978,8 @@
       if (res.success && res.data) {
         GS.Store.setAuth({ token: res.data.token, user: res.data.user });
         GS.state.residentData = res.data.bootstrap;
-        GS.toast('Akun berhasil dibuat! Silakan unggah 2 dokumen identitas wajib terlebih dahulu.', 'success');
-        location.hash = '#/penghuni/profil';
+        GS.toast('Akun berhasil dibuat! Anda bisa langsung Jadwalkan Survey, atau lengkapi 2 dokumen saat siap Booking kamar.', 'success');
+        location.hash = '#/penghuni/booking';
       } else {
         GS.toast(res.message || 'Pendaftaran gagal.', 'error');
         btn.disabled = false; btn.textContent = 'Daftar Akun Sekarang';

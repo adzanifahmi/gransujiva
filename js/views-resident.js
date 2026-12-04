@@ -24,7 +24,7 @@
     const rd = getRes_();
     const u = rd.profile || (GS.Store.getAuth() ? GS.Store.getAuth().user : {});
     const locked = !isDocsComplete_(rd);
-    const unpaidCnt = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; }).length;
+    const unpaidCnt = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length;
 
     const menus = [
       { id: 'beranda', icon: 'home', label: 'Beranda & E-Kontrak' },
@@ -46,9 +46,9 @@
           '<div class="sidebar-menu-label">MENU PENGHUNI</div>' +
           '<nav class="sidebar-nav">' +
             menus.map(function (m) {
-              const isItemLocked = locked && m.id !== 'profil';
+              const isItemLocked = locked && m.id !== 'profil' && m.id !== 'booking';
               return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
-                (isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib unggah 2 dokumen identitas terlebih dahulu" onclick="GS.toast(\'Unggah 2 dokumen identitas (KTP & Dokumen Pendukung) terlebih dahulu untuk membuka menu ini.\',\'warning\')"'
+                (isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib unggah 2 dokumen identitas terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda melengkapi 2 dokumen identitas di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
                   : 'onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'"') + '>' +
                 '<span class="nav-item-left">' + GS.icon(isItemLocked ? 'lock' : m.icon, 16) + '<span>' + m.label + '</span></span>' +
                 (!isItemLocked && m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
@@ -69,11 +69,11 @@
               '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
               '<div>' +
                 '<div style="font-weight:700;font-size:15px">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
-                '<div class="text-muted" style="font-size:11.5px">' + (locked ? 'Wajib unggah 2 dokumen identitas untuk mengaktifkan semua fitur' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
+                '<div class="text-muted" style="font-size:11.5px">' + (locked ? 'Siap Jadwal Survey • Lengkapi 2 dokumen saat ingin Booking kamar' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="flex items-center gap-xs">' +
-              (locked ? '<span class="badge badge-over">' + GS.icon('lock', 12) + ' Dokumen Belum Lengkap</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
+              (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: Wajib 2 Dok)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
             '</div>' +
@@ -85,7 +85,9 @@
 
   GS.renderResidentPortal = function (subTab) {
     const rd = getRes_();
-    const tab = !isDocsComplete_(rd) ? 'profil' : (subTab || 'beranda');
+    const locked = !isDocsComplete_(rd);
+    const reqTab = subTab || (locked ? 'booking' : 'beranda');
+    const tab = (locked && reqTab !== 'booking' && reqTab !== 'profil') ? 'profil' : reqTab;
     if (tab === 'beranda') return renderResHome_(rd);
     if (tab === 'tagihan') return renderResBills_(rd);
     if (tab === 'booking') return renderResBookings_(rd);
@@ -322,8 +324,20 @@
     const bks = rd.bookings || [];
     const bills = rd.bills || [];
     const srvs = rd.surveys || [];
+    const locked = !isDocsComplete_(rd);
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Booking &amp; Jadwal Survey Saya</h2>' +
+      (locked
+        ? '<div class="notice-strip mb-md" style="background:var(--secondary-tint);border-color:var(--secondary-border)">' +
+            '<div class="flex items-center gap-sm">' +
+              '<div style="color:var(--primary)">' + GS.icon('calendar', 20) + '</div>' +
+              '<div>' +
+                '<div class="notice-strip-title">Anda Sudah Bisa Jadwalkan Survey Lokasi Tanpa KTP!</div>' +
+                '<div class="notice-strip-sub">Klik <strong>+ Jadwalkan Survey</strong> di bawah untuk melihat kamar dulu. Jika sudah cocok dan ingin <strong>Booking Kamar</strong>, silakan lengkapi 2 Dokumen Identitas di menu Profil.</div>' +
+              '</div>' +
+            '</div>' +
+            '<a href="#/penghuni/profil" class="btn btn-primary btn-sm">Lengkapi 2 Dokumen →</a>' +
+          '</div>' : '') +
       '<div class="card mb-lg"><div class="card-body">' +
         '<h3 style="margin:0 0 12px;font-size:16px">Riwayat Booking — Pembayaran DP &amp; Pelunasan Terpisah</h3>' +
         (!bks.length
@@ -480,8 +494,8 @@
         ? '<div style="background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr);border-radius:14px;padding:16px 18px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start">' +
             '<div style="color:var(--error);margin-top:2px">' + GS.icon('lock', 22) + '</div>' +
             '<div>' +
-              '<strong style="color:#991B1B;font-size:14.5px">Fitur Terkunci — Wajib Unggah 2 Dokumen Identitas Terlebih Dahulu</strong>' +
-              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Demi keamanan khusus hunian putri Grand Sujiva, Anda wajib mengunggah <strong>Dokumen 1 (Foto KTP Asli)</strong> dan <strong>Dokumen 2 (KTM / Kartu Kerja / Selfie Pegang KTP)</strong> di bawah ini sebelum dapat mengakses Booking, Jadwal Survey, E-Kontrak, Tagihan, maupun Keluhan.</div>' +
+              '<strong style="color:#991B1B;font-size:14.5px">Lengkapi 2 Dokumen Identitas untuk Booking &amp; Fitur Penghuni</strong>' +
+              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Anda sudah bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700;color:#991B1B">Jadwalkan Survey lokasi</a> tanpa KTP. Untuk <strong>Booking Kamar</strong>, <strong>E-Kontrak</strong>, <strong>Tagihan</strong>, dan <strong>Keluhan</strong>, wajib unggah <strong>Dokumen 1 (Foto KTP Asli)</strong> &amp; <strong>Dokumen 2 (KTM / Kartu Kerja / Selfie Pegang KTP)</strong> di bawah ini.</div>' +
             '</div>' +
           '</div>' : '') +
       '<div class="split-50-50">' +
