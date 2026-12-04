@@ -82,6 +82,18 @@
     return (m && m.innerHTML.trim() !== '') || (d && d.innerHTML.trim() !== '');
   }
 
+  function isFormBusy_() {
+    if (isModalOpen_()) return true;
+    const hash = location.hash || '#/';
+    // Jangan pernah me-render ulang halaman yang berisi form / file picker saat sync latar belakang!
+    if (/^#\/(penghuni$|penghuni\/(profil|keluhan|perpanjangan|beranda)|admin\/(banner|tatib|promo|migrasi)|kamar\/|survey|masuk)/i.test(hash)) {
+      return true;
+    }
+    const ae = document.activeElement;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/i.test(ae.tagName)) return true;
+    return false;
+  }
+
   let _lastVer = { vg: '', vr: '', va: '' };
 
   GS.refreshPublic = async function (showToast) {
@@ -91,7 +103,7 @@
       if (res.data._ver) { _lastVer.vg = res.data._ver.vg; _lastVer.vr = res.data._ver.vr; }
       GS.Store.set('public_boot', res.data);
       if (showToast) GS.toast('Data 42 kamar disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
-      if (!isModalOpen_() && (location.hash === '' || location.hash === '#/' || location.hash === '#')) {
+      if (!isFormBusy_() && (location.hash === '' || location.hash === '#/' || location.hash === '#')) {
         GS.renderPublicHome();
       }
     }
@@ -103,13 +115,16 @@
     const res = await GS.api('residentBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.residentData = res.data;
+      if (res.data._ver) { _lastVer = Object.assign({}, _lastVer, res.data._ver); }
       if (res.data.profile) {
         auth.user = Object.assign({}, auth.user, res.data.profile);
         GS.Store.setAuth(auth);
       }
       GS.Store.set('res_boot_' + auth.user.id_user, res.data);
-      if (showToast) GS.toast('Data portal penghuni disinkronkan.', 'success');
-      if (!isModalOpen_() && location.hash.startsWith('#/penghuni')) {
+      if (showToast) {
+        GS.toast('Data portal penghuni disinkronkan.', 'success');
+        if (location.hash.startsWith('#/penghuni')) GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
+      } else if (!isFormBusy_() && location.hash.startsWith('#/penghuni')) {
         GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
       }
     }
@@ -121,8 +136,10 @@
       GS.state.adminData = res.data;
       if (res.data._ver) { _lastVer = Object.assign({}, res.data._ver); }
       GS.Store.set('admin_boot', res.data);
-      if (showToast) GS.toast('Data manajemen disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
-      if (!isModalOpen_() && location.hash.startsWith('#/admin')) {
+      if (showToast) {
+        GS.toast('Data manajemen disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
+        if (location.hash.startsWith('#/admin')) GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
+      } else if (!isFormBusy_() && location.hash.startsWith('#/admin')) {
         GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
       }
     }
@@ -264,7 +281,7 @@
   async function checkRealtimeSync_() {
     if (_syncBusy || GS.isDemoMode() || !navigator.onLine) return;
     if (document.visibilityState !== 'visible') return;
-    if (isModalOpen_()) return;
+    if (isFormBusy_()) return;
     _syncBusy = true;
     try {
       const vRes = await GS.api('checkVersion', {});

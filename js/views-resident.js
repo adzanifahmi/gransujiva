@@ -411,12 +411,12 @@
               '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
                 '<label>Dokumen 1 (Wajib): Foto KTP Asli ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
-                '<input id="pr-ktp" type="file" accept="image/*" class="input" style="padding-top:7px">' +
-                '<span id="pr-ktp-st" class="field-hint">' + (p.has_ktp ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Format JPG/PNG, otomatis dikompresi.') + '</span>' +
+                '<input id="pr-ktp" type="file" accept="image/*,.pdf" class="input" style="padding-top:7px">' +
+                '<span id="pr-ktp-st" class="field-hint">' + (p.has_ktp ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Format JPG/PNG/PDF, otomatis dikompresi.') + '</span>' +
               '</div>' +
               '<div class="field" style="margin-bottom:0">' +
                 '<label>Dokumen 2 (Wajib): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
-                '<input id="pr-doc2" type="file" accept="image/*" class="input" style="padding-top:7px">' +
+                '<input id="pr-doc2" type="file" accept="image/*,.pdf" class="input" style="padding-top:7px">' +
                 '<span id="pr-doc2-st" class="field-hint">' + (p.has_doc2 ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Wajib unggah dokumen pendukung kedua untuk membuka seluruh fitur.') + '</span>' +
               '</div>' +
             '</div>' +
@@ -440,24 +440,44 @@
 
     renderResidentShell_('profil', body);
     let ktpB64 = '', doc2B64 = '';
-    document.getElementById('pr-ktp').onchange = async function (e) {
-      if (!e.target.files[0]) return;
-      document.getElementById('pr-ktp-st').textContent = 'Mengompresi Dokumen 1...';
-      ktpB64 = await GS.compressImage(e.target.files[0], 1000, 0.76);
-      document.getElementById('pr-ktp-st').innerHTML = '<strong style="color:#166534">✓ Dokumen 1 (KTP) siap disimpan.</strong>';
+    let pKtpJob = Promise.resolve(), pDoc2Job = Promise.resolve();
+
+    document.getElementById('pr-ktp').onchange = function (e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('pr-ktp-st').textContent = 'Memproses Dokumen 1...';
+      pKtpJob = GS.compressImage(f, 1000, 0.76).then(function (dataUrl) {
+        ktpB64 = dataUrl;
+        const st = document.getElementById('pr-ktp-st');
+        if (st) st.innerHTML = '<strong style="color:#166534">✓ Dokumen 1 (' + GS.esc(f.name) + ') siap disimpan.</strong>';
+      });
     };
-    document.getElementById('pr-doc2').onchange = async function (e) {
-      if (!e.target.files[0]) return;
-      document.getElementById('pr-doc2-st').textContent = 'Mengompresi Dokumen 2...';
-      doc2B64 = await GS.compressImage(e.target.files[0], 1000, 0.76);
-      document.getElementById('pr-doc2-st').innerHTML = '<strong style="color:#166534">✓ Dokumen 2 siap disimpan.</strong>';
+    document.getElementById('pr-doc2').onchange = function (e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      document.getElementById('pr-doc2-st').textContent = 'Memproses Dokumen 2...';
+      pDoc2Job = GS.compressImage(f, 1000, 0.76).then(function (dataUrl) {
+        doc2B64 = dataUrl;
+        const st = document.getElementById('pr-doc2-st');
+        if (st) st.innerHTML = '<strong style="color:#166534">✓ Dokumen 2 (' + GS.esc(f.name) + ') siap disimpan.</strong>';
+      });
     };
     document.getElementById('form-profile').onsubmit = async function (e) {
       e.preventDefault();
-      if (!p.has_ktp && !ktpB64) return GS.toast('Dokumen 1 (Foto KTP Asli) wajib diunggah!', 'error');
-      if (!p.has_doc2 && !doc2B64) return GS.toast('Dokumen 2 (KTM / Kartu Kerja / Selfie KTP) wajib diunggah!', 'error');
       const btn = document.getElementById('btn-pr-save');
-      btn.disabled = true; btn.textContent = 'Mengunggah & Menyimpan...';
+      btn.disabled = true; btn.textContent = 'Memproses file...';
+      await Promise.all([pKtpJob, pDoc2Job]);
+
+      if (!p.has_ktp && !ktpB64) {
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+        return GS.toast('Dokumen 1 (Foto KTP Asli) wajib diunggah!', 'error');
+      }
+      if (!p.has_doc2 && !doc2B64) {
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+        return GS.toast('Dokumen 2 (KTM / Kartu Kerja / Selfie KTP) wajib diunggah!', 'error');
+      }
+
+      btn.textContent = 'Mengunggah ke Drive Privat...';
       const res = await GS.api('updateResidentProfile', {
         nama_lengkap: document.getElementById('pr-nama').value,
         no_wa: document.getElementById('pr-wa').value,
@@ -468,16 +488,24 @@
         doc2_base64: doc2B64
       });
       if (res.success) {
+        if (doc2B64 && !(res.data && res.data.profile && res.data.profile.has_doc2)) {
+          GS.toast('Backend GAS Anda belum ter-update ke versi 2 dokumen! Salin FiturBisnis.gs lalu Deploy → Manage deployments → Edit → New version.', 'error');
+          btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+          return;
+        }
         if (res.data && res.data.profile) {
           const auth = GS.Store.getAuth();
           if (auth) { auth.user = Object.assign({}, auth.user, res.data.profile); GS.Store.setAuth(auth); }
-          if (GS.state.residentData) GS.state.residentData.profile = res.data.profile;
+          if (GS.state.residentData) {
+            GS.state.residentData.profile = res.data.profile;
+            GS.Store.set('res_boot_' + res.data.profile.id_user, GS.state.residentData);
+          }
         }
         GS.toast(res.message, 'success');
-        await GS.refreshResident(false);
+        location.hash = '#/penghuni/beranda';
         GS.renderResidentPortal('beranda');
       } else {
-        GS.toast(res.message, 'error');
+        GS.toast(res.message || 'Gagal menyimpan dokumen.', 'error');
         btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
       }
     };
