@@ -1769,24 +1769,47 @@
     };
   }
   GS.admEditVoucher = function (code) {
-    const v = (getAdm_().vouchers || []).find(function (x) { return x.kode_voucher === code; }) || { kode_voucher: '', nama_promo: '', tipe_diskon: 'Nominal', nilai_diskon: 200000, maks_diskon: 200000, min_transaksi: 1500000, kuota_total: 20, tgl_mulai: new Date().toISOString().slice(0, 10), tgl_berakhir: '2027-12-31', is_aktif: true };
+    const v = (getAdm_().vouchers || []).find(function (x) { return x.kode_voucher === code; }) || { kode_voucher: '', nama_promo: '', tipe_diskon: 'Nominal', nilai_diskon: 200000, maks_diskon: 200000, min_transaksi: 1500000, kuota_total: 20, kuota_terpakai: 0, tgl_mulai: new Date().toISOString().slice(0, 10), tgl_berakhir: '2027-12-31', is_aktif: true };
+    const ktVal = (v.kuota_total !== undefined && v.kuota_total !== null && v.kuota_total !== '') ? Number(v.kuota_total) : 0;
+    const kpVal = (v.kuota_terpakai !== undefined && v.kuota_terpakai !== null && v.kuota_terpakai !== '') ? Number(v.kuota_terpakai) : 0;
     GS.openModal(code ? 'Edit Voucher ' + code : 'Buat Kode Voucher Baru',
       '<div class="form-grid-2"><div class="field"><label>Kode Voucher</label><input id="vc-k" class="input" style="text-transform:uppercase" ' + (code ? 'readonly' : '') + ' value="' + GS.esc(v.kode_voucher) + '" placeholder="SUJIVA200"></div><div class="field"><label>Nama Promo</label><input id="vc-n" class="input" value="' + GS.esc(v.nama_promo) + '"></div></div>' +
-      '<div class="form-grid-3"><div class="field"><label>Tipe</label><select id="vc-t" class="select"><option ' + (v.tipe_diskon === 'Nominal' ? 'selected' : '') + '>Nominal</option><option ' + (v.tipe_diskon === 'Persen' ? 'selected' : '') + '>Persen</option></select></div><div class="field"><label>Nilai (Rp / %)</label><input id="vc-v" type="number" class="input" value="' + v.nilai_diskon + '"></div><div class="field"><label>Maks. Diskon (Rp)</label><input id="vc-m" type="number" class="input" value="' + (v.maks_diskon || 0) + '"></div></div>' +
-      '<div class="form-grid-3"><div class="field"><label>Min. Transaksi</label><input id="vc-mn" type="number" class="input" value="' + (v.min_transaksi || 0) + '"></div><div class="field"><label>Kuota Total</label><input id="vc-q" type="number" class="input" value="' + (v.kuota_total || 10) + '"></div><div class="field"><label>Berlaku s/d</label><input id="vc-e" type="date" class="input" value="' + GS.esc(String(v.tgl_berakhir || '').slice(0, 10)) + '"></div></div>' +
+      '<div class="form-grid-3"><div class="field"><label>Tipe</label><select id="vc-t" class="select"><option ' + (v.tipe_diskon === 'Nominal' ? 'selected' : '') + '>Nominal</option><option ' + (v.tipe_diskon === 'Persen' ? 'selected' : '') + '>Persen</option></select></div><div class="field"><label>Nilai (Rp / %)</label><input id="vc-v" type="number" min="0" class="input" value="' + (Number(v.nilai_diskon) || 0) + '"></div><div class="field"><label>Maks. Diskon (Rp)</label><input id="vc-m" type="number" min="0" class="input" value="' + (Number(v.maks_diskon) || 0) + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Min. Transaksi</label><input id="vc-mn" type="number" min="0" class="input" value="' + (Number(v.min_transaksi) || 0) + '"></div><div class="field"><label>Berlaku s/d</label><input id="vc-e" type="date" class="input" value="' + GS.esc(String(v.tgl_berakhir || '').slice(0, 10)) + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Kuota Total</label><input id="vc-q" type="number" min="0" class="input" value="' + ktVal + '"></div><div class="field"><label>Kuota Terpakai</label><input id="vc-u" type="number" min="0" class="input" value="' + kpVal + '"><span class="field-hint">Isi 0 jika ingin mereset hitungan terpakai.</span></div></div>' +
       '<label class="flex items-center gap-sm"><input id="vc-a" type="checkbox" ' + (v.is_aktif !== false ? 'checked' : '') + '> Voucher Aktif</label>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-vc-sv">Simpan Voucher</button>'
     );
     document.getElementById('btn-vc-sv').onclick = async function () {
       const adm = getAdm_();
-      const payload = { kode_voucher: document.getElementById('vc-k').value.trim().toUpperCase(), nama_promo: document.getElementById('vc-n').value, tipe_diskon: document.getElementById('vc-t').value, nilai_diskon: Number(document.getElementById('vc-v').value), maks_diskon: Number(document.getElementById('vc-m').value), min_transaksi: Number(document.getElementById('vc-mn').value), kuota_total: Number(document.getElementById('vc-q').value), tgl_mulai: v.tgl_mulai, tgl_berakhir: document.getElementById('vc-e').value, is_aktif: document.getElementById('vc-a').checked };
+      const rawQ = document.getElementById('vc-q').value;
+      const rawU = document.getElementById('vc-u').value;
+      const payload = {
+        kode_voucher: document.getElementById('vc-k').value.trim().toUpperCase(),
+        nama_promo: document.getElementById('vc-n').value,
+        tipe_diskon: document.getElementById('vc-t').value,
+        nilai_diskon: Math.max(0, Number(document.getElementById('vc-v').value) || 0),
+        maks_diskon: Math.max(0, Number(document.getElementById('vc-m').value) || 0),
+        min_transaksi: Math.max(0, Number(document.getElementById('vc-mn').value) || 0),
+        kuota_total: rawQ === '' ? 0 : Math.max(0, Number(rawQ) || 0),
+        kuota_terpakai: rawU === '' ? 0 : Math.max(0, Number(rawU) || 0),
+        tgl_mulai: v.tgl_mulai,
+        tgl_berakhir: document.getElementById('vc-e').value,
+        is_aktif: document.getElementById('vc-a').checked
+      };
       if (code) Object.assign(v, payload);
-      else adm.vouchers = [Object.assign({ kuota_terpakai: 0 }, payload)].concat(adm.vouchers || []);
+      else adm.vouchers = [payload].concat(adm.vouchers || []);
+      GS.Store.set('admin_boot', adm);
       GS.closeModal();
       GS.renderAdminPanel('promo');
       const res = await GS.api('adminSaveVoucher', payload);
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
-      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+      if (res.success) {
+        GS.toast(res.message, 'success');
+        await Promise.all([GS.refreshAdmin(true), GS.refreshPublic(true)]);
+      } else {
+        GS.toast(res.message, 'error');
+        GS.refreshAdmin(true);
+      }
     };
   };
   GS.admDelVoucher = async function (code) {
