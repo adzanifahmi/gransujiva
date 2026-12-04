@@ -86,12 +86,19 @@
   function isFormBusy_() {
     if (isModalOpen_()) return true;
     const hash = location.hash || '#/';
-    // Jangan pernah me-render ulang halaman yang berisi form / file picker saat sync latar belakang!
-    if (/^#\/(penghuni$|penghuni\/(profil|keluhan|perpanjangan|beranda)|admin\/(banner|tatib|promo|migrasi)|kamar\/|survey|masuk)/i.test(hash)) {
+    // Halaman form murni (upload dokumen profil / booking / survey / login / pengaturan CMS)
+    if (/^#\/(penghuni\/profil|admin\/(banner|tatib|promo|migrasi)|kamar\/|survey|masuk)/i.test(hash)) {
       return true;
     }
+    // Lindungi jika pengguna sedang mengetik di input, sudah memilih foto/file yang belum disimpan, atau sedang menggambar TTD
     const ae = document.activeElement;
     if (ae && /^(INPUT|TEXTAREA|SELECT)$/i.test(ae.tagName)) return true;
+    if (document.querySelector('.media-thumb-box.show')) return true;
+    if (document.querySelector('#sig-pad[data-dirty="1"]')) return true;
+    const files = document.querySelectorAll('input[type="file"]');
+    for (let i = 0; i < files.length; i++) {
+      if (files[i].files && files[i].files.length > 0) return true;
+    }
     return false;
   }
 
@@ -270,19 +277,40 @@
   }
 
   // ==========================================================================
-  // 5. REAL-TIME AUTO-SYNC RINGAN (checkVersion ~150ms, 0 Baca Sheets!)
-  // Otomatis update saat ada perubahan di web lain maupun edit manual Sheets
+  // 5. REAL-TIME AUTO-SYNC TURBO (<1ms Lintas-Tab + 3 Detik Lintas-Perangkat)
   // ==========================================================================
   let _lastInteraction = Date.now();
+  let _lastCheckAt = 0;
   let _syncBusy = false;
   ['click', 'keydown', 'pointerdown'].forEach(function (ev) {
     window.addEventListener(ev, function () { _lastInteraction = Date.now(); }, { passive: true });
   });
 
-  async function checkRealtimeSync_() {
+  // Langsung tarik pembaruan tanpa lewat checkVersion saat tab lain mengirim sinyal perubahan!
+  async function syncCurrentViewDirect_() {
+    if (_syncBusy || !navigator.onLine) return;
+    if (isFormBusy_()) return;
+    _syncBusy = true;
+    try {
+      const hash = location.hash || '#/';
+      if (hash.startsWith('#/admin')) {
+        await GS.refreshAdmin(false);
+      } else if (hash.startsWith('#/penghuni')) {
+        await GS.refreshResident(false);
+      } else if (hash === '#/' || hash === '' || hash === '#') {
+        await GS.refreshPublic(false);
+      }
+    } finally {
+      _syncBusy = false;
+    }
+  }
+
+  async function checkRealtimeSync_(forceImmediate) {
     if (_syncBusy || GS.isDemoMode() || !navigator.onLine) return;
     if (document.visibilityState !== 'visible') return;
     if (isFormBusy_()) return;
+    if (!forceImmediate && Date.now() - _lastCheckAt < 1800) return;
+    _lastCheckAt = Date.now();
     _syncBusy = true;
     try {
       const vRes = await GS.api('checkVersion', {});
@@ -312,17 +340,34 @@
   }
 
   function startAdaptiveAdminPoll_() {
-    // Sinkron otomatis seketika saat pengguna pindah tab kembali ke web (misal selesai edit Sheets!)
-    window.addEventListener('focus', function () { checkRealtimeSync_(); });
-    document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') checkRealtimeSync_();
+    // 1. Sinyal Instan (<1ms) lintas-tab/jendela browser (misal tes Admin & Penghuni bersamaan!)
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('grand_sujiva_rt');
+        bc.onmessage = function (ev) {
+          if (ev && ev.data && ev.data.type === 'SYNC_NOW') syncCurrentViewDirect_();
+        };
+      }
+    } catch (e) {}
+    window.addEventListener('storage', function (ev) {
+      if (ev.key === 'grand_sujiva_rt_ping') syncCurrentViewDirect_();
     });
-    // Cek versi ringan tiap 8 detik saat aktif (0 baca Sheets, hanya baca CacheService ~150ms)
+
+    // 2. Sinkron otomatis seketika saat kembali ke tab ini atau pindah menu
+    window.addEventListener('focus', function () { checkRealtimeSync_(true); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checkRealtimeSync_(true);
+    });
+    window.addEventListener('hashchange', function () {
+      setTimeout(function () { checkRealtimeSync_(false); }, 120);
+    });
+
+    // 3. Cek versi ringan tiap 3 detik saat aktif (0 baca Sheets, hanya baca CacheService ~150ms)
     setInterval(function () {
       const idleMs = Date.now() - _lastInteraction;
-      if (idleMs > 90000) return;
-      checkRealtimeSync_();
-    }, 8000);
+      if (idleMs > 120000) return;
+      checkRealtimeSync_(false);
+    }, 3000);
   }
 
   // ==========================================================================

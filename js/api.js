@@ -68,6 +68,15 @@
   const _inflight = {};
   let _writeEpoch = 0;
 
+  // Broadcast sinkronisasi instan (<1ms) antar-tab browser (Admin <-> Penghuni)
+  let _bc = null;
+  try { if (typeof BroadcastChannel !== 'undefined') _bc = new BroadcastChannel('grand_sujiva_rt'); } catch (e) {}
+  GS.broadcastSync = function (action) {
+    const msg = { type: 'SYNC_NOW', action: action || '', ts: Date.now() };
+    try { if (_bc) _bc.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem('grand_sujiva_rt_ping', JSON.stringify(msg)); } catch (e) {}
+  };
+
   function genReqId_() {
     return 'rq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
@@ -114,11 +123,15 @@
   GS.api = async function (action, data) {
     const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|batch|validateVoucher|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
     if (GS.isDemoMode()) {
-      return DemoEngine.handle(action, data || {});
+      const r = await DemoEngine.handle(action, data || {});
+      if (!isRead && r && r.success) GS.broadcastSync(action);
+      return r;
     }
     if (!isRead) {
       _writeEpoch++;
-      return fetchGas_(action, data, false, genReqId_());
+      const r = await fetchGas_(action, data, false, genReqId_());
+      if (r && r.success) GS.broadcastSync(action);
+      return r;
     }
     const key = _writeEpoch + '|' + action + '|' + JSON.stringify(data || {});
     if (_inflight[key]) return _inflight[key];

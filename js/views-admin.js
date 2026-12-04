@@ -293,13 +293,38 @@
     };
   };
   GS.admContractAct = async function (idKontrak, mode) {
+    // Optimistic UI 0ms! Langsung ubah status kontrak, kamar & KPI tanpa menunggu loading
+    const adm = getAdm_();
+    const k = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (k) {
+      if (mode === 'APPROVE_RENEWAL') {
+        k.status_kontrak = 'Aktif';
+        const rawNote = String(k.catatan_pengajuan || '');
+        const mIdx = rawNote.indexOf('||META:');
+        let addM = 1;
+        if (mIdx > -1) { try { const mt = JSON.parse(rawNote.slice(mIdx + 7)); if (mt.durasi_bulan) addM = Number(mt.durasi_bulan); if (mt.nama_paket) k.nama_paket = mt.nama_paket; } catch (e) {} }
+        const dEnd = new Date(String(k.tgl_selesai || new Date().toISOString().slice(0, 10)).slice(0, 10));
+        if (!isNaN(dEnd.getTime())) { dEnd.setMonth(dEnd.getMonth() + addM); k.tgl_selesai = dEnd.toISOString().slice(0, 10); }
+      } else if (mode === 'COMPLETE_MOVEOUT') {
+        k.status_kontrak = 'Selesai';
+        const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(k.no_kamar); });
+        if (rm) { rm.status = 'Kosong'; rm.hold_expired_at = ''; }
+        const usr = (adm.users || []).find(function (u) { return String(u.id_user) === String(k.id_user); });
+        if (usr) { usr.no_kamar_aktif = ''; usr.role = 'Calon'; }
+      }
+      GS.recomputeAdminKpi();
+      GS.renderAdminPanel('kontrak');
+    }
+
     const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: mode });
     if (res.success) {
       GS.toast(res.message, 'success');
-      await GS.refreshAdmin(false);
+      GS.refreshAdmin(false);
       if (mode === 'COMPLETE_MOVEOUT') GS.refreshPublic(false);
-      GS.renderAdminPanel('kontrak');
-    } else GS.toast(res.message, 'error');
+    } else {
+      GS.toast(res.message, 'error');
+      GS.refreshAdmin(true);
+    }
   };
 
   // ==========================================================================
@@ -504,14 +529,25 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-pk-sv">Simpan Paket</button>'
     );
     document.getElementById('btn-pk-sv').onclick = async function () {
-      const res = await GS.api('adminSavePackage', { id_paket: p.id_paket, nama_paket: document.getElementById('pk-n').value, durasi_bulan: document.getElementById('pk-d').value, harga_asli: document.getElementById('pk-a').value, harga_promo: document.getElementById('pk-p').value, keterangan: document.getElementById('pk-k').value, is_aktif: document.getElementById('pk-act').checked });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('paket'); } else GS.toast(res.message, 'error');
+      const adm = getAdm_();
+      const payload = { id_paket: p.id_paket, nama_paket: document.getElementById('pk-n').value, durasi_bulan: Number(document.getElementById('pk-d').value), harga_asli: Number(document.getElementById('pk-a').value), harga_promo: Number(document.getElementById('pk-p').value), keterangan: document.getElementById('pk-k').value, is_aktif: document.getElementById('pk-act').checked };
+      if (id) Object.assign(p, payload);
+      else adm.packages = (adm.packages || []).concat([Object.assign({ id_paket: 'TMP-' + Date.now() }, payload)]);
+      GS.closeModal();
+      GS.renderAdminPanel('paket');
+      const res = await GS.api('adminSavePackage', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
   GS.admDelPackage = async function (id) {
     if (!confirm('Hapus paket sewa ini?')) return;
+    const adm = getAdm_();
+    adm.packages = (adm.packages || []).filter(function (x) { return x.id_paket !== id; });
+    GS.renderAdminPanel('paket');
     const res = await GS.api('adminDeletePackage', { id_paket: id });
-    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('paket'); }
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
   };
 
   // ==========================================================================
@@ -534,8 +570,14 @@
         }).join('') + '</tbody></table></div>');
   }
   GS.admSurveyAct = async function (id, st) {
+    const adm = getAdm_();
+    const sv = (adm.surveys || []).find(function (x) { return x.id_survey === id; });
+    if (sv) sv.status_survey = st;
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('survey');
     const res = await GS.api('adminSurveyAction', { id_survey: id, status_survey: st });
-    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('survey'); }
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
   };
 
   // ==========================================================================
@@ -631,9 +673,33 @@
   GS.admVerifyBk = async function (id, decision) {
     let note = '';
     if (decision === 'REJECT') { note = prompt('Tuliskan alasan penolakan booking:') || 'Ditolak oleh admin'; }
+    // Optimistic UI 0ms! Langsung ubah status booking, kamar, user & KPI seketika
+    const adm = getAdm_();
+    const bk = (adm.bookings || []).find(function (x) { return x.id_booking === id; });
+    if (bk) {
+      bk.status_booking = decision === 'APPROVE' ? 'Disetujui' : 'Ditolak';
+      bk.catatan_admin = note || (decision === 'APPROVE' ? 'Disetujui' : 'Ditolak');
+      const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(bk.no_kamar); });
+      if (rm) { rm.status = decision === 'APPROVE' ? 'Terisi' : 'Kosong'; rm.hold_expired_at = ''; }
+      if (decision === 'APPROVE') {
+        const usr = (adm.users || []).find(function (u) { return String(u.id_user) === String(bk.id_user); });
+        if (usr) { usr.role = 'Penghuni'; usr.no_kamar_aktif = bk.no_kamar; usr.tgl_mulai_huni = bk.tgl_rencana_huni; }
+      } else {
+        adm.bills = (adm.bills || []).filter(function (b) { return String(b.catatan || '').indexOf(id) === -1; });
+      }
+      GS.recomputeAdminKpi();
+      GS.renderAdminPanel('booking');
+    }
+
     const res = await GS.api('adminVerifyBooking', { id_booking: id, decision: decision, catatan_admin: note });
-    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('booking'); }
-    else GS.toast(res.message, 'error');
+    if (res.success) {
+      GS.toast(res.message, 'success');
+      GS.refreshAdmin(false);
+      GS.refreshPublic(false);
+    } else {
+      GS.toast(res.message, 'error');
+      GS.refreshAdmin(true);
+    }
   };
 
   // ==========================================================================
@@ -804,8 +870,16 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-mb-sv">Simpan Tagihan</button>'
     );
     document.getElementById('btn-mb-sv').onclick = async function () {
-      const res = await GS.api('adminCreateBill', { no_kamar: document.getElementById('mb-kmr').value, nama_penghuni: document.getElementById('mb-nm').value, jenis_tagihan: document.getElementById('mb-jns').value, nominal_tagihan: document.getElementById('mb-nom').value, periode_bulan: document.getElementById('mb-per').value, jatuh_tempo: document.getElementById('mb-jt').value });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('tagihan'); } else GS.toast(res.message, 'error');
+      const adm = getAdm_();
+      const payload = { no_kamar: document.getElementById('mb-kmr').value, nama_penghuni: document.getElementById('mb-nm').value, jenis_tagihan: document.getElementById('mb-jns').value, nominal_tagihan: Number(document.getElementById('mb-nom').value), periode_bulan: document.getElementById('mb-per').value, jatuh_tempo: document.getElementById('mb-jt').value };
+      const tempBill = Object.assign({ id_tagihan: 'INV-BARU', status_bayar: 'Belum Lunas', url_bukti_bayar: '' }, payload);
+      adm.bills = [tempBill].concat(adm.bills || []);
+      GS.recomputeAdminKpi();
+      GS.closeModal();
+      GS.renderAdminPanel('tagihan');
+      const res = await GS.api('adminCreateBill', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
 
@@ -865,8 +939,15 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-rc-sv">Simpan</button>'
     );
     document.getElementById('btn-rc-sv').onclick = async function () {
-      const res = await GS.api('adminComplaintAction', { id_keluhan: id, status: document.getElementById('rc-st').value, tanggapan_admin: document.getElementById('rc-msg').value });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('keluhan'); }
+      const st = document.getElementById('rc-st').value;
+      const msg = document.getElementById('rc-msg').value;
+      c.status = st; c.tanggapan_admin = msg;
+      GS.recomputeAdminKpi();
+      GS.closeModal();
+      GS.renderAdminPanel('keluhan');
+      const res = await GS.api('adminComplaintAction', { id_keluhan: id, status: st, tanggapan_admin: msg });
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
 
@@ -1273,11 +1354,26 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-vc-sv">Simpan Voucher</button>'
     );
     document.getElementById('btn-vc-sv').onclick = async function () {
-      const res = await GS.api('adminSaveVoucher', { kode_voucher: document.getElementById('vc-k').value, nama_promo: document.getElementById('vc-n').value, tipe_diskon: document.getElementById('vc-t').value, nilai_diskon: document.getElementById('vc-v').value, maks_diskon: document.getElementById('vc-m').value, min_transaksi: document.getElementById('vc-mn').value, kuota_total: document.getElementById('vc-q').value, tgl_mulai: v.tgl_mulai, tgl_berakhir: document.getElementById('vc-e').value, is_aktif: document.getElementById('vc-a').checked });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); await GS.refreshPublic(false); GS.renderAdminPanel('promo'); } else GS.toast(res.message, 'error');
+      const adm = getAdm_();
+      const payload = { kode_voucher: document.getElementById('vc-k').value.trim().toUpperCase(), nama_promo: document.getElementById('vc-n').value, tipe_diskon: document.getElementById('vc-t').value, nilai_diskon: Number(document.getElementById('vc-v').value), maks_diskon: Number(document.getElementById('vc-m').value), min_transaksi: Number(document.getElementById('vc-mn').value), kuota_total: Number(document.getElementById('vc-q').value), tgl_mulai: v.tgl_mulai, tgl_berakhir: document.getElementById('vc-e').value, is_aktif: document.getElementById('vc-a').checked };
+      if (code) Object.assign(v, payload);
+      else adm.vouchers = [Object.assign({ kuota_terpakai: 0 }, payload)].concat(adm.vouchers || []);
+      GS.closeModal();
+      GS.renderAdminPanel('promo');
+      const res = await GS.api('adminSaveVoucher', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
-  GS.admDelVoucher = async function (code) { if (!confirm('Hapus voucher ' + code + '?')) return; const res = await GS.api('adminDeleteVoucher', { kode_voucher: code }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('promo'); } };
+  GS.admDelVoucher = async function (code) {
+    if (!confirm('Hapus voucher ' + code + '?')) return;
+    const adm = getAdm_();
+    adm.vouchers = (adm.vouchers || []).filter(function (x) { return x.kode_voucher !== code; });
+    GS.renderAdminPanel('promo');
+    const res = await GS.api('adminDeleteVoucher', { kode_voucher: code });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
 
   // ==========================================================================
   // MENU 16: PENGELUARAN OPERASIONAL
@@ -1306,11 +1402,27 @@
     const notaMedia = GS.bindMediaInput('ex-nt', null, { cameraTitle: 'Foto Nota Pengeluaran', facingMode: 'environment', maxW: 900, quality: 0.75 });
     document.getElementById('btn-ex-sv').onclick = async function () {
       await notaMedia.waitReady();
-      const res = await GS.api('adminSaveExpense', { tanggal: document.getElementById('ex-tg').value, kategori: document.getElementById('ex-kt').value, deskripsi: document.getElementById('ex-ds').value, nominal: document.getElementById('ex-nm').value, nota_base64: notaMedia.getValue() });
-      if (res.success) { GS.closeModal(); GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengeluaran'); }
+      const adm = getAdm_();
+      const payload = { tanggal: document.getElementById('ex-tg').value, kategori: document.getElementById('ex-kt').value, deskripsi: document.getElementById('ex-ds').value, nominal: Number(document.getElementById('ex-nm').value), nota_base64: notaMedia.getValue() };
+      adm.expenses = [Object.assign({ id_pengeluaran: 'EXP-BARU' }, payload)].concat(adm.expenses || []);
+      GS.recomputeAdminKpi();
+      GS.closeModal();
+      GS.renderAdminPanel('pengeluaran');
+      const res = await GS.api('adminSaveExpense', payload);
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
-  GS.admDelExpense = async function (id) { if (!confirm('Hapus data pengeluaran ini?')) return; const res = await GS.api('adminDeleteExpense', { id_pengeluaran: id }); if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('pengeluaran'); } };
+  GS.admDelExpense = async function (id) {
+    if (!confirm('Hapus data pengeluaran ini?')) return;
+    const adm = getAdm_();
+    adm.expenses = (adm.expenses || []).filter(function (x) { return x.id_pengeluaran !== id; });
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('pengeluaran');
+    const res = await GS.api('adminDeleteExpense', { id_pengeluaran: id });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
 
   // ==========================================================================
   // MENU 17: UTILITAS MIGRASI DATABASE (DRY-RUN & DELTA-SYNC)

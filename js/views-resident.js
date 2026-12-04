@@ -179,21 +179,28 @@
     renderResidentShell_('beranda', body);
 
     if (k && !k.setuju_tatib_at) {
-      const pad = GS.initSignaturePad(document.getElementById('sig-pad'));
-      document.getElementById('btn-clear-sig').onclick = function () { pad.clear(); };
+      const sigEl = document.getElementById('sig-pad');
+      const pad = GS.initSignaturePad(sigEl);
+      if (sigEl) {
+        sigEl.addEventListener('pointerdown', function () { sigEl.setAttribute('data-dirty', '1'); }, { passive: true });
+      }
+      document.getElementById('btn-clear-sig').onclick = function () { pad.clear(); if (sigEl) sigEl.removeAttribute('data-dirty'); };
       document.getElementById('btn-save-sig').onclick = async function () {
         if (!document.getElementById('chk-tatib').checked) return GS.toast('Centang persetujuan tata tertib terlebih dahulu.', 'warning');
         if (pad.isEmpty()) return GS.toast('Bubuhkan tanda tangan Anda pada area kanvas.', 'warning');
-        const btn = document.getElementById('btn-save-sig');
-        btn.disabled = true; btn.textContent = 'Menerbitkan E-Kontrak...';
-        const res = await GS.api('signEContract', { id_kontrak: k.id_kontrak, ttd_base64: pad.toDataURL() });
+        const ttdData = pad.toDataURL();
+        // Optimistic UI 0ms!
+        k.setuju_tatib_at = new Date().toISOString();
+        GS.renderResidentPortal('beranda');
+        GS.toast('Menyimpan tanda tangan E-Kontrak...', 'info');
+        const res = await GS.api('signEContract', { id_kontrak: k.id_kontrak, ttd_base64: ttdData });
         if (res.success) {
+          if (res.data && res.data.qr_sig) k.qr_sig = res.data.qr_sig;
           GS.toast(res.message, 'success');
-          await GS.refreshResident(false);
-          GS.renderResidentPortal('beranda');
+          GS.refreshResident(false);
         } else {
           GS.toast(res.message, 'error');
-          btn.disabled = false; btn.textContent = 'Simpan & Terbitkan E-Kontrak PDF';
+          GS.refreshResident(true);
         }
       };
     }
@@ -292,14 +299,22 @@
       await billMedia.waitReady();
       const b64 = billMedia.getValue();
       if (!b64) return GS.toast('Pilih atau ambil foto bukti transfer terlebih dahulu.', 'warning');
-      const btn = this; btn.disabled = true; btn.textContent = 'Mengirim...';
-      const res = await GS.api('uploadBillProof', { id_tagihan: idTagihan, bukti_base64: b64, catatan: document.getElementById('up-bill-note').value });
+      const noteVal = document.getElementById('up-bill-note').value;
+      // Optimistic UI 0ms! Langsung tandai Menunggu Verifikasi & tutup modal seketika
+      b.status_bayar = 'Menunggu Verifikasi';
+      GS.closeModal();
+      const curTab = (location.hash.split('/')[2] || 'tagihan');
+      GS.renderResidentPortal(curTab === 'booking' ? 'booking' : 'tagihan');
+      GS.toast('Mengirim bukti transfer di latar belakang...', 'info');
+
+      const res = await GS.api('uploadBillProof', { id_tagihan: idTagihan, bukti_base64: b64, catatan: noteVal });
       if (res.success) {
-        GS.closeModal(); GS.toast(res.message, 'success');
-        await GS.refreshResident(false);
-        const curTab = (location.hash.split('/')[2] || 'tagihan');
-        GS.renderResidentPortal(curTab === 'booking' ? 'booking' : 'tagihan');
-      } else { GS.toast(res.message, 'error'); btn.disabled = false; btn.textContent = isPelunasan ? 'Kirim Bukti Pelunasan' : 'Kirim Bukti Pembayaran'; }
+        GS.toast(res.message, 'success');
+        GS.refreshResident(false);
+      } else {
+        GS.toast(res.message, 'error');
+        GS.refreshResident(true);
+      }
     };
   };
 
@@ -438,9 +453,17 @@
     document.getElementById('form-complaint').onsubmit = async function (e) {
       e.preventDefault();
       await clMedia.waitReady();
-      const res = await GS.api('createComplaint', { kategori: document.getElementById('cl-kat').value, deskripsi: document.getElementById('cl-desk').value, foto_base64: clMedia.getValue() });
-      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('keluhan'); }
-      else GS.toast(res.message, 'error');
+      const kat = document.getElementById('cl-kat').value;
+      const desk = document.getElementById('cl-desk').value;
+      const foto = clMedia.getValue();
+      // Optimistic UI 0ms!
+      const rdCur = getRes_();
+      rdCur.complaints = [{ id_keluhan: 'KLH-BARU', kategori: kat, deskripsi: desk, status: 'Dilaporkan', tanggapan_admin: '', created_at: new Date().toISOString() }].concat(rdCur.complaints || []);
+      GS.renderResidentPortal('keluhan');
+      GS.toast('Mengirim laporan keluhan...', 'info');
+      const res = await GS.api('createComplaint', { kategori: kat, deskripsi: desk, foto_base64: foto });
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
     };
   }
 
@@ -615,18 +638,29 @@
     if (fR && k) {
       fR.onsubmit = async function (e) {
         e.preventDefault();
-        const res = await GS.api('requestRenewal', { id_kontrak: k.id_kontrak, id_paket: document.getElementById('rn-pkt').value, kode_voucher: document.getElementById('rn-vc').value, catatan: document.getElementById('rn-note').value });
-        if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('beranda'); }
-        else GS.toast(res.message, 'error');
+        const payload = { id_kontrak: k.id_kontrak, id_paket: document.getElementById('rn-pkt').value, kode_voucher: document.getElementById('rn-vc').value, catatan: document.getElementById('rn-note').value };
+        k.status_kontrak = 'Pengajuan Perpanjang';
+        location.hash = '#/penghuni/beranda';
+        GS.renderResidentPortal('beranda');
+        GS.toast('Mengirim pengajuan perpanjangan...', 'info');
+        const res = await GS.api('requestRenewal', payload);
+        if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
+        else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
       };
     }
     const fM = document.getElementById('form-moveout');
     if (fM && k) {
       fM.onsubmit = async function (e) {
         e.preventDefault();
-        const res = await GS.api('requestMoveOut', { id_kontrak: k.id_kontrak, tgl_rencana_keluar: document.getElementById('mo-tgl').value, alasan: document.getElementById('mo-alasan').value });
-        if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('beranda'); }
-        else GS.toast(res.message, 'error');
+        const payload = { id_kontrak: k.id_kontrak, tgl_rencana_keluar: document.getElementById('mo-tgl').value, alasan: document.getElementById('mo-alasan').value };
+        k.status_kontrak = 'Pengajuan Pindah';
+        k.tgl_rencana_keluar = payload.tgl_rencana_keluar;
+        location.hash = '#/penghuni/beranda';
+        GS.renderResidentPortal('beranda');
+        GS.toast('Mengirim laporan rencana pindah...', 'info');
+        const res = await GS.api('requestMoveOut', payload);
+        if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
+        else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
       };
     }
   }
