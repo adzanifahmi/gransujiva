@@ -226,7 +226,9 @@ button { cursor: pointer; }
    ============================================================================ */
 .pub-header {
   position: sticky; top: 0; z-index: 40;
-  background: rgba(248, 245, 238, 0.94); backdrop-filter: blur(12px);
+  background: #F8F5EE;
+  background: rgba(248, 245, 238, 0.98);
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid var(--outline);
 }
 .pub-header-inner {
@@ -641,7 +643,9 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   display: flex; justify-content: flex-end;
 }
 .drawer-panel {
-  width: 100%; max-width: 480px; height: 100vh; background: var(--card);
+  width: 100%; max-width: 480px; height: 100dvh; background: var(--card);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   overflow-y: auto; box-shadow: var(--shadow-lg); display: flex; flex-direction: column;
 }
 @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
@@ -733,10 +737,12 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   .mobile-bottom-bar { display: flex; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
   body.has-mobile-bar { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 
-  /* Mobile Collapsible Sidebar & Portal Topbar (Anti Terpotong) */
+  /* Mobile Collapsible Sidebar & Portal Topbar (Safe-Area iPhone Dynamic Island) */
   .sidebar-mobile-toggle { display: inline-flex; flex-shrink: 0; }
   .sidebar {
     position: fixed; left: -270px; top: 0; bottom: 0; height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     transition: left 200ms ease; box-shadow: var(--shadow-lg);
   }
   .sidebar.open { left: 0; }
@@ -768,7 +774,8 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   #auth-tabs { justify-content: center; flex-wrap: wrap; }
   .table-wrap { -webkit-overflow-scrolling: touch; }
   table.data-table th, table.data-table td { padding: 10px; font-size: 12.5px; }
-  .modal-backdrop { padding: 10px; align-items: flex-end; }
+  .modal-backdrop { padding: calc(12px + env(safe-area-inset-top, 0px)) 10px calc(12px + env(safe-area-inset-bottom, 0px)); align-items: flex-end; }
+  .cam-backdrop { padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
   .modal-box { max-height: 90dvh; border-radius: 18px; }
   .modal-head, .modal-body, .modal-foot { padding: 14px 16px; }
   .modal-title { font-size: 17.5px; }

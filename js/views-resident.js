@@ -63,7 +63,7 @@
                   '<span class="nav-item-left">' + GS.icon('download', 16) + '<span>Pasang Aplikasi di HP</span></span>' +
                 '</button>' : '') +
           '</nav>' +
-          '<div style="padding:14px;border-top:1px solid var(--outline)">' +
+          '<div style="padding:14px 14px calc(18px + env(safe-area-inset-bottom, 0px));border-top:1px solid var(--outline)">' +
             '<button type="button" class="btn btn-outline-danger w-full btn-sm" onclick="GS.logout()">' + GS.icon('logout', 15) + ' Keluar</button>' +
           '</div>' +
         '</aside>' +
