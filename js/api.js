@@ -407,6 +407,13 @@
         case 'authChangePassword':
           return { success: true, message: 'Kata sandi berhasil diperbarui (Mode Pratinjau).', data: { token: auth ? auth.token : '' } };
 
+        case 'authRequestReset':
+          return { success: true, message: 'Mode Pratinjau: Gunakan kode OTP 123456.', data: { masked_email: 'de***o@grandsujiva.my.id', expires_min: 10, via_wa: false } };
+
+        case 'authConfirmReset':
+          if (String(data.otp || '') !== '123456') return { success: false, message: 'Mode Pratinjau: Masukkan kode OTP 123456.' };
+          return { success: true, message: 'Kata sandi berhasil direset (Mode Pratinjau)!', data: { reset: true } };
+
         case 'residentBootstrap':
           return { success: true, data: DemoEngine.buildRes(db, me || db.users[1]) };
 

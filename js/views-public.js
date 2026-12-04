@@ -898,14 +898,17 @@
               '<p class="text-muted" style="margin:4px 0 0;font-size:13px">Portal Penghuni, Calon Customer &amp; Pengelola</p>' +
             '</div>' +
 
-            '<div class="tabs" style="justify-content:center;margin-bottom:18px">' +
+            '<div class="tabs" id="auth-tabs" style="justify-content:center;margin-bottom:18px">' +
               '<button type="button" class="tab-btn active" id="tab-login">Masuk</button>' +
               '<button type="button" class="tab-btn" id="tab-reg">Daftar Akun Baru</button>' +
             '</div>' +
 
             '<form id="form-login">' +
               '<div class="field"><label>Username / Email / No. WhatsApp</label><input id="lg-id" class="input" required placeholder="syifa101, nama@email.com, atau 08xxx"></div>' +
-              '<div class="field"><label>Kata Sandi</label><input id="lg-pass" type="password" class="input" required placeholder="••••••••"></div>' +
+              '<div class="field" style="margin-bottom:8px"><label>Kata Sandi</label><input id="lg-pass" type="password" class="input" required placeholder="••••••••"></div>' +
+              '<div style="text-align:right;margin-bottom:14px">' +
+                '<button type="button" id="btn-forgot-open" style="background:none;border:none;padding:0;color:var(--primary);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline">Lupa Kata Sandi?</button>' +
+              '</div>' +
               '<button type="submit" id="btn-lg" class="btn btn-primary btn-lg w-full">Masuk ke Akun</button>' +
               (isDemo
                 ? '<div style="margin-top:16px;padding:12px;border-radius:10px;background:var(--secondary-tint);border:1px solid var(--secondary-border);font-size:12px">' +
@@ -916,6 +919,30 @@
                     '</div>' +
                   '</div>' : '') +
             '</form>' +
+
+            '<div id="box-reset" class="hidden">' +
+              '<div class="flex items-center justify-between mb-sm">' +
+                '<strong style="color:var(--primary);font-size:15px">Reset Kata Sandi (OTP Email)</strong>' +
+                '<button type="button" id="btn-forgot-back" style="background:none;border:none;padding:0;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer">← Kembali</button>' +
+              '</div>' +
+              '<form id="form-rst-req">' +
+                '<p class="text-muted" style="font-size:12.5px;margin:0 0 12px">Masukkan Email, Username, atau No. WhatsApp yang terdaftar. Kami akan mengirimkan kode verifikasi 6 digit ke email akun Anda.</p>' +
+                '<div class="field"><label>Username / Email / No. WhatsApp Terdaftar</label><input id="rst-id" class="input" required placeholder="syifa101, nama@email.com, atau 08xxx"></div>' +
+                '<button type="submit" id="btn-rst-send" class="btn btn-primary btn-lg w-full">' + GS.icon('mail', 15) + ' Kirim Kode Verifikasi (OTP)</button>' +
+              '</form>' +
+              '<form id="form-rst-cfm" class="hidden">' +
+                '<div id="rst-info" style="background:var(--st-avail-bg);color:var(--st-avail-tx);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px"></div>' +
+                '<div class="field"><label>Kode Verifikasi (6 Digit dari Email)</label>' +
+                  '<input id="rst-otp" class="input" inputmode="numeric" maxlength="6" required placeholder="000000" autocomplete="one-time-code" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:8px">' +
+                '</div>' +
+                '<div class="field"><label>Kata Sandi Baru (Min. 6 Karakter)</label><input id="rst-pass1" type="password" class="input" required minlength="6" placeholder="Minimal 6 karakter"></div>' +
+                '<div class="field"><label>Konfirmasi Kata Sandi Baru</label><input id="rst-pass2" type="password" class="input" required minlength="6" placeholder="Ketik ulang sandi baru"></div>' +
+                '<button type="submit" id="btn-rst-ok" class="btn btn-gold btn-lg w-full">' + GS.icon('check', 16) + ' Verifikasi &amp; Simpan Sandi Baru</button>' +
+                '<div style="text-align:center;margin-top:12px">' +
+                  '<button type="button" id="btn-rst-resend" class="btn btn-ghost btn-sm" style="font-size:12.5px">Kirim Ulang Kode OTP</button>' +
+                '</div>' +
+              '</form>' +
+            '</div>' +
 
             '<form id="form-reg" class="hidden">' +
               '<div class="field"><label>Nama Lengkap</label><input id="rg-nama" class="input" required placeholder="Sesuai KTP / KTM"></div>' +
@@ -931,13 +958,123 @@
 
     document.getElementById('app-shell').innerHTML = html;
 
+    const authTabs = document.getElementById('auth-tabs');
     const tabL = document.getElementById('tab-login');
     const tabR = document.getElementById('tab-reg');
     const fL = document.getElementById('form-login');
     const fR = document.getElementById('form-reg');
+    const boxReset = document.getElementById('box-reset');
+    const fRstReq = document.getElementById('form-rst-req');
+    const fRstCfm = document.getElementById('form-rst-cfm');
+    let rstIdentifier = '';
+    let rstTimer = null;
 
-    tabL.onclick = function () { tabL.classList.add('active'); tabR.classList.remove('active'); fL.classList.remove('hidden'); fR.classList.add('hidden'); };
-    tabR.onclick = function () { tabR.classList.add('active'); tabL.classList.remove('active'); fR.classList.remove('hidden'); fL.classList.add('hidden'); };
+    function showLoginTab_() {
+      if (rstTimer) { clearInterval(rstTimer); rstTimer = null; }
+      authTabs.classList.remove('hidden');
+      boxReset.classList.add('hidden');
+      tabL.classList.add('active'); tabR.classList.remove('active');
+      fL.classList.remove('hidden'); fR.classList.add('hidden');
+    }
+
+    tabL.onclick = showLoginTab_;
+    tabR.onclick = function () {
+      authTabs.classList.remove('hidden');
+      boxReset.classList.add('hidden');
+      tabR.classList.add('active'); tabL.classList.remove('active');
+      fR.classList.remove('hidden'); fL.classList.add('hidden');
+    };
+
+    document.getElementById('btn-forgot-open').onclick = function () {
+      authTabs.classList.add('hidden');
+      fL.classList.add('hidden');
+      fR.classList.add('hidden');
+      boxReset.classList.remove('hidden');
+      fRstReq.classList.remove('hidden');
+      fRstCfm.classList.add('hidden');
+      const curId = document.getElementById('lg-id').value.trim();
+      if (curId) document.getElementById('rst-id').value = curId;
+      document.getElementById('rst-id').focus();
+    };
+    document.getElementById('btn-forgot-back').onclick = showLoginTab_;
+
+    function startResendCooldown_() {
+      const btnRe = document.getElementById('btn-rst-resend');
+      if (!btnRe) return;
+      if (rstTimer) clearInterval(rstTimer);
+      let sec = 60;
+      btnRe.disabled = true;
+      btnRe.textContent = 'Kirim ulang kode dalam ' + sec + ' detik';
+      rstTimer = setInterval(function () {
+        sec--;
+        if (sec <= 0) {
+          clearInterval(rstTimer); rstTimer = null;
+          btnRe.disabled = false;
+          btnRe.textContent = 'Kirim Ulang Kode OTP';
+        } else {
+          btnRe.textContent = 'Kirim ulang kode dalam ' + sec + ' detik';
+        }
+      }, 1000);
+    }
+
+    async function requestResetOtp_(idf) {
+      const btnSend = document.getElementById('btn-rst-send');
+      const btnRe = document.getElementById('btn-rst-resend');
+      if (btnSend) { btnSend.disabled = true; btnSend.textContent = 'Mengirim OTP ke Email...'; }
+      if (btnRe) { btnRe.disabled = true; btnRe.textContent = 'Mengirim ulang...'; }
+      const res = await GS.api('authRequestReset', { identifier: idf });
+      if (btnSend) { btnSend.disabled = false; btnSend.innerHTML = GS.icon('mail', 15) + ' Kirim Kode Verifikasi (OTP)'; }
+      if (res.success && res.data) {
+        rstIdentifier = idf;
+        fRstReq.classList.add('hidden');
+        fRstCfm.classList.remove('hidden');
+        document.getElementById('rst-info').innerHTML =
+          '<strong>✓ Kode OTP 6 digit terkirim ke ' + GS.esc(res.data.masked_email || 'email Anda') + '</strong>' +
+          (res.data.via_wa ? ' &amp; WhatsApp terdaftar' : '') +
+          '. Berlaku <strong>' + (res.data.expires_min || 10) + ' menit</strong> — cek Kotak Masuk atau folder Spam.';
+        GS.toast(res.message || 'Kode OTP terkirim!', 'success');
+        startResendCooldown_();
+        document.getElementById('rst-otp').focus();
+      } else {
+        GS.toast((res && res.message) || 'Gagal mengirim kode OTP.', 'error');
+        if (btnRe) { btnRe.disabled = false; btnRe.textContent = 'Kirim Ulang Kode OTP'; }
+      }
+    }
+
+    fRstReq.onsubmit = function (e) {
+      e.preventDefault();
+      requestResetOtp_(document.getElementById('rst-id').value.trim());
+    };
+    document.getElementById('btn-rst-resend').onclick = function () {
+      if (rstIdentifier) requestResetOtp_(rstIdentifier);
+    };
+
+    fRstCfm.onsubmit = async function (e) {
+      e.preventDefault();
+      const otp = document.getElementById('rst-otp').value.replace(/[^\d]/g, '').trim();
+      const p1 = document.getElementById('rst-pass1').value;
+      const p2 = document.getElementById('rst-pass2').value;
+      if (otp.length !== 6) return GS.toast('Masukkan 6 digit angka kode OTP dari email.', 'warning');
+      if (p1.length < 6) return GS.toast('Kata sandi baru minimal 6 karakter.', 'warning');
+      if (p1 !== p2) return GS.toast('Konfirmasi kata sandi baru tidak cocok.', 'error');
+
+      const btn = document.getElementById('btn-rst-ok');
+      btn.disabled = true; btn.textContent = 'Memverifikasi OTP...';
+      const res = await GS.api('authConfirmReset', { identifier: rstIdentifier, otp: otp, new_password: p1 });
+      if (res.success) {
+        GS.toast(res.message || 'Kata sandi berhasil direset! Silakan masuk.', 'success');
+        document.getElementById('rst-otp').value = '';
+        document.getElementById('rst-pass1').value = '';
+        document.getElementById('rst-pass2').value = '';
+        document.getElementById('lg-id').value = rstIdentifier;
+        document.getElementById('lg-pass').value = '';
+        showLoginTab_();
+        document.getElementById('lg-pass').focus();
+      } else {
+        GS.toast((res && res.message) || 'Reset kata sandi gagal.', 'error');
+      }
+      btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Verifikasi &amp; Simpan Sandi Baru';
+    };
 
     async function doLogin_(identifier, password) {
       const btn = document.getElementById('btn-lg');
