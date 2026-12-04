@@ -395,7 +395,10 @@
   GS.admEditRoom = function (idKamar) {
     const r = (getAdm_().rooms || []).find(function (x) { return x.id_kamar === idKamar; });
     if (!r) return;
+    const currentFotos = Array.isArray(r.fotos) ? r.fotos.slice() : [];
     const newPhotos = [];
+    let pendingUploadJob = Promise.resolve();
+
     GS.openDrawer(
       'Kelola Kamar ' + r.no_kamar + ' (Lt. ' + r.lantai + ')',
       '<form id="form-edit-room">' +
@@ -412,20 +415,99 @@
         '<label class="flex items-center gap-sm mb-md" style="cursor:pointer"><input id="er-ispromo" type="checkbox" ' + (r.is_promo_aktif ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:var(--primary)"> <strong>Aktifkan Tampilan Harga Promo (Coret Harga Asli)</strong></label>' +
         '<div class="field"><label>Fasilitas</label><textarea id="er-fas" class="textarea">' + GS.esc(r.fasilitas) + '</textarea></div>' +
         '<div class="field"><label>Deskripsi Kamar</label><textarea id="er-desk" class="textarea">' + GS.esc(r.deskripsi) + '</textarea></div>' +
-        '<div class="field"><label>Tambah Foto Kamar (Multi-Foto ke Drive)</label><input id="er-photos" type="file" accept="image/*" multiple class="input" style="padding-top:7px"><span id="er-p-st" class="field-hint">Saat ini tersimpan ' + (r.fotos ? r.fotos.length : 0) + ' foto.</span></div>' +
+        '<div class="field">' +
+          '<label>Galeri Foto Kamar <span id="er-p-cnt" class="text-muted" style="font-weight:500"></span></label>' +
+          '<div id="er-foto-grid"></div>' +
+          '<div class="media-picker">' +
+            '<input id="er-photos" type="file" accept="image/*" multiple class="media-picker-file">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="er-btn-file">' + GS.icon('file', 14) + ' Tambah Foto (Multi)</button>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" id="er-btn-cam">' + GS.icon('camera', 14) + ' Ambil Kamera</button>' +
+          '</div>' +
+          '<span id="er-p-st" class="field-hint">Klik tombol merah (×) pada foto untuk menghapus, lalu klik Simpan Perubahan.</span>' +
+        '</div>' +
         '<button type="button" class="btn btn-outline-gold w-full mb-md" onclick="GS.closeDrawer();GS.admOpenInventory(\'' + GS.esc(r.no_kamar) + '\',\'\')">' + GS.icon('checklist', 15) + ' Buka Checklist Inventaris (Check-in / Check-out)</button>' +
       '</form>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeDrawer()">Batal</button><button type="button" class="btn btn-primary" id="btn-save-room">Simpan Perubahan</button>'
     );
 
-    document.getElementById('er-photos').onchange = async function (e) {
-      newPhotos.length = 0;
-      const files = Array.from(e.target.files || []).slice(0, 4);
-      for (const f of files) { newPhotos.push(await GS.compressImage(f, 1100, 0.78)); }
-      document.getElementById('er-p-st').innerHTML = '<strong style="color:#166534">✓ ' + newPhotos.length + ' foto baru siap diunggah.</strong>';
+    function renderRoomPhotos_() {
+      const grid = document.getElementById('er-foto-grid');
+      const cntEl = document.getElementById('er-p-cnt');
+      const total = currentFotos.length + newPhotos.length;
+      if (cntEl) cntEl.textContent = '(' + total + ' foto)';
+      if (!grid) return;
+      if (!total) {
+        grid.innerHTML = '<div style="padding:10px 12px;border-radius:10px;background:var(--surface);border:1px dashed var(--outline);font-size:12px;margin-bottom:8px" class="text-muted">Belum ada foto khusus — tampilan menggunakan foto bawaan.</div>';
+        return;
+      }
+      grid.innerHTML = '<div class="photo-mgr-grid">' +
+        currentFotos.map(function (url, idx) {
+          return '<div class="photo-mgr-item">' +
+            '<img src="' + GS.esc(url) + '" alt="Foto ' + (idx + 1) + '">' +
+            '<button type="button" class="photo-mgr-del" title="Hapus foto ini" data-rm-old="' + idx + '">×</button>' +
+            '<div class="photo-mgr-tag">' +
+              (idx === 0
+                ? '<span class="photo-mgr-pill is-cover">★ Utama</span>'
+                : '<button type="button" class="photo-mgr-pill" title="Jadikan foto utama" data-cov-old="' + idx + '">Jadikan Utama</button>') +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        newPhotos.map(function (b64, idx) {
+          return '<div class="photo-mgr-item">' +
+            '<img src="' + b64 + '" alt="Foto Baru ' + (idx + 1) + '">' +
+            '<button type="button" class="photo-mgr-del" title="Batalkan foto baru ini" data-rm-new="' + idx + '">×</button>' +
+            '<div class="photo-mgr-tag"><span class="photo-mgr-pill is-new">Baru</span></div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+
+      grid.querySelectorAll('[data-rm-old]').forEach(function (btn) {
+        btn.onclick = function () {
+          const i = Number(btn.getAttribute('data-rm-old'));
+          currentFotos.splice(i, 1);
+          renderRoomPhotos_();
+        };
+      });
+      grid.querySelectorAll('[data-cov-old]').forEach(function (btn) {
+        btn.onclick = function () {
+          const i = Number(btn.getAttribute('data-cov-old'));
+          const picked = currentFotos.splice(i, 1)[0];
+          if (picked) currentFotos.unshift(picked);
+          renderRoomPhotos_();
+        };
+      });
+      grid.querySelectorAll('[data-rm-new]').forEach(function (btn) {
+        btn.onclick = function () {
+          const i = Number(btn.getAttribute('data-rm-new'));
+          newPhotos.splice(i, 1);
+          renderRoomPhotos_();
+        };
+      });
+    }
+    renderRoomPhotos_();
+
+    document.getElementById('er-btn-file').onclick = function () { document.getElementById('er-photos').click(); };
+    document.getElementById('er-btn-cam').onclick = function () {
+      GS.openCameraModal(function (dataUrl) {
+        newPhotos.push(dataUrl);
+        renderRoomPhotos_();
+        document.getElementById('er-p-st').innerHTML = '<strong style="color:#166534">✓ Foto dari kamera ditambahkan (' + newPhotos.length + ' foto baru siap disimpan).</strong>';
+      }, { title: 'Foto Kamar ' + r.no_kamar, facingMode: 'environment', maxW: 1100, quality: 0.78 });
+    };
+
+    document.getElementById('er-photos').onchange = function (e) {
+      const files = Array.from(e.target.files || []).slice(0, 6);
+      if (!files.length) return;
+      document.getElementById('er-p-st').textContent = 'Mengompresi ' + files.length + ' foto...';
+      pendingUploadJob = (async function () {
+        for (const f of files) { newPhotos.push(await GS.compressImage(f, 1100, 0.78)); }
+        renderRoomPhotos_();
+        document.getElementById('er-p-st').innerHTML = '<strong style="color:#166534">✓ ' + newPhotos.length + ' foto baru siap diunggah.</strong>';
+      })();
     };
 
     document.getElementById('btn-save-room').onclick = async function () {
+      await pendingUploadJob;
       const payload = {
         id_kamar: r.id_kamar,
         status: document.getElementById('er-st').value,
@@ -435,11 +517,11 @@
         is_promo_aktif: document.getElementById('er-ispromo').checked,
         fasilitas: document.getElementById('er-fas').value,
         deskripsi: document.getElementById('er-desk').value,
-        fotos: r.fotos || [],
-        new_photos_base64: newPhotos
+        fotos: currentFotos.slice(),
+        new_photos_base64: newPhotos.slice()
       };
-      // Optimistic UI 0ms!
-      Object.assign(r, payload);
+      // Optimistic UI 0ms! Langsung perbarui galeri foto & status kamar seketika
+      Object.assign(r, payload, { fotos: currentFotos.concat(newPhotos) });
       GS.recomputeAdminKpi();
       GS.closeDrawer();
       GS.renderAdminPanel('kamar');
@@ -447,6 +529,7 @@
 
       const res = await GS.api('adminSaveRoom', payload);
       if (res.success) {
+        if (res.data && Array.isArray(res.data.fotos)) r.fotos = res.data.fotos;
         GS.toast(res.message, 'success');
         GS.refreshAdmin(false);
         GS.refreshPublic(false);
