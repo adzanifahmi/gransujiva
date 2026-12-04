@@ -749,11 +749,11 @@
     const list = adm.users || [];
     el.innerHTML =
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Kontak Wali &amp; KTP</th><th>Aksi</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Kontak Wali &amp; KTP</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
         const docCount = (u.has_ktp ? 1 : 0) + (u.has_doc2 ? 1 : 0);
         const docBadge = docCount === 2 ? '<span class="badge badge-avail">✓ 2/2 Dokumen</span>' : (docCount === 1 ? '<span class="badge badge-hold">1/2 Kurang 1 Dok</span>' : '<span class="badge badge-over">0/2 Belum Upload</span>');
-        return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
+        return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong>' + (u.username ? ' <span class="badge badge-sand">@' + GS.esc(u.username) + '</span>' : '') + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
           '<td>+' + GS.esc(u.no_wa) + '</td>' +
           '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
           '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
@@ -794,10 +794,11 @@
     }
   };
   GS.admEditUser = function (id) {
-    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', nama_wali: '', no_wa_wali: '' };
+    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', username: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', nama_wali: '', no_wa_wali: '' };
     GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
-      '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Email</label><input id="eu-em" class="input" ' + (id ? 'readonly' : '') + ' value="' + GS.esc(u.email) + '"></div></div>' +
-      '<div class="form-grid-3"><div class="field"><label>No. WA</label><input id="eu-wa" class="input" value="' + GS.esc(u.no_wa) + '"></div><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Username (untuk Login)</label><input id="eu-un" class="input" placeholder="contoh: syifa101" value="' + GS.esc(u.username || '') + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Email <span class="text-muted" style="font-weight:400">(Opsional jika isi Username)</span></label><input id="eu-em" class="input" ' + (id && u.email ? 'readonly' : '') + ' placeholder="nama@email.com" value="' + GS.esc(u.email) + '"></div><div class="field"><label>No. WA</label><input id="eu-wa" class="input" placeholder="08xxxxxxxxxx" value="' + GS.esc(u.no_wa) + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
       '<div class="flex gap-xs flex-wrap mb-sm">' +
         (u.url_ktp_ktm ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 1 (KTP)</button>' : '') +
@@ -807,7 +808,7 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
     );
     document.getElementById('btn-eu-sv').onclick = async function () {
-      const payload = { id_user: u.id_user, nama_lengkap: document.getElementById('eu-nm').value, email: document.getElementById('eu-em').value, no_wa: document.getElementById('eu-wa').value, role: document.getElementById('eu-rl').value, no_kamar_aktif: document.getElementById('eu-km').value, tgl_mulai_huni: document.getElementById('eu-tg').value };
+      const payload = { id_user: u.id_user, nama_lengkap: document.getElementById('eu-nm').value, username: document.getElementById('eu-un').value.trim().toLowerCase(), email: document.getElementById('eu-em').value, no_wa: document.getElementById('eu-wa').value, role: document.getElementById('eu-rl').value, no_kamar_aktif: document.getElementById('eu-km').value, tgl_mulai_huni: document.getElementById('eu-tg').value };
       const ps = document.getElementById('eu-ps').value;
       if (id && ps) payload.reset_password = ps; else if (!id) payload.password = ps;
 

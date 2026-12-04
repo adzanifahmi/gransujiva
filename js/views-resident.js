@@ -414,8 +414,9 @@
           '<form id="form-profile">' +
             '<div class="form-grid-2">' +
               '<div class="field"><label>Nama Lengkap</label><input id="pr-nama" class="input" required value="' + GS.esc(p.nama_lengkap || '') + '"></div>' +
-              '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
+              '<div class="field"><label>Username (untuk Login)</label><input id="pr-username" class="input" placeholder="contoh: syifa101" value="' + GS.esc(p.username || '') + '"><span class="field-hint">Bisa dipakai masuk selain Email/WA (tanpa spasi).</span></div>' +
             '</div>' +
+            '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
               '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
@@ -489,6 +490,7 @@
       btn.textContent = 'Mengunggah ke Drive Privat...';
       const res = await GS.api('updateResidentProfile', {
         nama_lengkap: document.getElementById('pr-nama').value,
+        username: document.getElementById('pr-username').value.trim().toLowerCase(),
         no_wa: document.getElementById('pr-wa').value,
         nama_wali: document.getElementById('pr-wali').value,
         hubungan_wali: document.getElementById('pr-hub').value,

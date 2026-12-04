@@ -854,7 +854,7 @@
             '</div>' +
 
             '<form id="form-login">' +
-              '<div class="field"><label>Email / No. WhatsApp / Username Admin</label><input id="lg-id" class="input" required placeholder="nama@email.com atau 08xxx"></div>' +
+              '<div class="field"><label>Username / Email / No. WhatsApp</label><input id="lg-id" class="input" required placeholder="syifa101, nama@email.com, atau 08xxx"></div>' +
               '<div class="field"><label>Kata Sandi</label><input id="lg-pass" type="password" class="input" required placeholder="••••••••"></div>' +
               '<button type="submit" id="btn-lg" class="btn btn-primary btn-lg w-full">Masuk ke Akun</button>' +
               (isDemo
@@ -869,6 +869,7 @@
 
             '<form id="form-reg" class="hidden">' +
               '<div class="field"><label>Nama Lengkap</label><input id="rg-nama" class="input" required placeholder="Sesuai KTP / KTM"></div>' +
+              '<div class="field"><label>Username (untuk Login)</label><input id="rg-username" class="input" required placeholder="contoh: syifa101" autocomplete="username"><span class="field-hint">Huruf kecil, angka, titik, atau garis bawah tanpa spasi (min. 3 karakter).</span></div>' +
               '<div class="field"><label>Email Aktif</label><input id="rg-email" type="email" class="input" required placeholder="nama@email.com"></div>' +
               '<div class="field"><label>Nomor WhatsApp Aktif</label><input id="rg-wa" class="input" required placeholder="08xxxxxxxxxx"></div>' +
               '<div class="field"><label>Buat Kata Sandi (Min. 6 Karakter)</label><input id="rg-pass" type="password" class="input" required minlength="6"></div>' +
@@ -928,6 +929,7 @@
       btn.disabled = true; btn.textContent = 'Mendaftarkan...';
       const res = await GS.api('authRegister', {
         nama_lengkap: document.getElementById('rg-nama').value,
+        username: document.getElementById('rg-username').value.trim().toLowerCase(),
         email: document.getElementById('rg-email').value,
         no_wa: document.getElementById('rg-wa').value,
         password: document.getElementById('rg-pass').value

@@ -187,11 +187,11 @@
         { kode_voucher: 'HEMAT10', nama_promo: 'Diskon Paket Semester 10%', tipe_diskon: 'Persen', nilai_diskon: 10, maks_diskon: 500000, min_transaksi: 4500000, kuota_total: 20, kuota_terpakai: 3, tgl_mulai: '2026-01-01', tgl_berakhir: '2027-12-31', is_aktif: true }
       ],
       users: [
-        { id_user: 'USR-ADMIN', nama_lengkap: 'Pengelola Grand Sujiva', email: 'admin@grandsujiva.my.id', no_wa: '6281234567890', role: 'Admin', no_kamar_aktif: '', tgl_mulai_huni: '', has_ktp: true, url_ktp_ktm: '', nama_wali: '-', no_wa_wali: '-', hubungan_wali: '-', status_akun: 'Aktif', created_at: '2026-01-01' },
-        { id_user: 'USR-001', nama_lengkap: 'Aulia Rahma Putri', email: 'aulia@grandsujiva.my.id', no_wa: '6281299887766', role: 'Penghuni', no_kamar_aktif: '101', tgl_mulai_huni: '2026-08-01', has_ktp: true, url_ktp_ktm: 'demo://ktp-aulia', nama_wali: 'Bpk. Hendra Wijaya', no_wa_wali: '6281122334455', hubungan_wali: 'Ayah', status_akun: 'Aktif', created_at: '2026-07-28' },
-        { id_user: 'USR-002', nama_lengkap: 'Nadia Kusuma Dewi', email: 'nadia@grandsujiva.my.id', no_wa: '6281355667788', role: 'Penghuni', no_kamar_aktif: '102', tgl_mulai_huni: '2026-09-01', has_ktp: true, url_ktp_ktm: 'demo://ktp-nadia', nama_wali: 'Ibu Sri Wahyuni', no_wa_wali: '6281233445566', hubungan_wali: 'Ibu', status_akun: 'Aktif', created_at: '2026-08-29' },
-        { id_user: 'USR-003', nama_lengkap: 'Salsa Bila Maharani', email: 'salsa@grandsujiva.my.id', no_wa: '6285677889900', role: 'Penghuni', no_kamar_aktif: '201', tgl_mulai_huni: '2026-09-10', has_ktp: true, url_ktp_ktm: 'demo://ktp-salsa', nama_wali: 'Bpk. Bambang', no_wa_wali: '6281399881122', hubungan_wali: 'Ayah', status_akun: 'Aktif', created_at: '2026-09-05' },
-        { id_user: 'USR-004', nama_lengkap: 'Dina Kartika Sari', email: 'dina@example.com', no_wa: '6285711223344', role: 'Calon', no_kamar_aktif: '', tgl_mulai_huni: '', has_ktp: true, url_ktp_ktm: 'demo://ktp-dina', nama_wali: 'Ibu Ratna', no_wa_wali: '6281244556677', hubungan_wali: 'Ibu', status_akun: 'Aktif', created_at: todayStr }
+        { id_user: 'USR-ADMIN', nama_lengkap: 'Pengelola Grand Sujiva', username: 'admin', email: 'admin@grandsujiva.my.id', no_wa: '6281234567890', role: 'Admin', no_kamar_aktif: '', tgl_mulai_huni: '', has_ktp: true, has_doc2: true, has_complete_docs: true, url_ktp_ktm: '', nama_wali: '-', no_wa_wali: '-', hubungan_wali: '-', status_akun: 'Aktif', created_at: '2026-01-01' },
+        { id_user: 'USR-001', nama_lengkap: 'Aulia Rahma Putri', username: 'aulia101', email: 'aulia@grandsujiva.my.id', no_wa: '6281299887766', role: 'Penghuni', no_kamar_aktif: '101', tgl_mulai_huni: '2026-08-01', has_ktp: true, has_doc2: true, has_complete_docs: true, url_ktp_ktm: 'demo://ktp-aulia', nama_wali: 'Bpk. Hendra Wijaya', no_wa_wali: '6281122334455', hubungan_wali: 'Ayah', status_akun: 'Aktif', created_at: '2026-07-28' },
+        { id_user: 'USR-002', nama_lengkap: 'Nadia Kusuma Dewi', username: 'nadia102', email: 'nadia@grandsujiva.my.id', no_wa: '6281355667788', role: 'Penghuni', no_kamar_aktif: '102', tgl_mulai_huni: '2026-09-01', has_ktp: true, has_doc2: true, has_complete_docs: true, url_ktp_ktm: 'demo://ktp-nadia', nama_wali: 'Ibu Sri Wahyuni', no_wa_wali: '6281233445566', hubungan_wali: 'Ibu', status_akun: 'Aktif', created_at: '2026-08-29' },
+        { id_user: 'USR-003', nama_lengkap: 'Salsa Bila Maharani', username: 'salsa201', email: 'salsa@grandsujiva.my.id', no_wa: '6285677889900', role: 'Penghuni', no_kamar_aktif: '201', tgl_mulai_huni: '2026-09-10', has_ktp: true, has_doc2: true, has_complete_docs: true, url_ktp_ktm: 'demo://ktp-salsa', nama_wali: 'Bpk. Bambang', no_wa_wali: '6281399881122', hubungan_wali: 'Ayah', status_akun: 'Aktif', created_at: '2026-09-05' },
+        { id_user: 'USR-004', nama_lengkap: 'Dina Kartika Sari', username: 'dina', email: 'dina@example.com', no_wa: '6285711223344', role: 'Calon', no_kamar_aktif: '', tgl_mulai_huni: '', has_ktp: true, has_doc2: true, has_complete_docs: true, url_ktp_ktm: 'demo://ktp-dina', nama_wali: 'Ibu Ratna', no_wa_wali: '6281244556677', hubungan_wali: 'Ibu', status_akun: 'Aktif', created_at: todayStr }
       ],
       bookings: [
         { id_booking: 'BK-2601', id_user: 'USR-004', nama_pemesan: 'Dina Kartika Sari', no_wa_pemesan: '6285711223344', no_kamar: '104', id_paket: 'PKT-3B', nama_paket: 'Paket 3 Bulan', tgl_rencana_huni: '2026-12-15', harga_awal: 4950000, kode_voucher: 'SUJIVA200', potongan_voucher: 200000, total_bayar: 4750000, dp_nominal: 1425000, url_bukti_dp: imgs[0] || '', hold_until: new Date(Date.now() + 18 * 3600000).toISOString(), status_booking: 'Menunggu Verifikasi', catatan_admin: '', created_at: today.toISOString() },
@@ -352,9 +352,13 @@
 
         case 'authLogin': {
           const idf = String(data.identifier || '').trim().toLowerCase();
-          let u = db.users.find(function (x) { return x.email.toLowerCase() === idf || x.no_wa === GS.normalizeWa(idf); });
+          let u = db.users.find(function (x) {
+            return (x.username && x.username.toLowerCase() === idf) ||
+              (x.email && x.email.toLowerCase() === idf) ||
+              (x.no_wa && x.no_wa === GS.normalizeWa(idf));
+          });
           if (!u && (idf === 'admin' || idf === 'admin.darurat')) u = db.users[0];
-          if (!u) return { success: false, message: 'Akun demo: admin@grandsujiva.my.id (Admin) atau aulia@grandsujiva.my.id (Penghuni).' };
+          if (!u) return { success: false, message: 'Akun demo: admin / aulia101 (atau email terdaftar).' };
           const boot = u.role === 'Admin'
             ? (await DemoEngine.handle('adminBootstrap', {})).data
             : DemoEngine.buildRes(db, u);
@@ -362,11 +366,15 @@
         }
 
         case 'authRegister': {
+          const uname = String(data.username || '').trim().toLowerCase();
+          if (uname && db.users.some(function (x) { return (x.username || '').toLowerCase() === uname; })) {
+            return { success: false, message: 'Username "' + uname + '" sudah digunakan.' };
+          }
           const nu = {
             id_user: 'USR-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
-            nama_lengkap: data.nama_lengkap, email: String(data.email || '').toLowerCase(),
+            nama_lengkap: data.nama_lengkap, username: uname, email: String(data.email || '').toLowerCase(),
             no_wa: GS.normalizeWa(data.no_wa), role: 'Calon', no_kamar_aktif: '', tgl_mulai_huni: '',
-            has_ktp: false, nama_wali: '', no_wa_wali: '', hubungan_wali: '', status_akun: 'Aktif', created_at: new Date().toISOString()
+            has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: '', no_wa_wali: '', hubungan_wali: '', status_akun: 'Aktif', created_at: new Date().toISOString()
           };
           db.users.push(nu); saveDemo_(db);
           return { success: true, message: 'Akun berhasil dibuat!', data: { token: 'demo-token-' + nu.id_user, user: nu, bootstrap: DemoEngine.buildRes(db, nu) } };
@@ -439,7 +447,11 @@
 
         case 'updateResidentProfile':
           if (me) {
-            Object.assign(me, { nama_lengkap: data.nama_lengkap, no_wa: data.no_wa, nama_wali: data.nama_wali, no_wa_wali: data.no_wa_wali, hubungan_wali: data.hubungan_wali });
+            const uname = String(data.username || '').trim().toLowerCase();
+            if (uname && db.users.some(function (x) { return x.id_user !== me.id_user && (x.username || '').toLowerCase() === uname; })) {
+              return { success: false, message: 'Username "' + uname + '" sudah dipakai pengguna lain.' };
+            }
+            Object.assign(me, { nama_lengkap: data.nama_lengkap, username: uname || me.username || '', no_wa: data.no_wa, nama_wali: data.nama_wali, no_wa_wali: data.no_wa_wali, hubungan_wali: data.hubungan_wali });
             if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; }
             if (data.doc2_base64) { me.has_doc2 = true; me.url_doc2 = data.doc2_base64; }
             me.has_complete_docs = !!(me.has_ktp && me.has_doc2);
@@ -557,11 +569,15 @@
         }
 
         case 'adminSaveUser': {
+          const uname = String(data.username || '').trim().toLowerCase();
           if (data.id_user) {
             const u = db.users.find(function (x) { return x.id_user === data.id_user; });
-            if (u) Object.assign(u, { nama_lengkap: data.nama_lengkap, no_wa: data.no_wa, role: data.role, no_kamar_aktif: data.no_kamar_aktif, tgl_mulai_huni: data.tgl_mulai_huni, status_akun: data.status_akun || 'Aktif' });
+            if (u) Object.assign(u, { nama_lengkap: data.nama_lengkap, username: uname, no_wa: data.no_wa, role: data.role, no_kamar_aktif: data.no_kamar_aktif, tgl_mulai_huni: data.tgl_mulai_huni, status_akun: data.status_akun || 'Aktif' });
           } else {
-            db.users.push({ id_user: 'USR-' + Date.now().toString().slice(-4), nama_lengkap: data.nama_lengkap, email: data.email, no_wa: GS.normalizeWa(data.no_wa), role: data.role || 'Penghuni', no_kamar_aktif: data.no_kamar_aktif || '', tgl_mulai_huni: data.tgl_mulai_huni || '', has_ktp: false, nama_wali: data.nama_wali || '', no_wa_wali: data.no_wa_wali || '', hubungan_wali: 'Orang Tua', status_akun: 'Aktif', created_at: new Date().toISOString() });
+            const nu = { id_user: 'USR-' + Date.now().toString().slice(-4), nama_lengkap: data.nama_lengkap, username: uname, email: data.email || (uname ? uname + '@grandsujiva.local' : ''), no_wa: GS.normalizeWa(data.no_wa), role: data.role || 'Penghuni', no_kamar_aktif: data.no_kamar_aktif || '', tgl_mulai_huni: data.tgl_mulai_huni || '', has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: data.nama_wali || '', no_wa_wali: data.no_wa_wali || '', hubungan_wali: 'Orang Tua', status_akun: 'Aktif', created_at: new Date().toISOString() };
+            db.users.push(nu);
+            saveDemo_(db);
+            return { success: true, message: 'Data akun berhasil disimpan.', data: nu };
           }
           saveDemo_(db);
           return { success: true, message: 'Data akun berhasil disimpan.' };
