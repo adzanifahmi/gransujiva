@@ -103,6 +103,10 @@
     const res = await GS.api('residentBootstrap', { force: !!showToast });
     if (res && res.success && res.data) {
       GS.state.residentData = res.data;
+      if (res.data.profile) {
+        auth.user = Object.assign({}, auth.user, res.data.profile);
+        GS.Store.setAuth(auth);
+      }
       GS.Store.set('res_boot_' + auth.user.id_user, res.data);
       if (showToast) GS.toast('Data portal penghuni disinkronkan.', 'success');
       if (!isModalOpen_() && location.hash.startsWith('#/penghuni')) {

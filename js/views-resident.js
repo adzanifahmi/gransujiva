@@ -12,10 +12,18 @@
     return GS.state.residentData || { profile: {}, room: null, contract: null, bills: [], bookings: [], surveys: [], complaints: [], inventories: [], pengumuman: [], settings: {} };
   }
 
+  function isDocsComplete_(rd) {
+    const auth = GS.Store.getAuth();
+    const p = (rd && rd.profile) || (auth && auth.user) || {};
+    if (p.role === 'Admin') return true;
+    return !!(p.has_complete_docs || (p.has_ktp && p.has_doc2));
+  }
+
   function renderResidentShell_(activeTab, contentHtml) {
     document.body.classList.remove('has-mobile-bar');
     const rd = getRes_();
     const u = rd.profile || (GS.Store.getAuth() ? GS.Store.getAuth().user : {});
+    const locked = !isDocsComplete_(rd);
     const unpaidCnt = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; }).length;
 
     const menus = [
@@ -23,7 +31,7 @@
       { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Kwitansi QR', badge: unpaidCnt },
       { id: 'booking', icon: 'calendar', label: 'Booking & Survey Saya', badge: (rd.bookings || []).filter(function (b) { return b.status_booking === 'Menunggu Bayar'; }).length },
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Fasilitas' },
-      { id: 'profil', icon: 'users', label: 'Profil & Kontak Wali' },
+      { id: 'profil', icon: 'users', label: 'Profil & 2 Dokumen Wajib' },
       { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Pindah' }
     ];
 
@@ -38,9 +46,12 @@
           '<div class="sidebar-menu-label">MENU PENGHUNI</div>' +
           '<nav class="sidebar-nav">' +
             menus.map(function (m) {
-              return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'">' +
-                '<span class="nav-item-left">' + GS.icon(m.icon, 16) + '<span>' + m.label + '</span></span>' +
-                (m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
+              const isItemLocked = locked && m.id !== 'profil';
+              return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
+                (isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib unggah 2 dokumen identitas terlebih dahulu" onclick="GS.toast(\'Unggah 2 dokumen identitas (KTP & Dokumen Pendukung) terlebih dahulu untuk membuka menu ini.\',\'warning\')"'
+                  : 'onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'"') + '>' +
+                '<span class="nav-item-left">' + GS.icon(isItemLocked ? 'lock' : m.icon, 16) + '<span>' + m.label + '</span></span>' +
+                (!isItemLocked && m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
               '</button>';
             }).join('') +
             '<div style="border-top:1px solid var(--outline);margin:12px 0"></div>' +
@@ -58,11 +69,11 @@
               '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
               '<div>' +
                 '<div style="font-weight:700;font-size:15px">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
-                '<div class="text-muted" style="font-size:11.5px">' + (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Grand Sujiva') + '</div>' +
+                '<div class="text-muted" style="font-size:11.5px">' + (locked ? 'Wajib unggah 2 dokumen identitas untuk mengaktifkan semua fitur' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="flex items-center gap-xs">' +
-              (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-hold">Calon Penghuni</span>') +
+              (locked ? '<span class="badge badge-over">' + GS.icon('lock', 12) + ' Dokumen Belum Lengkap</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
             '</div>' +
@@ -73,8 +84,8 @@
   }
 
   GS.renderResidentPortal = function (subTab) {
-    const tab = subTab || 'beranda';
     const rd = getRes_();
+    const tab = !isDocsComplete_(rd) ? 'profil' : (subTab || 'beranda');
     if (tab === 'beranda') return renderResHome_(rd);
     if (tab === 'tagihan') return renderResBills_(rd);
     if (tab === 'booking') return renderResBookings_(rd);
@@ -374,27 +385,47 @@
 
   function renderResProfile_(rd) {
     const p = rd.profile || {};
+    const locked = !isDocsComplete_(rd);
     const inv = (rd.inventories || [])[0];
     let invItems = [];
     try { invItems = inv ? JSON.parse(inv.item_checklist_json || '[]') : []; } catch (e) {}
 
     const body =
-      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Profil Identitas &amp; Kontak Darurat Wali</h2>' +
+      '<h2 class="font-display mb-md" style="margin:0 0 14px;font-size:24px">Profil Identitas (2 Dokumen Wajib) &amp; Kontak Darurat Wali</h2>' +
+      (locked
+        ? '<div style="background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr);border-radius:14px;padding:16px 18px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start">' +
+            '<div style="color:var(--error);margin-top:2px">' + GS.icon('lock', 22) + '</div>' +
+            '<div>' +
+              '<strong style="color:#991B1B;font-size:14.5px">Fitur Terkunci — Wajib Unggah 2 Dokumen Identitas Terlebih Dahulu</strong>' +
+              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Demi keamanan khusus hunian putri Grand Sujiva, Anda wajib mengunggah <strong>Dokumen 1 (Foto KTP Asli)</strong> dan <strong>Dokumen 2 (KTM / Kartu Kerja / Selfie Pegang KTP)</strong> di bawah ini sebelum dapat mengakses Booking, Jadwal Survey, E-Kontrak, Tagihan, maupun Keluhan.</div>' +
+            '</div>' +
+          '</div>' : '') +
       '<div class="split-50-50">' +
         '<div class="card"><div class="card-body">' +
           '<form id="form-profile">' +
-            '<div class="field"><label>Nama Lengkap</label><input id="pr-nama" class="input" required value="' + GS.esc(p.nama_lengkap || '') + '"></div>' +
-            '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
-            '<div class="field"><label>Status Arsip KTP / KTM (Privat)</label>' +
-              '<div class="mb-sm">' + (p.has_ktp ? '<span class="badge badge-avail">' + GS.icon('lock', 12) + ' Tersimpan Aman di Drive Privat Admin</span>' : '<span class="badge badge-hold">Belum Diunggah</span>') + '</div>' +
-              '<input id="pr-ktp" type="file" accept="image/*" class="input" style="padding-top:7px">' +
+            '<div class="form-grid-2">' +
+              '<div class="field"><label>Nama Lengkap</label><input id="pr-nama" class="input" required value="' + GS.esc(p.nama_lengkap || '') + '"></div>' +
+              '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
+              '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
+              '<div class="field">' +
+                '<label>Dokumen 1 (Wajib): Foto KTP Asli ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
+                '<input id="pr-ktp" type="file" accept="image/*" class="input" style="padding-top:7px">' +
+                '<span id="pr-ktp-st" class="field-hint">' + (p.has_ktp ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Format JPG/PNG, otomatis dikompresi.') + '</span>' +
+              '</div>' +
+              '<div class="field" style="margin-bottom:0">' +
+                '<label>Dokumen 2 (Wajib): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
+                '<input id="pr-doc2" type="file" accept="image/*" class="input" style="padding-top:7px">' +
+                '<span id="pr-doc2-st" class="field-hint">' + (p.has_doc2 ? 'Tersimpan aman di Drive privat. Unggah ulang jika ingin mengganti.' : 'Wajib unggah dokumen pendukung kedua untuk membuka seluruh fitur.') + '</span>' +
+              '</div>' +
             '</div>' +
             '<div class="form-grid-2">' +
-              '<div class="field"><label>Nama Orang Tua / Wali</label><input id="pr-wali" class="input" value="' + GS.esc(p.nama_wali || '') + '"></div>' +
-              '<div class="field"><label>Hubungan</label><input id="pr-hub" class="input" value="' + GS.esc(p.hubungan_wali || 'Orang Tua') + '"></div>' +
+              '<div class="field"><label>Nama Orang Tua / Wali</label><input id="pr-wali" class="input" required value="' + GS.esc(p.nama_wali || '') + '"></div>' +
+              '<div class="field"><label>Hubungan</label><input id="pr-hub" class="input" required value="' + GS.esc(p.hubungan_wali || 'Orang Tua') + '"></div>' +
             '</div>' +
-            '<div class="field"><label>No. WA Darurat Orang Tua / Wali</label><input id="pr-wa-wali" class="input" value="' + GS.esc(p.no_wa_wali || '') + '"></div>' +
-            '<button type="submit" class="btn btn-primary w-full">Simpan Profil &amp; Kontak Wali</button>' +
+            '<div class="field"><label>No. WA Darurat Orang Tua / Wali</label><input id="pr-wa-wali" class="input" required value="' + GS.esc(p.no_wa_wali || '') + '"></div>' +
+            '<button type="submit" id="btn-pr-save" class="btn btn-primary btn-lg w-full">' + GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas</button>' +
           '</form>' +
         '</div></div>' +
         '<div class="card"><div class="card-body">' +
@@ -408,20 +439,47 @@
       '</div>';
 
     renderResidentShell_('profil', body);
-    let ktpB64 = '';
-    document.getElementById('pr-ktp').onchange = async function (e) { if (e.target.files[0]) ktpB64 = await GS.compressImage(e.target.files[0], 1000, 0.75); };
+    let ktpB64 = '', doc2B64 = '';
+    document.getElementById('pr-ktp').onchange = async function (e) {
+      if (!e.target.files[0]) return;
+      document.getElementById('pr-ktp-st').textContent = 'Mengompresi Dokumen 1...';
+      ktpB64 = await GS.compressImage(e.target.files[0], 1000, 0.76);
+      document.getElementById('pr-ktp-st').innerHTML = '<strong style="color:#166534">✓ Dokumen 1 (KTP) siap disimpan.</strong>';
+    };
+    document.getElementById('pr-doc2').onchange = async function (e) {
+      if (!e.target.files[0]) return;
+      document.getElementById('pr-doc2-st').textContent = 'Mengompresi Dokumen 2...';
+      doc2B64 = await GS.compressImage(e.target.files[0], 1000, 0.76);
+      document.getElementById('pr-doc2-st').innerHTML = '<strong style="color:#166534">✓ Dokumen 2 siap disimpan.</strong>';
+    };
     document.getElementById('form-profile').onsubmit = async function (e) {
       e.preventDefault();
+      if (!p.has_ktp && !ktpB64) return GS.toast('Dokumen 1 (Foto KTP Asli) wajib diunggah!', 'error');
+      if (!p.has_doc2 && !doc2B64) return GS.toast('Dokumen 2 (KTM / Kartu Kerja / Selfie KTP) wajib diunggah!', 'error');
+      const btn = document.getElementById('btn-pr-save');
+      btn.disabled = true; btn.textContent = 'Mengunggah & Menyimpan...';
       const res = await GS.api('updateResidentProfile', {
         nama_lengkap: document.getElementById('pr-nama').value,
         no_wa: document.getElementById('pr-wa').value,
         nama_wali: document.getElementById('pr-wali').value,
         hubungan_wali: document.getElementById('pr-hub').value,
         no_wa_wali: document.getElementById('pr-wa-wali').value,
-        ktp_base64: ktpB64
+        ktp_base64: ktpB64,
+        doc2_base64: doc2B64
       });
-      if (res.success) { GS.toast(res.message, 'success'); await GS.refreshResident(false); GS.renderResidentPortal('profil'); }
-      else GS.toast(res.message, 'error');
+      if (res.success) {
+        if (res.data && res.data.profile) {
+          const auth = GS.Store.getAuth();
+          if (auth) { auth.user = Object.assign({}, auth.user, res.data.profile); GS.Store.setAuth(auth); }
+          if (GS.state.residentData) GS.state.residentData.profile = res.data.profile;
+        }
+        GS.toast(res.message, 'success');
+        await GS.refreshResident(false);
+        GS.renderResidentPortal('beranda');
+      } else {
+        GS.toast(res.message, 'error');
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil &amp; 2 Dokumen Identitas';
+      }
     };
   }
 

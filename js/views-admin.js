@@ -523,7 +523,8 @@
             '<h3 style="margin:0;font-size:16px">Pratinjau Dokumen &amp; Bukti Transfer</h3>' +
             '<div class="flex gap-xs">' +
               '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'dp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'dp\')">Bukti DP</button>' +
-              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'ktp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'ktp\')">KTP / KTM Privat</button>' +
+              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'ktp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'ktp\')">Dok 1 (KTP)</button>' +
+              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'doc2' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'doc2\')">Dok 2 (Pendukung)</button>' +
             '</div>' +
           '</div>' +
           '<div id="bk-preview-box" style="min-height:280px;background:var(--surface);border-radius:12px;border:1px solid var(--outline);display:flex;align-items:center;justify-content:center;padding:16px;text-align:center">' +
@@ -533,11 +534,17 @@
                       ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(active.url_bukti_dp) + '\',\'bk-preview-box\')">Muat Bukti DP dari Drive Privat</button>'
                       : '<img src="' + GS.esc(active.url_bukti_dp) + '" style="max-height:360px;border-radius:10px">')
                   : '<p class="text-muted">Calon penghuni belum mengunggah bukti transfer DP.</p>')
-              : (usr.url_ktp_ktm
-                  ? (usr.url_ktp_ktm.startsWith('drive://') || usr.url_ktp_ktm.startsWith('demo://')
-                      ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_ktp_ktm) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Arsip KTP/KTM Privat (Admin Only)</button>'
-                      : '<img src="' + GS.esc(usr.url_ktp_ktm) + '" style="max-height:360px;border-radius:10px">')
-                  : '<p class="text-muted">Belum ada unggahan KTP/KTM.</p>')) +
+              : (admState.bookingProofTab === 'ktp'
+                  ? (usr.url_ktp_ktm
+                      ? (usr.url_ktp_ktm.startsWith('drive://') || usr.url_ktp_ktm.startsWith('demo://')
+                          ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_ktp_ktm) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Dokumen 1 (KTP Privat)</button>'
+                          : '<img src="' + GS.esc(usr.url_ktp_ktm) + '" style="max-height:360px;border-radius:10px">')
+                      : '<p class="text-muted">Belum ada unggahan Dokumen 1 (KTP).</p>')
+                  : (usr.url_doc2
+                      ? (usr.url_doc2.startsWith('drive://') || usr.url_doc2.startsWith('demo://')
+                          ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_doc2) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Dokumen 2 (KTM/Pendukung Privat)</button>'
+                          : '<img src="' + GS.esc(usr.url_doc2) + '" style="max-height:360px;border-radius:10px">')
+                      : '<p class="text-muted">Belum ada unggahan Dokumen 2 (KTM/Pendukung).</p>'))) +
           '</div>' +
         '</div></div>' +
 
@@ -740,11 +747,13 @@
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Kontak Wali &amp; KTP</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
+        const docCount = (u.has_ktp ? 1 : 0) + (u.has_doc2 ? 1 : 0);
+        const docBadge = docCount === 2 ? '<span class="badge badge-avail">✓ 2/2 Dokumen</span>' : (docCount === 1 ? '<span class="badge badge-hold">1/2 Kurang 1 Dok</span>' : '<span class="badge badge-over">0/2 Belum Upload</span>');
         return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
           '<td>+' + GS.esc(u.no_wa) + '</td>' +
           '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
           '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
-          '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + (u.has_ktp ? '<span class="badge badge-avail">KTP Tersimpan</span>' : '<span class="badge badge-draft">Belum KTP</span>') + '</td>' +
+          '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + docBadge + '</td>' +
           '<td><div class="flex gap-xs flex-wrap">' +
             '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button>' +
             '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
@@ -786,7 +795,10 @@
       '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Email</label><input id="eu-em" class="input" ' + (id ? 'readonly' : '') + ' value="' + GS.esc(u.email) + '"></div></div>' +
       '<div class="form-grid-3"><div class="field"><label>No. WA</label><input id="eu-wa" class="input" value="' + GS.esc(u.no_wa) + '"></div><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
-      (u.url_ktp_ktm ? '<div id="eu-ktp-box" class="mb-sm"><button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat KTP/KTM Privat</button></div>' : ''),
+      '<div class="flex gap-xs flex-wrap mb-sm">' +
+        (u.url_ktp_ktm ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_ktp_ktm) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 1 (KTP)</button>' : '') +
+        (u.url_doc2 ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_doc2) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 2 (Pendukung)</button>' : '') +
+      '</div><div id="eu-ktp-box" class="mb-sm"></div>',
       (id ? '<button type="button" class="btn btn-outline-danger" style="margin-right:auto" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 14) + ' Hapus Akun</button>' : '') +
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
     );

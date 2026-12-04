@@ -438,8 +438,14 @@
         }
 
         case 'updateResidentProfile':
-          if (me) { Object.assign(me, { nama_lengkap: data.nama_lengkap, no_wa: data.no_wa, nama_wali: data.nama_wali, no_wa_wali: data.no_wa_wali, hubungan_wali: data.hubungan_wali }); if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; } saveDemo_(db); }
-          return { success: true, message: 'Profil & kontak wali diperbarui.' };
+          if (me) {
+            Object.assign(me, { nama_lengkap: data.nama_lengkap, no_wa: data.no_wa, nama_wali: data.nama_wali, no_wa_wali: data.no_wa_wali, hubungan_wali: data.hubungan_wali });
+            if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; }
+            if (data.doc2_base64) { me.has_doc2 = true; me.url_doc2 = data.doc2_base64; }
+            me.has_complete_docs = !!(me.has_ktp && me.has_doc2);
+            saveDemo_(db);
+          }
+          return { success: true, data: { updated: true, profile: me }, message: 'Profil & 2 dokumen identitas tersimpan!' };
 
         case 'requestRenewal': {
           const k = db.contracts.find(function (x) { return x.id_kontrak === data.id_kontrak; });

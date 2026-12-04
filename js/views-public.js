@@ -534,6 +534,7 @@
     pubState.photoIdx = 0;
     pubState.appliedVoucher = null;
     const auth = GS.Store.getAuth();
+    const docsOk = !!(auth && auth.user && (auth.user.role === 'Admin' || auth.user.has_complete_docs || (auth.user.has_ktp && auth.user.has_doc2)));
     const s = pub.settings || {};
     const fotos = (room.fotos && room.fotos.length) ? room.fotos : (window.GRAND_SUJIVA_CONFIG.DEFAULT_ROOM_IMGS || []);
     const hasPromo = room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
@@ -598,10 +599,21 @@
                 ? '<div class="empty-state" style="padding:24px"><p style="margin:0 0 12px">Kamar ' + GS.esc(room.no_kamar) + ' saat ini berstatus <strong>' + GS.esc(room.status) + '</strong>.</p><a href="#/" class="btn btn-primary btn-sm">Pilih Kamar Kosong Lain</a></div>'
                 : (!auth
                   ? '<div style="padding:18px;border-radius:12px;background:var(--secondary-tint);border:1px solid var(--secondary-border);text-align:center">' +
-                      '<p style="margin:0 0 12px;font-size:13.5px"><strong>Masuk / Daftar Terlebih Dahulu</strong><br>Demi keamanan hunian putri, calon penghuni wajib memiliki akun sebelum mengunci kamar.</p>' +
+                      '<p style="margin:0 0 12px;font-size:13.5px"><strong>Masuk / Daftar Terlebih Dahulu</strong><br>Demi keamanan hunian putri, calon penghuni wajib memiliki akun dan mengunggah 2 dokumen identitas sebelum mengunci kamar.</p>' +
                       '<a href="#/masuk" class="btn btn-primary w-full">Masuk / Daftar Sekarang</a>' +
                     '</div>'
-                  : '<form id="form-booking">' +
+                  : (!docsOk
+                    ? '<div style="padding:18px;border-radius:12px;background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr);text-align:center">' +
+                        '<div style="color:var(--error);margin-bottom:8px">' + GS.icon('lock', 26) + '</div>' +
+                        '<strong style="color:#991B1B;font-size:14.5px">Booking Terkunci — 2 Dokumen Identitas Wajib</strong>' +
+                        '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Unggah <strong>Dokumen 1 (KTP Asli)</strong> &amp; <strong>Dokumen 2 (KTM/Kartu Kerja/Selfie KTP)</strong> di Profil terlebih dahulu agar fitur booking &amp; survey terbuka.</p>' +
+                        '<div class="flex gap-xs mb-md" style="justify-content:center;flex-wrap:wrap">' +
+                          '<span class="badge ' + (auth.user.has_ktp ? 'badge-avail' : 'badge-over') + '">Dok 1 (KTP): ' + (auth.user.has_ktp ? 'Lengkap' : 'Belum') + '</span>' +
+                          '<span class="badge ' + (auth.user.has_doc2 ? 'badge-avail' : 'badge-over') + '">Dok 2 (Pendukung): ' + (auth.user.has_doc2 ? 'Lengkap' : 'Belum') + '</span>' +
+                        '</div>' +
+                        '<a href="#/penghuni/profil" class="btn btn-primary w-full">' + GS.icon('shield', 15) + ' Unggah 2 Dokumen Sekarang →</a>' +
+                      '</div>'
+                    : '<form id="form-booking">' +
                       '<div class="field"><label for="bk-paket">Pilih Paket Sewa</label>' +
                         '<select id="bk-paket" class="select">' +
                           paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('') +
@@ -619,11 +631,8 @@
                       '</div>' +
 
                       '<div style="border-top:1px solid var(--outline);padding-top:14px;margin-top:12px">' +
-                        '<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase">' + GS.icon('shield', 13) + ' Identitas &amp; Kontak Darurat (Wajib Kos Putri)</div>' +
-                        '<div class="field"><label for="bk-ktp">Unggah Foto KTP / KTM (Privat — Hanya Admin)</label>' +
-                          '<input id="bk-ktp" type="file" accept="image/*" class="input" style="padding-top:7px">' +
-                          '<span id="bk-ktp-info" class="field-hint">Otomatis dikompresi agar unggahan cepat &amp; aman di Drive privat.</span>' +
-                        '</div>' +
+                        '<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase">' + GS.icon('shield', 13) + ' Identitas &amp; Kontak Darurat (2/2 Dokumen Terverifikasi)</div>' +
+                        '<div class="badge badge-avail mb-sm">' + GS.icon('check', 12) + ' Dokumen 1 (KTP) &amp; Dokumen 2 Tersimpan Aman</div>' +
                         '<div class="form-grid-2">' +
                           '<div class="field"><label for="bk-wali">Nama Orang Tua / Wali</label><input id="bk-wali" class="input" required placeholder="Nama Ayah/Ibu" value="' + GS.esc(auth.user.nama_wali || '') + '"></div>' +
                           '<div class="field"><label for="bk-hub">Hubungan</label><select id="bk-hub" class="select"><option>Ayah</option><option>Ibu</option><option>Wali</option></select></div>' +
@@ -633,7 +642,7 @@
 
                       '<div id="bk-summary" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin:14px 0;font-size:13px"></div>' +
                       '<button type="submit" id="btn-submit-bk" class="btn btn-primary btn-lg w-full">' + GS.icon('lock', 16) + ' Ajukan Booking &amp; Kunci Kamar</button>' +
-                    '</form>'
+                    '</form>')
                 )
               ) +
             '</div></div>' +
@@ -672,13 +681,16 @@
     calcSummary_();
     selPaket.onchange = function () { pubState.appliedVoucher = null; document.getElementById('bk-voucher-msg').textContent = 'Paket berubah — klik Terapkan lagi jika memakai voucher.'; calcSummary_(); };
 
-    document.getElementById('bk-ktp').onchange = async function (e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      document.getElementById('bk-ktp-info').textContent = 'Mengompresi gambar...';
-      ktpBase64 = await GS.compressImage(f, 1000, 0.75);
-      document.getElementById('bk-ktp-info').innerHTML = '<strong style="color:#166534">✓ Foto KTP/KTM siap diunggah dengan aman.</strong>';
-    };
+    const elBkKtp = document.getElementById('bk-ktp');
+    if (elBkKtp) {
+      elBkKtp.onchange = async function (e) {
+        const f = e.target.files[0];
+        if (!f) return;
+        document.getElementById('bk-ktp-info').textContent = 'Mengompresi gambar...';
+        ktpBase64 = await GS.compressImage(f, 1000, 0.75);
+        document.getElementById('bk-ktp-info').innerHTML = '<strong style="color:#166534">✓ Foto KTP/KTM siap diunggah dengan aman.</strong>';
+      };
+    }
 
     document.getElementById('btn-cek-voucher').onclick = async function () {
       const code = document.getElementById('bk-voucher').value.trim();
@@ -749,7 +761,13 @@
                   '<p style="margin:0 0 12px">Silakan masuk atau daftar akun terlebih dahulu untuk mengatur jadwal kunjungan survey ke Grand Sujiva.</p>' +
                   '<a href="#/masuk" class="btn btn-primary">Masuk / Daftar Akun</a>' +
                 '</div>'
-              : '<form id="form-survey">' +
+              : (!(auth.user.role === 'Admin' || auth.user.has_complete_docs || (auth.user.has_ktp && auth.user.has_doc2))
+                ? '<div style="padding:18px;border-radius:12px;background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr)">' +
+                    '<strong style="color:#991B1B">' + GS.icon('lock', 15) + ' Jadwal Survey Terkunci — Wajib Unggah 2 Dokumen Identitas</strong>' +
+                    '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Lengkapi Dokumen 1 (Foto KTP Asli) dan Dokumen 2 (KTM/Kartu Kerja/Selfie KTP) di menu Profil terlebih dahulu.</p>' +
+                    '<a href="#/penghuni/profil" class="btn btn-primary">Unggah 2 Dokumen Sekarang →</a>' +
+                  '</div>'
+                : '<form id="form-survey">' +
                   '<div class="form-grid-2">' +
                     '<div class="field"><label>Nama Lengkap</label><input id="sv-nama" class="input" required value="' + GS.esc(auth.user.nama_lengkap) + '"></div>' +
                     '<div class="field"><label>No. WhatsApp</label><input id="sv-wa" class="input" required value="' + GS.esc(auth.user.no_wa || '') + '"></div>' +
@@ -765,7 +783,7 @@
                   '</div>' +
                   '<div class="field"><label>Catatan Tambahan</label><textarea id="sv-note" class="textarea" placeholder="Misal: datang bersama orang tua, ingin melihat kamar lantai 1..."></textarea></div>' +
                   '<button type="submit" class="btn btn-primary w-full">' + GS.icon('calendar', 16) + ' Kirim Jadwal Survey</button>' +
-                '</form>'
+                '</form>')
             ) +
           '</div></div>' +
 
@@ -917,8 +935,8 @@
       if (res.success && res.data) {
         GS.Store.setAuth({ token: res.data.token, user: res.data.user });
         GS.state.residentData = res.data.bootstrap;
-        GS.toast(res.message || 'Akun berhasil dibuat!', 'success');
-        location.hash = '#/';
+        GS.toast('Akun berhasil dibuat! Silakan unggah 2 dokumen identitas wajib terlebih dahulu.', 'success');
+        location.hash = '#/penghuni/profil';
       } else {
         GS.toast(res.message || 'Pendaftaran gagal.', 'error');
         btn.disabled = false; btn.textContent = 'Daftar Akun Sekarang';
