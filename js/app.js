@@ -362,12 +362,18 @@
       setTimeout(function () { checkRealtimeSync_(false); }, 120);
     });
 
-    // 3. Cek versi ringan tiap 3 detik saat aktif (0 baca Sheets, hanya baca CacheService ~150ms)
+    // 3. Cek versi ringan tiap 2.5 detik saat tab terlihat (0 baca Sheets, hanya baca CacheService ~150ms)
+    // Jika jendela hanya dipantau tanpa diklik (misal 2 jendela berdampingan), tetap sinkron otomatis!
+    let tick = 0;
     setInterval(function () {
+      tick++;
       const idleMs = Date.now() - _lastInteraction;
-      if (idleMs > 120000) return;
+      if (idleMs > 300000 && tick % 4 !== 0) return; // Setelah 5 menit idle, cek tiap 10 detik
       checkRealtimeSync_(false);
-    }, 3000);
+    }, 2500);
+
+    // 4. Langsung cek versi 600ms setelah buka halaman agar data cache lokal selalu langsung tervalidasi
+    setTimeout(function () { checkRealtimeSync_(true); }, 600);
   }
 
   // ==========================================================================
