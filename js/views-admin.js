@@ -251,7 +251,7 @@
               '<td>' + GS.esc(c.nama_paket) + '</td>' +
               '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
               '<td>' + (c.setuju_tatib_at ? '<span class="badge badge-avail">✓ Ditandatangani</span>' : '<span class="badge badge-hold">Belum TTD</span>') + '</td>' +
-              '<td style="max-width:220px;font-size:12px">' + GS.esc(c.catatan_pengajuan || '-') + '</td>' +
+              '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) + '</td>' +
               '<td><div class="flex gap-xs flex-wrap">' +
                 (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(c.no_kamar) + '\',\'' + GS.esc(c.id_kontrak) + '\')">Inventaris</button>' : '') +
@@ -262,9 +262,13 @@
   }
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
   GS.admContractAct = async function (idKontrak, mode) {
-    const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: mode, durasi_bulan: 3 });
-    if (res.success) { GS.toast(res.message, 'success'); await GS.refreshAdmin(false); GS.renderAdminPanel('kontrak'); }
-    else GS.toast(res.message, 'error');
+    const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: mode });
+    if (res.success) {
+      GS.toast(res.message, 'success');
+      await GS.refreshAdmin(false);
+      if (mode === 'COMPLETE_MOVEOUT') GS.refreshPublic(false);
+      GS.renderAdminPanel('kontrak');
+    } else GS.toast(res.message, 'error');
   };
 
   // ==========================================================================

@@ -96,7 +96,8 @@
   };
 
   function renderResHome_(rd) {
-    const k = rd.contract;
+    const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
+    const pastContracts = (rd.contracts || []).filter(function (c) { return c.status_kontrak === 'Selesai'; });
     const unpaid = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas'; });
     const unpaidTotal = unpaid.reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
     const daysLeft = k ? GS.daysUntil(k.tgl_selesai) : null;
@@ -140,7 +141,15 @@
         '</div>' +
 
         (!k
-          ? '<div class="empty-state"><p class="text-muted">E-Kontrak akan otomatis tersedia setelah booking kamar Anda disetujui Admin.</p><a href="#/" class="btn btn-primary btn-sm">Jelajahi 42 Kamar</a></div>'
+          ? '<div class="empty-state"><p class="text-muted">' + (pastContracts.length ? 'Masa hunian sebelumnya telah selesai (Check-out). Anda dapat mengajukan booking kamar baru kapan saja.' : 'E-Kontrak akan otomatis tersedia setelah booking kamar Anda disetujui Admin.') + '</p><a href="#/" class="btn btn-primary btn-sm">Jelajahi 42 Kamar</a></div>' +
+            (pastContracts.length
+              ? '<div style="margin-top:16px;border-top:1px solid var(--outline);padding-top:14px"><strong style="font-size:13px">Arsip Kontrak Sebelumnya (Selesai):</strong>' +
+                pastContracts.map(function (pc) {
+                  return '<div class="flex items-center justify-between flex-wrap gap-sm" style="padding:10px 12px;margin-top:8px;background:var(--surface);border-radius:10px;font-size:12.5px">' +
+                    '<div><strong>' + GS.esc(pc.id_kontrak) + ' • Kamar ' + GS.esc(pc.no_kamar) + '</strong> (' + GS.esc(pc.nama_paket) + ')<br><span class="text-muted">' + GS.fmtDate(pc.tgl_mulai) + ' – ' + GS.fmtDate(pc.tgl_selesai) + '</span></div>' +
+                    '<span class="badge badge-draft">Selesai</span>' +
+                  '</div>';
+                }).join('') + '</div>' : '')
           : '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:16px;max-height:200px;overflow-y:auto;font-size:13px;margin-bottom:16px">' +
               '<strong>PERJANJIAN SEWA KAMAR NO. ' + GS.esc(k.id_kontrak) + '</strong><br>' +
               'Penghuni: <strong>' + GS.esc(k.nama_penghuni) + '</strong> • Unit: <strong>Kamar ' + GS.esc(k.no_kamar) + '</strong> • Periode: <strong>' + GS.fmtDate(k.tgl_mulai) + ' s/d ' + GS.fmtDate(k.tgl_selesai) + '</strong><br><br>' +
@@ -512,7 +521,7 @@
   }
 
   function renderResRenewal_(rd) {
-    const k = rd.contract;
+    const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
     const pakets = (GS.state.publicData && GS.state.publicData.paket) || [];
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Pindah (Check-out)</h2>' +
