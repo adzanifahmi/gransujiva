@@ -645,9 +645,12 @@
     let liveRawNik = rawNikInit;
     let showFullNik = false;
 
+    const authNow = GS.Store.getAuth();
+    let liveQrSig = p.id_qr_sig || (authNow && authNow.user && authNow.user.id_qr_sig) || '';
+
     function buildIdQrText_() {
       const baseUrl = window.location.origin + window.location.pathname;
-      return baseUrl + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(p.id_user || '') + '&sig=' + encodeURIComponent(p.id_qr_sig || '');
+      return baseUrl + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(p.id_user || '') + '&sig=' + encodeURIComponent(liveQrSig || '');
     }
 
     function refreshIdCardNik_() {
@@ -659,15 +662,37 @@
       if (btnTxt) btnTxt.innerHTML = GS.icon(showFullNik ? 'eyeOff' : 'eye', 14) + (showFullNik ? ' Samarkan NIK' : ' Tampilkan NIK');
     }
 
+    function fetchLiveQrSig_() {
+      const slot = document.getElementById('idc-qr-slot');
+      if (!slot) return;
+      slot.innerHTML = '<div style="width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#0D3B2E;font-weight:700;text-align:center">Memuat<br>QR...</div>';
+      GS.api('residentBootstrap', { force: true }).then(function (r) {
+        const curSlot = document.getElementById('idc-qr-slot');
+        if (!curSlot) return;
+        const freshProf = r && r.success && r.data && r.data.profile;
+        if (freshProf && freshProf.id_qr_sig) {
+          liveQrSig = freshProf.id_qr_sig;
+          p.id_qr_sig = liveQrSig;
+          GS.state.residentData = r.data;
+          const a = GS.Store.getAuth();
+          if (a) { a.user = Object.assign({}, a.user, freshProf); GS.Store.setAuth(a); }
+          GS.Store.set('res_boot_' + p.id_user, r.data);
+          GS.renderQrInto(curSlot, buildIdQrText_(), 78);
+        } else {
+          const errTxt = (r && !r.success && r.message) ? r.message : 'Signature QR belum tersedia dari server GAS. Pastikan FiturBisnis.gs sudah di-Deploy (Versi baru).';
+          curSlot.innerHTML = '<button type="button" id="btn-retry-qr" style="width:78px;height:78px;border:none;background:#FEF2F2;color:#991B1B;font-size:9.5px;font-weight:700;border-radius:6px;padding:4px;line-height:1.25;cursor:pointer">↻ Coba<br>Muat QR</button>';
+          const bRe = document.getElementById('btn-retry-qr');
+          if (bRe) bRe.onclick = fetchLiveQrSig_;
+          GS.toast(errTxt, 'warning');
+        }
+      });
+    }
+
     const qrSlotEl = document.getElementById('idc-qr-slot');
-    if (p.id_qr_sig || GS.isDemoMode()) {
+    if (liveQrSig || GS.isDemoMode()) {
       GS.renderQrInto(qrSlotEl, buildIdQrText_(), 78);
     } else if (qrSlotEl) {
-      qrSlotEl.innerHTML = '<div style="width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#0D3B2E;font-weight:700;text-align:center">Memuat<br>QR...</div>';
-      if (!window._gsAutoSigFetched) {
-        window._gsAutoSigFetched = true;
-        GS.refreshResident(true);
-      }
+      fetchLiveQrSig_();
     }
 
     const toggleNikFn_ = function () {
