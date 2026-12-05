@@ -829,7 +829,7 @@
                 '<form id="form-survey">' +
                   '<div class="form-grid-2">' +
                     '<div class="field"><label>Nama Lengkap</label><input id="sv-nama" class="input" required value="' + GS.esc(auth.user.nama_lengkap) + '"></div>' +
-                    '<div class="field"><label>No. WhatsApp</label><input id="sv-wa" class="input" required value="' + GS.esc(auth.user.no_wa || '') + '"></div>' +
+                    '<div class="field"><label>No. WhatsApp Aktif <span style="color:var(--error)">*Wajib</span></label><input id="sv-wa" type="tel" inputmode="numeric" class="input" required minlength="9" placeholder="08xxxxxxxxxx" value="' + GS.esc(auth.user.no_wa || '') + '"><span class="field-hint">Wajib diisi agar Admin dapat langsung menghubungi Anda saat jadwal dikirim.</span></div>' +
                   '</div>' +
                   '<div class="field"><label>Kamar yang Diminati (Opsional)</label>' +
                     '<select id="sv-kamar" class="select"><option value="Rekomendasi Admin">Bebas / Rekomendasi Admin</option>' +
@@ -841,7 +841,7 @@
                     '<div class="field"><label>Jam Kunjungan</label><select id="sv-jam" class="select"><option>09:00 WIB</option><option>10:00 WIB</option><option>11:00 WIB</option><option>13:00 WIB</option><option>14:00 WIB</option><option>15:00 WIB</option><option>16:00 WIB</option></select></div>' +
                   '</div>' +
                   '<div class="field"><label>Catatan Tambahan</label><textarea id="sv-note" class="textarea" placeholder="Misal: datang bersama orang tua, ingin melihat kamar lantai 1..."></textarea></div>' +
-                  '<button type="submit" class="btn btn-primary w-full">' + GS.icon('calendar', 16) + ' Kirim Jadwal Survey</button>' +
+                  '<button type="submit" id="btn-sv-submit" class="btn btn-primary w-full">' + GS.icon('calendar', 16) + ' Kirim Jadwal Survey</button>' +
                 '</form>'
             ) +
           '</div></div>' +
@@ -870,25 +870,50 @@
 
     const form = document.getElementById('form-survey');
     if (form) {
+      const svWaEl = document.getElementById('sv-wa');
+      if (svWaEl && !svWaEl.value.trim()) {
+        svWaEl.style.borderColor = 'var(--secondary)';
+        svWaEl.focus();
+      }
       form.onsubmit = async function (e) {
         e.preventDefault();
+        const waVal = GS.normalizeWa(document.getElementById('sv-wa').value);
+        if (!waVal || waVal.length < 9) {
+          GS.toast('Wajib isi Nomor WhatsApp aktif (minimal 9 digit, misal 08xxxxxxxxxx) agar Admin dapat langsung menghubungi Anda.', 'error');
+          if (svWaEl) svWaEl.focus();
+          return;
+        }
+        const btnSv = document.getElementById('btn-sv-submit');
+        if (btnSv) { btnSv.disabled = true; btnSv.textContent = 'Mengirim Jadwal Survey...'; }
         const res = await GS.api('createSurvey', {
           nama: document.getElementById('sv-nama').value,
-          no_wa: document.getElementById('sv-wa').value,
+          no_wa: waVal,
           no_kamar_minat: document.getElementById('sv-kamar').value,
           tgl_survey: document.getElementById('sv-tgl').value,
           jam_survey: document.getElementById('sv-jam').value,
           catatan: document.getElementById('sv-note').value
         });
         if (res.success) {
-          if (GS.state.residentData && res.data) {
-            GS.state.residentData.surveys = [res.data].concat(GS.state.residentData.surveys || []);
+          // Sinkronkan No. WA yang diisi ke sesi & profil lokal agar langsung tersimpan
+          const curAuth = GS.Store.getAuth();
+          if (curAuth && curAuth.user && !curAuth.user.no_wa) {
+            curAuth.user.no_wa = waVal;
+            GS.Store.setAuth(curAuth);
+          }
+          if (GS.state.residentData) {
+            if (GS.state.residentData.profile && !GS.state.residentData.profile.no_wa) {
+              GS.state.residentData.profile.no_wa = waVal;
+            }
+            if (res.data) {
+              GS.state.residentData.surveys = [res.data].concat(GS.state.residentData.surveys || []);
+            }
           }
           GS.toast(res.message, 'success');
           GS.refreshResident(false);
           location.hash = '#/penghuni/booking';
         } else {
-          GS.toast(res.message, 'error');
+          GS.toast(res.message || 'Gagal mengirim jadwal survey.', 'error');
+          if (btnSv) { btnSv.disabled = false; btnSv.innerHTML = GS.icon('calendar', 16) + ' Kirim Jadwal Survey'; }
         }
       };
     }
