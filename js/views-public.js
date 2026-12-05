@@ -975,6 +975,11 @@
 
     document.getElementById('app-shell').innerHTML = html;
 
+    // Pre-fetch challenge WebAuthn diam-diam saat halaman Masuk terbuka agar tap Face ID jalan 0ms!
+    if (bioSupported && localPasskeys.length && !isDemo) {
+      GS.Passkey.prefetchLogin();
+    }
+
     const authTabs = document.getElementById('auth-tabs');
     const tabL = document.getElementById('tab-login');
     const tabR = document.getElementById('tab-reg');

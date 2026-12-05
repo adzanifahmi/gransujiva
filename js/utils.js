@@ -1431,6 +1431,9 @@ window.GS = window.GS || {};
     try { localStorage.setItem(PK_LOCAL_KEY, JSON.stringify((arr || []).slice(0, 8))); } catch (e) {}
   }
 
+  let _pkPrefetch = null;
+  let _pkPrefetchPromise = null;
+
   GS.Passkey = {
     isSupported: function () {
       return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
@@ -1466,6 +1469,25 @@ window.GS = window.GS || {};
     forgetLocal: function (id) {
       pkSaveLocal_(pkGetLocal_().filter(function (c) { return c.id !== id; }));
     },
+    prefetchLogin: function () {
+      if (!this.isSupported()) return;
+      const localIds = this.getLocalCreds().map(function (c) { return c.id; });
+      if (!localIds.length) return;
+      if (_pkPrefetch && (Date.now() - _pkPrefetch.at) < 120000) return;
+      if (_pkPrefetchPromise) return;
+      _pkPrefetchPromise = GS.api('passkeyLoginOptions', {
+        rpId: location.hostname,
+        origin: location.origin,
+        identifier: '',
+        knownIds: localIds
+      }).then(function (res) {
+        if (res && res.success && res.data) {
+          _pkPrefetch = { data: res.data, at: Date.now() };
+        }
+      }).catch(function () {}).finally(function () {
+        _pkPrefetchPromise = null;
+      });
+    },
     register: async function (customLabel) {
       if (!this.isSupported()) {
         return { success: false, message: 'Browser/perangkat ini belum mendukung login Face ID / Sidik Jari (wajib HTTPS).' };
@@ -1491,8 +1513,9 @@ window.GS = window.GS || {};
           residentKey: 'preferred',
           userVerification: 'required'
         },
+        hints: ['client-device'],
         excludeCredentials: (o.excludeIds || []).map(function (id) {
-          return { type: 'public-key', id: pkB64uToBuf_(id) };
+          return { type: 'public-key', id: pkB64uToBuf_(id), transports: ['internal'] };
         }),
         timeout: 60000,
         attestation: 'none'
@@ -1536,25 +1559,37 @@ window.GS = window.GS || {};
       const rpId = location.hostname;
       const origin = location.origin;
       const localIds = this.getLocalCreds().map(function (c) { return c.id; });
-      const optRes = await GS.api('passkeyLoginOptions', {
-        rpId: rpId,
-        origin: origin,
-        identifier: String(identifier || '').trim(),
-        knownIds: localIds
-      });
-      if (!optRes || !optRes.success || !optRes.data) {
-        return { success: false, message: (optRes && optRes.message) || 'Gagal memulai login biometrik.' };
+      const idf = String(identifier || '').trim();
+
+      // Gunakan challenge yang sudah di-prefetch agar navigator.credentials.get langsung jalan 0ms di dalam gestur klik!
+      let o = null;
+      if (!idf && _pkPrefetch && (Date.now() - _pkPrefetch.at) < 145000) {
+        o = _pkPrefetch.data;
+        _pkPrefetch = null;
+      } else {
+        _pkPrefetch = null;
+        const optRes = await GS.api('passkeyLoginOptions', {
+          rpId: rpId,
+          origin: origin,
+          identifier: idf,
+          knownIds: localIds
+        });
+        if (!optRes || !optRes.success || !optRes.data) {
+          return { success: false, message: (optRes && optRes.message) || 'Gagal memulai login biometrik.' };
+        }
+        o = optRes.data;
       }
-      const o = optRes.data;
+
       const getOpt = {
         challenge: pkB64uToBuf_(o.challenge),
         rpId: o.rpId || rpId,
         userVerification: 'required',
+        hints: ['client-device'],
         timeout: 60000
       };
       if (Array.isArray(o.allowIds) && o.allowIds.length) {
         getOpt.allowCredentials = o.allowIds.map(function (id) {
-          return { type: 'public-key', id: pkB64uToBuf_(id) };
+          return { type: 'public-key', id: pkB64uToBuf_(id), transports: ['internal'] };
         });
       }
 
@@ -1562,6 +1597,8 @@ window.GS = window.GS || {};
       try {
         assertion = await navigator.credentials.get({ publicKey: getOpt });
       } catch (err) {
+        // Siapkan ulang prefetch untuk percobaan berikutnya
+        this.prefetchLogin();
         if (err && err.name === 'NotAllowedError') {
           return { success: false, message: localIds.length ? 'Verifikasi Face ID / Sidik Jari dibatalkan.' : 'Belum ada Face ID / Sidik Jari terdaftar di perangkat ini. Masuk dulu pakai sandi lalu aktifkan di tombol Face ID.' };
         }
@@ -1580,8 +1617,9 @@ window.GS = window.GS || {};
       if (verRes && verRes.success && verRes.data && verRes.data.user) {
         const u = verRes.data.user;
         this.rememberLocal(credId, this.getDeviceLabel(), u.username || u.email || u.nama_lengkap);
-      } else if (verRes && verRes.code === 'NO_PASSKEY') {
-        this.forgetLocal(credId);
+      } else {
+        if (verRes && verRes.code === 'NO_PASSKEY') this.forgetLocal(credId);
+        this.prefetchLogin();
       }
       return verRes;
     }
