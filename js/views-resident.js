@@ -647,7 +647,7 @@
 
     function buildIdQrText_() {
       const baseUrl = window.location.origin + window.location.pathname;
-      return baseUrl + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(p.id_user || '') + '&sig=' + encodeURIComponent(p.id_qr_sig || 'VALID');
+      return baseUrl + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(p.id_user || '') + '&sig=' + encodeURIComponent(p.id_qr_sig || '');
     }
 
     function refreshIdCardNik_() {
@@ -659,7 +659,16 @@
       if (btnTxt) btnTxt.innerHTML = GS.icon(showFullNik ? 'eyeOff' : 'eye', 14) + (showFullNik ? ' Samarkan NIK' : ' Tampilkan NIK');
     }
 
-    GS.renderQrInto(document.getElementById('idc-qr-slot'), buildIdQrText_(), 78);
+    const qrSlotEl = document.getElementById('idc-qr-slot');
+    if (p.id_qr_sig || GS.isDemoMode()) {
+      GS.renderQrInto(qrSlotEl, buildIdQrText_(), 78);
+    } else if (qrSlotEl) {
+      qrSlotEl.innerHTML = '<div style="width:78px;height:78px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#0D3B2E;font-weight:700;text-align:center">Memuat<br>QR...</div>';
+      if (!window._gsAutoSigFetched) {
+        window._gsAutoSigFetched = true;
+        GS.refreshResident(true);
+      }
+    }
 
     const toggleNikFn_ = function () {
       if (!liveRawNik) return GS.toast('Unggah & pindai foto e-KTP terlebih dahulu untuk menampilkan NIK.', 'info');
