@@ -111,6 +111,16 @@ window.GS = window.GS || {};
     return Math.ceil((d.getTime() - Date.now()) / 86400000);
   };
 
+  GS.calendarDayDiff = function (dateStr) {
+    const s = String(dateStr || '').slice(0, 10);
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Math.round((target.getTime() - today.getTime()) / 86400000);
+  };
+
   GS.fmtCountdown = function (iso) {
     if (!iso) return '-';
     const diff = new Date(iso).getTime() - Date.now();

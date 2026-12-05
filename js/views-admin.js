@@ -278,7 +278,9 @@
             return '<tr>' +
               '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
               '<td>' + GS.esc(c.nama_paket) + (Number(c.harga_flat_bulanan) > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(c.harga_flat_bulanan) + '/bln</span>' : '') + '</td>' +
-              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
+              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' +
+                ((c.status_kontrak !== 'Selesai' && GS.calendarDayDiff(c.tgl_mulai) > 0) ? '<br><span class="badge badge-hold">Belum Mulai Huni (H-' + GS.calendarDayDiff(c.tgl_mulai) + ')</span>' : '') +
+                (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
               '<td>' +
                 (c.setuju_tatib_at
                   ? '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px">' +

@@ -78,6 +78,7 @@
             '</div>' +
             '<div class="topbar-actions">' +
               (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: e-KTP)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' e-KTP Terverifikasi</span>')) +
+              '<a href="https://wa.me/6281333665524?text=' + encodeURIComponent('Halo Bu Ella, saya ' + (u.nama_lengkap || 'Penghuni') + (u.no_kamar_aktif ? (' (Kamar ' + u.no_kamar_aktif + ')') : '') + ' dari Grand Sujiva, izin bertanya...') + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A" title="Chat WhatsApp Bu Ella (Ibu Kos Grand Sujiva)">' + GS.icon('phone', 14) + ' WA Bu Ella</a>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
@@ -107,7 +108,19 @@
     const pastContracts = (rd.contracts || []).filter(function (c) { return c.status_kontrak === 'Selesai'; });
     const unpaid = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; });
     const unpaidTotal = unpaid.reduce(function (a, b) { return a + Number(b.nominal_tagihan || 0); }, 0);
-    const daysLeft = k ? GS.daysUntil(k.tgl_selesai) : null;
+    const daysToStart = k ? GS.calendarDayDiff(k.tgl_mulai) : null;
+    const daysLeft = k ? GS.calendarDayDiff(k.tgl_selesai) : null;
+    const notStartedYet = !!(k && daysToStart !== null && daysToStart > 0);
+    const masaValHtml = !k
+      ? '-'
+      : (notStartedYet
+          ? '<span style="color:var(--secondary-text)">Belum Berjalan</span>'
+          : (daysLeft > 0 ? (daysLeft + ' Hari') : (daysLeft === 0 ? 'Hari Terakhir' : '<span style="color:var(--error)">Jatuh Tempo</span>')));
+    const masaSubHtml = !k
+      ? 'Belum memiliki kontrak aktif'
+      : (notStartedYet
+          ? ('Mulai huni: <strong>' + GS.fmtDate(k.tgl_mulai) + '</strong> (' + daysToStart + ' hari lagi) • s/d ' + GS.fmtDate(k.tgl_selesai))
+          : ('Berakhir: ' + GS.fmtDate(k.tgl_selesai) + ' (' + GS.esc(k.nama_paket) + ')'));
     const rules = (rd.settings && Array.isArray(rd.settings.TATA_TERTIB)) ? rd.settings.TATA_TERTIB : [];
 
     const body =
@@ -119,8 +132,8 @@
         '</div>' +
         '<div class="kpi-card">' +
           '<div class="kpi-label">MASA SEWA &amp; KONTRAK</div>' +
-          '<div class="kpi-val">' + (k ? (daysLeft > 0 ? (daysLeft + ' Hari') : 'Jatuh Tempo') : '-') + '</div>' +
-          '<div class="kpi-sub">' + (k ? ('Berakhir: ' + GS.fmtDate(k.tgl_selesai) + ' (' + GS.esc(k.nama_paket) + ')') : 'Belum memiliki kontrak aktif') + '</div>' +
+          '<div class="kpi-val">' + masaValHtml + '</div>' +
+          '<div class="kpi-sub">' + masaSubHtml + '</div>' +
         '</div>' +
         '<div class="kpi-card">' +
           '<div class="kpi-label">TAGIHAN BELUM LUNAS</div>' +
