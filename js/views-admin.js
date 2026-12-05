@@ -2230,103 +2230,354 @@
   // ==========================================================================
   // MENU 13: REKAP & LAPORAN (GRAFIK CHART.JS LAZY + EXPORT EXCEL & PDF)
   // ==========================================================================
+  // ==========================================================================
+  // MENU 14: REKAP & LAPORAN KEUANGAN (Filter Bulan, Bagan, Export Excel & PDF Profesional)
+  // ==========================================================================
+  const LAP_BLN_ = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const LAP_BLN_S_ = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const LAP_PAL_IN_ = ['#0D3B2E', '#C6A463', '#16A34A', '#0F2942', '#8B6B2B', '#64748B', '#0EA5E9'];
+  const LAP_PAL_OUT_ = ['#EF4444', '#F97316', '#EAB308', '#B91C1C', '#B45309', '#64748B', '#A855F7'];
+
+  function lapMonthLabel_(key, short) {
+    if (!key || key === 'ALL') return 'Semua Periode';
+    const p = String(key).split('-');
+    const mi = Number(p[1]) - 1;
+    return ((short ? LAP_BLN_S_ : LAP_BLN_)[mi] || p[1]) + ' ' + p[0];
+  }
+  function lapMonthKey_(v) {
+    if (!v) return '';
+    const s = String(v);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s.slice(0, 7);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function lapDay_(v) {
+    const s = String(v || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return Number(s.slice(8, 10));
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? 1 : d.getDate();
+  }
+  function lapTs_(v) {
+    const t = new Date(String(v || '')).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+  function lapPrevKey_(key) {
+    const p = String(key).split('-');
+    let y = Number(p[0]), m = Number(p[1]) - 1;
+    if (m < 1) { y -= 1; m = 12; }
+    return y + '-' + String(m).padStart(2, '0');
+  }
+  function lapFmtPct_(v) {
+    const n = Number(v) || 0;
+    return (Math.round(n * 10) / 10).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%';
+  }
+  function lapShortRp_(n) {
+    const v = Number(n) || 0;
+    if (Math.abs(v) >= 1000000) return (Math.round(v / 100000) / 10).toLocaleString('id-ID') + ' jt';
+    if (Math.abs(v) >= 1000) return Math.round(v / 1000).toLocaleString('id-ID') + ' rb';
+    return String(Math.round(v));
+  }
+  function lapJenis_(s) {
+    return String(s || 'Lainnya').replace(/\s*\(.*$/, '').trim() || 'Lainnya';
+  }
+  function lapSum_(list) {
+    const o = { in: 0, out: 0, byJenis: {}, byKat: {}, count: list.length };
+    list.forEach(function (t) {
+      if (t.tipe === 'in') { o.in += t.nominal; o.byJenis[t.jenis] = (o.byJenis[t.jenis] || 0) + t.nominal; }
+      else { o.out += t.nominal; o.byKat[t.kat] = (o.byKat[t.kat] || 0) + t.nominal; }
+    });
+    o.laba = o.in - o.out;
+    o.pctPeng = o.in > 0 ? (o.out / o.in * 100) : 0;
+    o.pctLaba = o.in > 0 ? (o.laba / o.in * 100) : 0;
+    return o;
+  }
+  function lapRank_(map, total) {
+    return Object.keys(map).map(function (n) {
+      return { nama: n, total: map[n], pct: total > 0 ? (map[n] / total * 100) : 0 };
+    }).sort(function (a, b) { return b.total - a.total; });
+  }
+  function lapSeries_(list, monthKey) {
+    if (monthKey === 'ALL') {
+      const m = {};
+      list.forEach(function (t) {
+        if (!t.mk) return;
+        const r = m[t.mk] = m[t.mk] || { in: 0, out: 0 };
+        if (t.tipe === 'in') r.in += t.nominal; else r.out += t.nominal;
+      });
+      return Object.keys(m).sort().map(function (mk) { return { label: lapMonthLabel_(mk, true), in: m[mk].in, out: m[mk].out }; });
+    }
+    const w = [
+      { label: 'Mgg 1 (1–7)', in: 0, out: 0 }, { label: 'Mgg 2 (8–14)', in: 0, out: 0 },
+      { label: 'Mgg 3 (15–21)', in: 0, out: 0 }, { label: 'Mgg 4 (22–28)', in: 0, out: 0 },
+      { label: 'Mgg 5 (29+)', in: 0, out: 0 }
+    ];
+    list.forEach(function (t) {
+      const idx = Math.min(4, Math.max(0, Math.ceil((t.day || 1) / 7) - 1));
+      if (t.tipe === 'in') w[idx].in += t.nominal; else w[idx].out += t.nominal;
+    });
+    return w;
+  }
+  function lapDelta_(cur, prev, prevLabel) {
+    if (!(prev > 0)) return '';
+    const d = (cur - prev) / prev * 100;
+    const up = d >= 0;
+    return '<span style="color:' + (up ? '#166534' : '#B91C1C') + ';font-weight:700">' + (up ? '▲ ' : '▼ ') + lapFmtPct_(Math.abs(d)) + '</span> vs ' + GS.esc(prevLabel);
+  }
+  function lapVBars_(series) {
+    if (!series.length) return '<div style="color:#888;font-size:11px;padding:30px 0;text-align:center">Belum ada transaksi pada periode ini.</div>';
+    const max = Math.max(1, Math.max.apply(null, series.map(function (s) { return Math.max(s.in, s.out); })));
+    return '<div style="display:flex;align-items:flex-end;gap:8px;height:130px;border-bottom:1.5px solid #94A3B8;padding:0 4px">' +
+      series.map(function (s) {
+        return '<div style="flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px">' +
+          '<div style="width:40%;max-width:28px;height:' + (s.in / max * 100).toFixed(1) + '%;min-height:' + (s.in > 0 ? 2 : 0) + 'px;background:#0D3B2E;border-radius:3px 3px 0 0"></div>' +
+          '<div style="width:40%;max-width:28px;height:' + (s.out / max * 100).toFixed(1) + '%;min-height:' + (s.out > 0 ? 2 : 0) + 'px;background:#EF4444;border-radius:3px 3px 0 0"></div>' +
+        '</div>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;padding:5px 4px 0">' +
+      series.map(function (s) {
+        return '<div style="flex:1;text-align:center;font-size:9.5px;line-height:1.35"><div style="font-weight:700;color:#334155">' + GS.esc(s.label) + '</div>' +
+          '<div style="color:#166534">' + lapShortRp_(s.in) + '</div><div style="color:#B91C1C">' + lapShortRp_(s.out) + '</div></div>';
+      }).join('') + '</div>' +
+      '<div style="display:flex;gap:14px;justify-content:center;margin-top:7px;font-size:10px;color:#475569">' +
+        '<span><span style="display:inline-block;width:9px;height:9px;background:#0D3B2E;border-radius:2px;margin-right:4px"></span>Pemasukan</span>' +
+        '<span><span style="display:inline-block;width:9px;height:9px;background:#EF4444;border-radius:2px;margin-right:4px"></span>Pengeluaran</span>' +
+      '</div>';
+  }
+  function lapHBars_(rows, pal) {
+    if (!rows.length) return '<div style="color:#888;font-size:11px;padding:10px 0">Belum ada data pada periode ini.</div>';
+    return rows.map(function (r, i) {
+      return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px"><span>' + GS.esc(r.nama) + '</span>' +
+        '<span style="white-space:nowrap"><strong>' + lapFmtPct_(r.pct) + '</strong> · ' + GS.rp(r.total) + '</span></div>' +
+        '<div style="height:8px;background:#E2E8F0;border-radius:99px;overflow:hidden;margin-top:2px"><div style="height:100%;width:' + Math.min(100, r.pct).toFixed(1) + '%;background:' + pal[i % pal.length] + '"></div></div></div>';
+    }).join('');
+  }
+
+  function lapBuildPdf_(c) {
+    const s = c.sum;
+    const kpiBox = function (label, val, sub, color, bg) {
+      return '<div style="flex:1;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;background:' + bg + '">' +
+        '<div style="font-size:9px;letter-spacing:.6px;font-weight:700;color:#64748B;text-transform:uppercase">' + label + '</div>' +
+        '<div style="font-size:16px;font-weight:800;color:' + color + ';margin-top:3px">' + val + '</div>' +
+        '<div style="font-size:10px;color:#475569;margin-top:2px">' + sub + '</div></div>';
+    };
+    const secTitle = function (t) {
+      return '<div style="font-size:12px;font-weight:800;color:#0D3B2E;text-transform:uppercase;letter-spacing:.5px;border-left:4px solid #C6A463;padding-left:8px;margin:18px 0 9px">' + t + '</div>';
+    };
+    const narasi = 'Pada periode <strong>' + GS.esc(c.label) + '</strong>, Grand Sujiva mencatat pemasukan sebesar <strong>' + GS.rp(s.in) + '</strong> dengan pengeluaran operasional <strong>' + GS.rp(s.out) + '</strong> (' + lapFmtPct_(s.pctPeng) + ' dari pemasukan). ' +
+      'Laba bersih yang diperoleh adalah <strong>' + GS.rp(s.laba) + '</strong> dengan margin <strong>' + lapFmtPct_(s.pctLaba) + '</strong>.' +
+      (c.prev && c.prev.in > 0 ? (' Dibanding ' + GS.esc(c.prevLabel) + ', pemasukan ' + (s.in >= c.prev.in ? 'naik ' : 'turun ') + lapFmtPct_(Math.abs((s.in - c.prev.in) / c.prev.in * 100)) + '.') : '');
+
+    const floorsHtml = c.floors.map(function (f) {
+      const pct = f.total > 0 ? (f.terisi / f.total * 100) : 0;
+      return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Lantai ' + f.lt + '</span><span><strong>' + lapFmtPct_(pct) + '</strong> · ' + f.terisi + ' terisi, ' + f.dipesan + ' dipesan, ' + f.kosong + ' kosong (dari ' + f.total + ')</span></div>' +
+        '<div style="height:8px;background:#E2E8F0;border-radius:99px;overflow:hidden;margin-top:2px"><div style="height:100%;width:' + pct.toFixed(1) + '%;background:#0F2942"></div></div></div>';
+    }).join('');
+
+    const rowsHtml = c.rows.map(function (t, i) {
+      return '<tr style="background:' + (i % 2 ? '#F8FAFC' : '#fff') + '">' +
+        '<td style="padding:6px 8px;white-space:nowrap">' + GS.fmtDate(t.date) + '</td>' +
+        '<td style="padding:6px 8px;font-weight:700;color:' + (t.tipe === 'in' ? '#166534' : '#B91C1C') + '">' + (t.tipe === 'in' ? 'Pemasukan' : 'Pengeluaran') + '</td>' +
+        '<td style="padding:6px 8px">' + GS.esc(t.ket) + '</td>' +
+        '<td style="padding:6px 8px">' + GS.esc(t.kat) + '</td>' +
+        '<td style="padding:6px 8px;text-align:right;white-space:nowrap;font-weight:700;color:' + (t.tipe === 'in' ? '#166534' : '#B91C1C') + '">' + (t.tipe === 'in' ? '+ ' : '− ') + GS.rp(t.nominal) + '</td></tr>';
+    }).join('');
+
+    return '<style>.lp, .lp *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}.lp table{width:100%;border-collapse:collapse}.lp thead{display:table-header-group}.lp tr{page-break-inside:avoid}.lp .nb{page-break-inside:avoid}</style>' +
+      '<div class="lp" style="font-size:11.5px;color:#0F172A;padding:6px">' +
+        '<div style="background:linear-gradient(135deg,#0D3B2E,#14573F);color:#fff;border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px">' +
+          '<div style="display:flex;align-items:center;gap:12px"><img src="assets/logo.png" style="width:46px;height:46px;border-radius:10px;background:#fff;padding:3px" alt="">' +
+            '<div><div style="font-size:17px;font-weight:800;letter-spacing:.6px">LAPORAN KEUANGAN</div><div style="font-size:11px;opacity:.9">Grand Sujiva — Kos Putri Eksklusif Malang</div></div></div>' +
+          '<div style="text-align:right"><div style="font-size:9px;opacity:.8;letter-spacing:.6px">PERIODE LAPORAN</div><div style="font-size:15px;font-weight:800;color:#E7CF9B">' + GS.esc(c.label) + '</div><div style="font-size:9.5px;opacity:.85">Dicetak ' + GS.fmtDateTime(new Date()) + '</div></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:9px;margin-top:12px" class="nb">' +
+          kpiBox('Total Pemasukan', GS.rp(s.in), s.count ? (c.nIn + ' transaksi lunas') : 'Belum ada transaksi', '#166534', '#F0FDF4') +
+          kpiBox('Total Pengeluaran', GS.rp(s.out), lapFmtPct_(s.pctPeng) + ' dari pemasukan', '#B91C1C', '#FEF2F2') +
+          kpiBox('Laba Bersih', GS.rp(s.laba), 'Margin ' + lapFmtPct_(s.pctLaba), s.laba < 0 ? '#B91C1C' : '#0D3B2E', '#ECFDF5') +
+          kpiBox('Okupansi Saat Ini', (c.k.okupansiPersen || 0) + '%', (c.k.terisi || 0) + ' dari ' + (c.k.totalUnit || 42) + ' unit', '#0F2942', '#EFF6FF') +
+        '</div>' +
+        secTitle('Ringkasan Analisis') +
+        '<div style="line-height:1.65;color:#334155" class="nb">' + narasi + '</div>' +
+        '<div class="nb" style="margin-top:10px"><div style="display:flex;height:20px;border-radius:99px;overflow:hidden;background:#E2E8F0">' +
+          '<div style="width:' + Math.max(0, Math.min(100, s.pctLaba)).toFixed(1) + '%;background:#16A34A;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">' + (s.pctLaba >= 10 ? ('Laba ' + lapFmtPct_(s.pctLaba)) : '') + '</div>' +
+          '<div style="width:' + Math.max(0, Math.min(100, s.pctPeng)).toFixed(1) + '%;background:#EF4444;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">' + (s.pctPeng >= 10 ? ('Pengeluaran ' + lapFmtPct_(s.pctPeng)) : '') + '</div>' +
+        '</div><div style="font-size:9.5px;color:#64748B;margin-top:3px">Komposisi total pemasukan: laba bersih vs pengeluaran</div></div>' +
+        secTitle('Bagan ' + (c.mode === 'ALL' ? 'Arus Kas per Bulan' : 'Arus Kas per Minggu')) +
+        '<div class="nb" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px">' + lapVBars_(c.series) + '</div>' +
+        '<div style="display:flex;gap:12px;margin-top:6px">' +
+          '<div class="nb" style="flex:1"><div style="font-size:12px;font-weight:800;color:#0D3B2E;text-transform:uppercase;border-left:4px solid #C6A463;padding-left:8px;margin:12px 0 9px">Pemasukan per Jenis</div>' + lapHBars_(c.jenisRank, LAP_PAL_IN_) + '</div>' +
+          '<div class="nb" style="flex:1"><div style="font-size:12px;font-weight:800;color:#0D3B2E;text-transform:uppercase;border-left:4px solid #C6A463;padding-left:8px;margin:12px 0 9px">Pengeluaran per Kategori</div>' + lapHBars_(c.katRank, LAP_PAL_OUT_) + '</div>' +
+        '</div>' +
+        '<div class="nb">' + secTitle('Okupansi per Lantai (Kondisi Saat Dicetak)') + floorsHtml + '</div>' +
+        secTitle('Rincian Transaksi') +
+        '<table style="font-size:10.5px"><thead><tr style="background:#0D3B2E;color:#fff">' +
+          '<th style="padding:7px 8px;text-align:left">Tanggal</th><th style="padding:7px 8px;text-align:left">Tipe</th><th style="padding:7px 8px;text-align:left">Keterangan</th><th style="padding:7px 8px;text-align:left">Kamar / Kategori</th><th style="padding:7px 8px;text-align:right">Nominal</th></tr></thead><tbody>' +
+          (rowsHtml || '<tr><td colspan="5" style="padding:14px;text-align:center;color:#888">Tidak ada transaksi pada periode ini.</td></tr>') +
+          '<tr style="background:#F1F5F9;font-weight:800"><td colspan="4" style="padding:7px 8px;text-align:right">Total Pemasukan</td><td style="padding:7px 8px;text-align:right;color:#166534">' + GS.rp(s.in) + '</td></tr>' +
+          '<tr style="background:#F1F5F9;font-weight:800"><td colspan="4" style="padding:7px 8px;text-align:right">Total Pengeluaran</td><td style="padding:7px 8px;text-align:right;color:#B91C1C">' + GS.rp(s.out) + '</td></tr>' +
+          '<tr style="background:#0D3B2E;color:#fff;font-weight:800"><td colspan="4" style="padding:8px;text-align:right">LABA BERSIH (' + lapFmtPct_(s.pctLaba) + ')</td><td style="padding:8px;text-align:right;color:#E7CF9B">' + GS.rp(s.laba) + '</td></tr>' +
+        '</tbody></table>' +
+        '<div class="nb" style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;gap:20px">' +
+          '<div style="font-size:9.5px;color:#64748B;max-width:60%;line-height:1.5">Laporan ini dihasilkan otomatis oleh sistem Grand Sujiva berdasarkan transaksi berstatus <strong>Lunas</strong> (dikelompokkan menurut tanggal pembayaran diterima) dan catatan pengeluaran operasional.</div>' +
+          '<div style="text-align:center;font-size:11px"><div>Mengetahui,</div><div style="font-weight:700">Manajemen Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:170px;font-size:10px;color:#64748B">Tanda tangan &amp; nama terang</div></div>' +
+        '</div>' +
+      '</div>';
+  }
+
   function renderAdmLaporan_(el, adm) {
     const k = adm.kpi || {};
-    const paidBills = (adm.bills || []).filter(function (b) { return b.status_bayar === 'Lunas'; });
-    const expenses = adm.expenses || [];
+    admState.chartInstances.forEach(function (ch) { try { ch.destroy(); } catch (e) {} });
+    admState.chartInstances = [];
+    const token = admState.lapToken = (admState.lapToken || 0) + 1;
 
-    const pemTot = Number(k.pemasukan) || 0;
-    const pengTot = Number(k.pengeluaran) || 0;
-    const labaTot = (k.labaBersih !== undefined && k.labaBersih !== null) ? Number(k.labaBersih) : (pemTot - pengTot);
-    const pctPeng = pemTot > 0 ? (pengTot / pemTot * 100) : 0;
-    const pctLaba = pemTot > 0 ? (labaTot / pemTot * 100) : 0;
-    function fmtPct_(v) {
-      const n = Number(v) || 0;
-      return (Math.round(n * 10) / 10).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%';
-    }
-    const catMap = {};
-    expenses.forEach(function (e) { const nm = String(e.kategori || 'Lainnya'); catMap[nm] = (catMap[nm] || 0) + (Number(e.nominal) || 0); });
-    const catRows = Object.keys(catMap).map(function (nm) {
-      return { nama: nm, total: catMap[nm], pctPeng: pengTot > 0 ? (catMap[nm] / pengTot * 100) : 0, pctPem: pemTot > 0 ? (catMap[nm] / pemTot * 100) : 0 };
-    }).sort(function (a, b) { return b.total - a.total; });
+    // 1) Normalisasi seluruh transaksi (pemasukan = tagihan Lunas berdasar tgl_lunas, pengeluaran = catatan pengeluaran)
+    const tx = [];
+    (adm.bills || []).filter(function (b) { return b.status_bayar === 'Lunas'; }).forEach(function (b) {
+      const d = b.tgl_lunas || b.jatuh_tempo;
+      tx.push({ tipe: 'in', date: d, mk: lapMonthKey_(d), day: lapDay_(d), ts: lapTs_(d), ref: b.id_tagihan, ket: (b.jenis_tagihan || 'Tagihan') + ' — ' + (b.nama_penghuni || ''), kat: 'Kamar ' + b.no_kamar, jenis: lapJenis_(b.jenis_tagihan), nominal: Number(b.nominal_tagihan) || 0 });
+    });
+    (adm.expenses || []).forEach(function (e) {
+      tx.push({ tipe: 'out', date: e.tanggal, mk: lapMonthKey_(e.tanggal), day: lapDay_(e.tanggal), ts: lapTs_(e.tanggal), ref: e.id_pengeluaran, ket: e.deskripsi || e.kategori || 'Pengeluaran', kat: e.kategori || 'Lainnya', jenis: '', nominal: Number(e.nominal) || 0 });
+    });
+
+    // 2) Daftar bulan tersedia + pilihan aktif
+    const monthSet = {};
+    tx.forEach(function (t) { if (t.mk) monthSet[t.mk] = true; });
+    const nowD = new Date();
+    monthSet[nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0')] = true;
+    const months = Object.keys(monthSet).sort().reverse();
+    let sel = admState.lapMonth || 'ALL';
+    if (sel !== 'ALL' && !monthSet[sel]) sel = 'ALL';
+    admState.lapMonth = sel;
+
+    const list = (sel === 'ALL' ? tx.slice() : tx.filter(function (t) { return t.mk === sel; })).sort(function (a, b) { return b.ts - a.ts; });
+    const sum = lapSum_(list);
+    const label = lapMonthLabel_(sel);
+    const prevKey = sel === 'ALL' ? '' : lapPrevKey_(sel);
+    const prevSum = prevKey ? lapSum_(tx.filter(function (t) { return t.mk === prevKey; })) : null;
+    const prevLabel = prevKey ? lapMonthLabel_(prevKey, true) : '';
+    const jenisRank = lapRank_(sum.byJenis, sum.in);
+    const katRank = lapRank_(sum.byKat, sum.out);
+    const series = lapSeries_(list, sel);
+    const nIn = list.filter(function (t) { return t.tipe === 'in'; }).length;
+    const rooms = adm.rooms || [];
+    const floors = [1, 2, 3].map(function (lt) {
+      const rs = rooms.filter(function (r) { return Number(r.lantai) === lt; });
+      return {
+        lt: lt, total: rs.length,
+        terisi: rs.filter(function (r) { return r.status === 'Terisi'; }).length,
+        dipesan: rs.filter(function (r) { return r.status === 'Dipesan'; }).length,
+        kosong: rs.filter(function (r) { return r.status === 'Kosong'; }).length
+      };
+    });
+
+    const labaClr = sum.laba < 0 ? 'var(--error)' : 'var(--primary)';
+    const dIn = prevSum ? lapDelta_(sum.in, prevSum.in, prevLabel) : '';
+    const dLaba = prevSum ? lapDelta_(sum.laba, prevSum.laba, prevLabel) : '';
 
     el.innerHTML =
       '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
-        '<div><h3 style="margin:0">Rekap Keuangan &amp; Analitik Okupansi</h3><span class="text-muted" style="font-size:12.5px">Data real-time dari transaksi lunas dan pengeluaran operasional.</span></div>' +
-        '<div class="flex gap-xs">' +
+        '<div><h3 style="margin:0">Rekap Keuangan &amp; Analitik Okupansi</h3><span class="text-muted" style="font-size:12.5px">Periode: <strong>' + GS.esc(label) + '</strong> • berdasarkan tanggal pembayaran lunas &amp; tanggal pengeluaran.</span></div>' +
+        '<div class="flex gap-xs flex-wrap">' +
           '<button type="button" class="btn btn-outline-primary btn-sm" id="btn-exp-xls">' + GS.icon('download', 14) + ' Unduh Excel (.csv)</button>' +
           '<button type="button" class="btn btn-primary btn-sm" id="btn-exp-pdf">' + GS.icon('printer', 14) + ' Cetak / Unduh PDF</button>' +
         '</div>' +
       '</div>' +
+      '<div class="card mb-md"><div class="card-body" style="padding:12px 16px"><div class="flex items-center gap-sm flex-wrap">' +
+        '<label style="font-size:12.5px;font-weight:700;margin:0">Pilih Periode Laporan</label>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="lap-prev" title="Bulan sebelumnya">‹</button>' +
+        '<select id="lap-month" class="select" style="max-width:230px;min-width:170px">' +
+          '<option value="ALL"' + (sel === 'ALL' ? ' selected' : '') + '>Semua Periode</option>' +
+          months.map(function (m) { return '<option value="' + m + '"' + (sel === m ? ' selected' : '') + '>' + GS.esc(lapMonthLabel_(m)) + '</option>'; }).join('') +
+        '</select>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="lap-next" title="Bulan berikutnya">›</button>' +
+        '<span class="text-muted" style="font-size:12px">Rekap web, grafik, Excel &amp; PDF otomatis mengikuti periode yang dipilih.</span>' +
+      '</div></div></div>' +
       '<div class="kpi-grid mb-lg">' +
-        '<div class="kpi-card"><div class="kpi-label">TOTAL PEMASUKAN</div><div class="kpi-val tabular-nums" style="color:#166534">' + GS.rp(k.pemasukan) + '</div><div class="kpi-sub"><strong style="color:#166534">' + (pemTot > 0 ? '100%' : '0%') + '</strong> basis perhitungan</div></div>' +
-        '<div class="kpi-card"><div class="kpi-label">TOTAL PENGELUARAN</div><div class="kpi-val tabular-nums" style="color:var(--error)">' + GS.rp(k.pengeluaran) + '</div><div class="kpi-sub"><strong style="color:var(--error)">' + fmtPct_(pctPeng) + '</strong> dari pemasukan</div></div>' +
-        '<div class="kpi-card kpi-emerald"><div class="kpi-label" style="color:var(--primary)">LABA BERSIH</div><div class="kpi-val tabular-nums" style="color:' + (labaTot < 0 ? 'var(--error)' : 'var(--primary)') + '">' + GS.rp(k.labaBersih) + '</div><div class="kpi-sub"><strong style="color:' + (labaTot < 0 ? 'var(--error)' : 'var(--primary)') + '">' + fmtPct_(pctLaba) + '</strong> margin laba</div></div>' +
-        '<div class="kpi-card kpi-navy"><div class="kpi-label">OKUPANSI 42 UNIT</div><div class="kpi-val tabular-nums">' + (k.okupansiPersen || 0) + '%</div><div class="kpi-sub">' + (k.terisi || 0) + ' dari ' + (k.totalUnit || 42) + ' unit terisi</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">TOTAL PEMASUKAN</div><div class="kpi-val tabular-nums" style="color:#166534">' + GS.rp(sum.in) + '</div><div class="kpi-sub">' + (dIn || (nIn + ' transaksi lunas')) + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">TOTAL PENGELUARAN</div><div class="kpi-val tabular-nums" style="color:var(--error)">' + GS.rp(sum.out) + '</div><div class="kpi-sub"><strong style="color:var(--error)">' + lapFmtPct_(sum.pctPeng) + '</strong> dari pemasukan</div></div>' +
+        '<div class="kpi-card kpi-emerald"><div class="kpi-label" style="color:var(--primary)">LABA BERSIH</div><div class="kpi-val tabular-nums" style="color:' + labaClr + '">' + GS.rp(sum.laba) + '</div><div class="kpi-sub"><strong style="color:' + labaClr + '">' + lapFmtPct_(sum.pctLaba) + '</strong> margin laba' + (dLaba ? ' • ' + dLaba : '') + '</div></div>' +
+        '<div class="kpi-card kpi-navy"><div class="kpi-label">OKUPANSI 42 UNIT (SAAT INI)</div><div class="kpi-val tabular-nums">' + (k.okupansiPersen || 0) + '%</div><div class="kpi-sub">' + (k.terisi || 0) + ' dari ' + (k.totalUnit || 42) + ' unit terisi</div></div>' +
       '</div>' +
       '<div class="card mb-lg"><div class="card-body">' +
-        '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm"><h4 style="margin:0">Komposisi Pemasukan: Pengeluaran vs Laba</h4><span class="text-muted" style="font-size:12px">Persentase terhadap total pemasukan</span></div>' +
+        '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm"><h4 style="margin:0">Komposisi Pemasukan: Pengeluaran vs Laba</h4><span class="text-muted" style="font-size:12px">Persentase terhadap total pemasukan • ' + GS.esc(label) + '</span></div>' +
         '<div style="display:flex;height:26px;border-radius:999px;overflow:hidden;background:var(--surface);border:1px solid var(--outline)">' +
-          '<div title="Laba ' + fmtPct_(pctLaba) + '" style="width:' + Math.max(0, Math.min(100, pctLaba)) + '%;background:#16A34A;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap">' + (pctLaba >= 8 ? ('Laba ' + fmtPct_(pctLaba)) : '') + '</div>' +
-          '<div title="Pengeluaran ' + fmtPct_(pctPeng) + '" style="width:' + Math.max(0, Math.min(100, pctPeng)) + '%;background:#EF4444;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap">' + (pctPeng >= 8 ? ('Pengeluaran ' + fmtPct_(pctPeng)) : '') + '</div>' +
+          '<div title="Laba ' + lapFmtPct_(sum.pctLaba) + '" style="width:' + Math.max(0, Math.min(100, sum.pctLaba)) + '%;background:#16A34A;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap">' + (sum.pctLaba >= 8 ? ('Laba ' + lapFmtPct_(sum.pctLaba)) : '') + '</div>' +
+          '<div title="Pengeluaran ' + lapFmtPct_(sum.pctPeng) + '" style="width:' + Math.max(0, Math.min(100, sum.pctPeng)) + '%;background:#EF4444;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap">' + (sum.pctPeng >= 8 ? ('Pengeluaran ' + lapFmtPct_(sum.pctPeng)) : '') + '</div>' +
         '</div>' +
         '<div class="flex gap-md flex-wrap" style="margin-top:10px;font-size:12.5px">' +
-          '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#16A34A;margin-right:5px"></span>Laba Bersih <strong>' + fmtPct_(pctLaba) + '</strong></span>' +
-          '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#EF4444;margin-right:5px"></span>Pengeluaran <strong>' + fmtPct_(pctPeng) + '</strong></span>' +
+          '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#16A34A;margin-right:5px"></span>Laba Bersih <strong>' + lapFmtPct_(sum.pctLaba) + '</strong></span>' +
+          '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#EF4444;margin-right:5px"></span>Pengeluaran <strong>' + lapFmtPct_(sum.pctPeng) + '</strong></span>' +
         '</div>' +
-        (catRows.length
+        (katRank.length
           ? '<div style="border-top:1px solid var(--outline);margin-top:14px;padding-top:12px"><div style="font-size:12px;font-weight:700;color:var(--secondary-text);text-transform:uppercase;margin-bottom:8px">Rincian Pengeluaran per Kategori</div>' +
-              catRows.map(function (c) {
-                return '<div style="margin-bottom:8px"><div class="flex justify-between" style="font-size:12.5px"><span>' + GS.esc(c.nama) + '</span><span class="tabular-nums"><strong>' + fmtPct_(c.pctPeng) + '</strong> dari pengeluaran • ' + fmtPct_(c.pctPem) + ' dari pemasukan • ' + GS.rp(c.total) + '</span></div>' +
-                  '<div style="height:6px;border-radius:999px;background:var(--surface);margin-top:3px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, c.pctPeng) + '%;background:#EF4444"></div></div></div>';
+              katRank.map(function (c) {
+                return '<div style="margin-bottom:8px"><div class="flex justify-between" style="font-size:12.5px"><span>' + GS.esc(c.nama) + '</span><span class="tabular-nums"><strong>' + lapFmtPct_(c.pct) + '</strong> dari pengeluaran • ' + lapFmtPct_(sum.in > 0 ? c.total / sum.in * 100 : 0) + ' dari pemasukan • ' + GS.rp(c.total) + '</span></div>' +
+                  '<div style="height:6px;border-radius:999px;background:var(--surface);margin-top:3px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, c.pct) + '%;background:#EF4444"></div></div></div>';
               }).join('') +
             '</div>'
           : '') +
       '</div></div>' +
       '<div class="chart-grid">' +
-        '<div class="chart-card"><h4 style="margin:0 0 10px">Pemasukan vs Pengeluaran Bulanan</h4><div class="chart-wrap"><canvas id="ch-cashflow"></canvas></div></div>' +
+        '<div class="chart-card"><h4 style="margin:0 0 10px">Pemasukan vs Pengeluaran ' + (sel === 'ALL' ? 'Bulanan' : 'per Minggu — ' + GS.esc(label)) + '</h4><div class="chart-wrap"><canvas id="ch-cashflow"></canvas></div></div>' +
         '<div class="chart-card"><h4 style="margin:0 0 10px">Distribusi Status 42 Kamar per Lantai</h4><div class="chart-wrap"><canvas id="ch-occ"></canvas></div></div>' +
+        '<div class="chart-card"><h4 style="margin:0 0 10px">Sumber Pemasukan per Jenis (%)</h4><div class="chart-wrap" id="wrap-ch-in">' + (jenisRank.length ? '<canvas id="ch-in"></canvas>' : '<div class="text-muted" style="padding:40px 0;text-align:center">Belum ada pemasukan pada periode ini.</div>') + '</div></div>' +
+        '<div class="chart-card"><h4 style="margin:0 0 10px">Komposisi Pengeluaran per Kategori (%)</h4><div class="chart-wrap" id="wrap-ch-out">' + (katRank.length ? '<canvas id="ch-out"></canvas>' : '<div class="text-muted" style="padding:40px 0;text-align:center">Belum ada pengeluaran pada periode ini.</div>') + '</div></div>' +
       '</div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Tipe</th><th>Keterangan</th><th>Kamar / Kategori</th><th>Nominal</th></tr></thead><tbody>' +
-        paidBills.map(function (b) { return '<tr><td>' + GS.fmtDate(b.tgl_lunas || b.jatuh_tempo) + '</td><td><span class="badge badge-avail">Pemasukan</span></td><td>' + GS.esc(b.jenis_tagihan) + ' — ' + GS.esc(b.nama_penghuni) + '</td><td>Kamar ' + GS.esc(b.no_kamar) + '</td><td class="tabular-nums" style="color:#166534;font-weight:700">+ ' + GS.rp(b.nominal_tagihan) + '</td></tr>'; }).join('') +
-        expenses.map(function (e) { return '<tr><td>' + GS.fmtDate(e.tanggal) + '</td><td><span class="badge badge-over">Pengeluaran</span></td><td>' + GS.esc(e.deskripsi) + '</td><td>' + GS.esc(e.kategori) + '</td><td class="tabular-nums" style="color:var(--error);font-weight:700">- ' + GS.rp(e.nominal) + '</td></tr>'; }).join('') +
+      '<div class="table-wrap" style="margin-top:18px"><table class="data-table"><thead><tr><th>Tanggal</th><th>Tipe</th><th>Keterangan</th><th>Kamar / Kategori</th><th>Nominal</th></tr></thead><tbody>' +
+        (list.length ? list.map(function (t) {
+          return '<tr><td>' + GS.fmtDate(t.date) + '</td><td><span class="badge ' + (t.tipe === 'in' ? 'badge-avail' : 'badge-over') + '">' + (t.tipe === 'in' ? 'Pemasukan' : 'Pengeluaran') + '</span></td><td>' + GS.esc(t.ket) + '</td><td>' + GS.esc(t.kat) + '</td><td class="tabular-nums" style="color:' + (t.tipe === 'in' ? '#166534' : 'var(--error)') + ';font-weight:700">' + (t.tipe === 'in' ? '+ ' : '- ') + GS.rp(t.nominal) + '</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:24px">Tidak ada transaksi pada periode ' + GS.esc(label) + '.</td></tr>') +
       '</tbody></table></div>';
 
-    // Export Excel (.csv UTF-8 BOM)
+    // 3) Filter periode
+    const monthSel = document.getElementById('lap-month');
+    const rerender_ = function (v) { admState.lapMonth = v; renderAdmLaporan_(el, adm); };
+    monthSel.onchange = function () { rerender_(monthSel.value); };
+    document.getElementById('lap-prev').onclick = function () {
+      const i = months.indexOf(sel);
+      if (sel === 'ALL') return rerender_(months[0]);
+      if (i < months.length - 1) rerender_(months[i + 1]);
+    };
+    document.getElementById('lap-next').onclick = function () {
+      const i = months.indexOf(sel);
+      if (sel === 'ALL') return;
+      if (i > 0) rerender_(months[i - 1]); else rerender_('ALL');
+    };
+
+    // 4) Export Excel (.csv UTF-8 BOM) mengikuti periode terpilih
     document.getElementById('btn-exp-xls').onclick = function () {
-      const rows = [];
-      paidBills.forEach(function (b) { rows.push([GS.fmtDate(b.tgl_lunas), 'Pemasukan', b.id_tagihan, b.nama_penghuni + ' (Kmr ' + b.no_kamar + ')', b.nominal_tagihan]); });
-      expenses.forEach(function (e) { rows.push([GS.fmtDate(e.tanggal), 'Pengeluaran', e.id_pengeluaran, e.kategori + ' - ' + e.deskripsi, -Number(e.nominal)]); });
-      GS.exportCsvExcel('Laporan-Keuangan-Grand-Sujiva-' + new Date().toISOString().slice(0, 10), ['Tanggal', 'Tipe', 'Referensi', 'Keterangan', 'Nominal (Rp)'], rows);
+      const rows = list.map(function (t) {
+        return [GS.fmtDate(t.date), t.tipe === 'in' ? 'Pemasukan' : 'Pengeluaran', t.ref || '', t.kat, t.ket, t.tipe === 'in' ? t.nominal : -t.nominal];
+      });
+      rows.push(['', '', '', '', '', '']);
+      rows.push(['', 'TOTAL PEMASUKAN', '', '', label, sum.in]);
+      rows.push(['', 'TOTAL PENGELUARAN', '', '', lapFmtPct_(sum.pctPeng) + ' dari pemasukan', -sum.out]);
+      rows.push(['', 'LABA BERSIH', '', '', 'Margin ' + lapFmtPct_(sum.pctLaba), sum.laba]);
+      const slug = sel === 'ALL' ? 'Semua-Periode' : sel;
+      GS.exportCsvExcel('Laporan-Keuangan-Grand-Sujiva-' + slug, ['Tanggal', 'Tipe', 'Referensi', 'Kamar / Kategori', 'Keterangan', 'Nominal (Rp)'], rows);
     };
 
-    // Cetak / Unduh PDF Laporan
+    // 5) Cetak / Unduh PDF profesional (bagan CSS, ramah cetak) mengikuti periode terpilih
     document.getElementById('btn-exp-pdf').onclick = function () {
-      const html =
-        '<div style="padding:16px">' +
-          '<div class="receipt-header"><div class="brand-lockup"><img src="assets/logo.png" class="brand-logo"><div><div class="brand-name">LAPORAN KEUANGAN GRAND SUJIVA</div><div class="brand-sub">Kos Putri Eksklusif Malang • Dicetak ' + GS.fmtDateTime(new Date()) + '</div></div></div></div>' +
-          '<div class="receipt-grid mb-md"><div><strong>Total Pemasukan:</strong> ' + GS.rp(k.pemasukan) + '</div><div><strong>Total Pengeluaran:</strong> ' + GS.rp(k.pengeluaran) + ' (' + fmtPct_(pctPeng) + ' dari pemasukan)</div><div><strong>Laba Bersih:</strong> ' + GS.rp(k.labaBersih) + ' (margin ' + fmtPct_(pctLaba) + ')</div><div><strong>Okupansi:</strong> ' + k.okupansiPersen + '% (' + k.terisi + '/' + k.totalUnit + ')</div></div>' +
-          el.querySelector('.table-wrap').innerHTML +
-        '</div>';
-      GS.printHtml(html);
+      GS.printHtml(lapBuildPdf_({
+        label: label, mode: sel, sum: sum, prev: prevSum, prevLabel: prevLabel, series: series,
+        jenisRank: jenisRank, katRank: katRank, floors: floors, rows: list, k: k, nIn: nIn
+      }));
     };
 
-    // Lazy-Load Chart.js HANYA di menu Laporan (Prinsip 9)
+    // 6) Lazy-Load Chart.js HANYA di menu Laporan (Prinsip 9)
     GS.loadScriptOnce('https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js').then(function () {
-      if (!window.Chart) return;
-      const byMonth = {};
-      paidBills.forEach(function (b) { const m = String(b.periode_bulan || '').slice(0, 7) || 'Lainnya'; byMonth[m] = byMonth[m] || { in: 0, out: 0 }; byMonth[m].in += Number(b.nominal_tagihan || 0); });
-      expenses.forEach(function (e) { const m = String(e.tanggal || '').slice(0, 7) || 'Lainnya'; byMonth[m] = byMonth[m] || { in: 0, out: 0 }; byMonth[m].out += Number(e.nominal || 0); });
-      const labels = Object.keys(byMonth).sort();
+      if (!window.Chart || token !== admState.lapToken) return;
       const ctx1 = document.getElementById('ch-cashflow');
       if (ctx1) {
         admState.chartInstances.push(new Chart(ctx1, {
           type: 'bar',
           data: {
-            labels: labels.length ? labels : ['Bulan Ini'],
+            labels: series.length ? series.map(function (s) { return s.label; }) : ['Belum ada data'],
             datasets: [
-              { label: 'Pemasukan (Rp)', data: labels.map(function (m) { return byMonth[m].in; }), backgroundColor: '#0D3B2E', borderRadius: 6 },
-              { label: 'Pengeluaran (Rp)', data: labels.map(function (m) { return byMonth[m].out; }), backgroundColor: '#EF4444', borderRadius: 6 }
+              { label: 'Pemasukan (Rp)', data: series.map(function (s) { return s.in; }), backgroundColor: '#0D3B2E', borderRadius: 6 },
+              { label: 'Pengeluaran (Rp)', data: series.map(function (s) { return s.out; }), backgroundColor: '#EF4444', borderRadius: 6 }
             ]
           },
           options: {
@@ -2336,11 +2587,10 @@
                 callbacks: {
                   label: function (c) { return c.dataset.label + ': Rp ' + Number(c.parsed.y || 0).toLocaleString('id-ID'); },
                   afterBody: function (items) {
-                    const m = labels[items[0].dataIndex];
-                    const row = byMonth[m] || { in: 0, out: 0 };
-                    if (!(row.in > 0)) return row.out > 0 ? ['Pengeluaran tanpa pemasukan bulan ini'] : [];
-                    const po = (row.out / row.in * 100), pl = ((row.in - row.out) / row.in * 100);
-                    return ['Pengeluaran: ' + fmtPct_(po) + ' dari pemasukan', 'Margin laba: ' + fmtPct_(pl)];
+                    const row = series[items[0].dataIndex];
+                    if (!row) return [];
+                    if (!(row.in > 0)) return row.out > 0 ? ['Pengeluaran tanpa pemasukan pada periode ini'] : [];
+                    return ['Pengeluaran: ' + lapFmtPct_(row.out / row.in * 100) + ' dari pemasukan', 'Margin laba: ' + lapFmtPct_((row.in - row.out) / row.in * 100)];
                   }
                 }
               }
@@ -2348,25 +2598,45 @@
           }
         }));
       }
-      const rooms = adm.rooms || [];
       const ctx2 = document.getElementById('ch-occ');
       if (ctx2) {
-        const flData = function (st) { return [1, 2, 3].map(function (lt) { return rooms.filter(function (r) { return Number(r.lantai) === lt && r.status === st; }).length; }); };
+        const flData = function (st) { return floors.map(function (f) { return f[st]; }); };
         admState.chartInstances.push(new Chart(ctx2, {
           type: 'bar',
           data: {
             labels: ['Lantai 1 (8)', 'Lantai 2 (17)', 'Lantai 3 (17)'],
             datasets: [
-              { label: 'Terisi', data: flData('Terisi'), backgroundColor: '#0F2942', borderRadius: 4 },
-              { label: 'Dipesan', data: flData('Dipesan'), backgroundColor: '#C6A463', borderRadius: 4 },
-              { label: 'Kosong', data: flData('Kosong'), backgroundColor: '#16A34A', borderRadius: 4 }
+              { label: 'Terisi', data: flData('terisi'), backgroundColor: '#0F2942', borderRadius: 4 },
+              { label: 'Dipesan', data: flData('dipesan'), backgroundColor: '#C6A463', borderRadius: 4 },
+              { label: 'Kosong', data: flData('kosong'), backgroundColor: '#16A34A', borderRadius: 4 }
             ]
           },
           options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
         }));
       }
+      const donut = function (canvasId, rank, pal) {
+        const cv = document.getElementById(canvasId);
+        if (!cv || !rank.length) return;
+        admState.chartInstances.push(new Chart(cv, {
+          type: 'doughnut',
+          data: {
+            labels: rank.map(function (r) { return r.nama + ' (' + lapFmtPct_(r.pct) + ')'; }),
+            datasets: [{ data: rank.map(function (r) { return r.total; }), backgroundColor: rank.map(function (r, i) { return pal[i % pal.length]; }), borderColor: '#fff', borderWidth: 2 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '58%',
+            plugins: {
+              legend: { position: 'bottom' },
+              tooltip: { callbacks: { label: function (c) { const r = rank[c.dataIndex]; return r.nama + ': Rp ' + Number(r.total).toLocaleString('id-ID') + ' (' + lapFmtPct_(r.pct) + ')'; } } }
+            }
+          }
+        }));
+      };
+      donut('ch-in', jenisRank, LAP_PAL_IN_);
+      donut('ch-out', katRank, LAP_PAL_OUT_);
     }).catch(function () {});
   }
+
 
   // ==========================================================================
   // MENU 15: PROMO, KODE VOUCHER, WA ADMIN & RAHASIA SCRIPT PROPERTIES (R5)
