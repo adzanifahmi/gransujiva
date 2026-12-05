@@ -1251,11 +1251,11 @@
   };
 
   // ==========================================================================
-  // MENU 7: TAGIHAN & CICILAN (TERBIT MASSAL 1-KLIK + REMINDER H-3 / H-0)
+  // MENU 7: TAGIHAN & CICILAN (TERBIT MASSAL 1-KLIK + REMINDER H-7 / H-0)
   // ==========================================================================
   function renderAdmTagihan_(el, adm) {
     const bills = adm.bills || [];
-    const isDueSoon = function (b) { if (b.status_bayar === 'Lunas' || b.status_bayar === 'Dibatalkan') return false; const d = GS.daysUntil(b.jatuh_tempo); return d !== null && d <= 3; };
+    const isDueSoon = function (b) { if (b.status_bayar === 'Lunas' || b.status_bayar === 'Dibatalkan') return false; const d = GS.daysUntil(b.jatuh_tempo); return d !== null && d <= 7; };
     const filtered = bills.filter(function (b) {
       if (admState.billTab === 'due' && !isDueSoon(b)) return false;
       if (admState.billTab === 'verify' && b.status_bayar !== 'Menunggu Verifikasi') return false;
@@ -1280,7 +1280,7 @@
       '<div class="tabs">' +
         [
           ['all', 'Semua', bills.length],
-          ['due', 'Jatuh Tempo H-3 / H-0', bills.filter(isDueSoon).length],
+          ['due', 'Jatuh Tempo H-7 / H-0', bills.filter(isDueSoon).length],
           ['verify', 'Verifikasi Bukti', bills.filter(function (b) { return b.status_bayar === 'Menunggu Verifikasi'; }).length],
           ['unpaid', 'Belum Lunas', bills.filter(function (b) { return b.status_bayar === 'Belum Lunas'; }).length],
           ['paid', 'Lunas', bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).length],
@@ -1295,7 +1295,7 @@
         const isPaid = b.status_bayar === 'Lunas';
         const d = GS.daysUntil(b.jatuh_tempo);
         const duePill = !isPaid && !isCanc && d !== null
-          ? (d <= 0 ? ' <span class="badge badge-over">H-0 / Telat</span>' : (d <= 3 ? ' <span class="badge badge-hold">H-' + d + '</span>' : '')) : '';
+          ? (d <= 0 ? ' <span class="badge badge-over">H-0 / Telat</span>' : (d <= 7 ? ' <span class="badge badge-hold">H-' + d + '</span>' : '')) : '';
         return '<tr style="' + (isCanc ? 'opacity:0.65' : '') + '">' +
           '<td><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '<br><span class="text-muted" style="font-size:11px">' + GS.esc(b.id_tagihan) + '</span></td>' +
           '<td>' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.jenis_tagihan) + '</span></td>' +
@@ -1456,7 +1456,8 @@
     if (!b) return;
     const u = (adm.users || []).find(function (x) { return x.id_user === b.id_user || String(x.no_kamar_aktif) === String(b.no_kamar); }) || {};
     const d = GS.daysUntil(b.jatuh_tempo);
-    const tpl = (d !== null && d <= 0 ? adm.settings.TEMPLATE_WA_H0 : adm.settings.TEMPLATE_WA_H3) || 'Halo Kak {nama}, pengingat tagihan Kamar {kamar} sebesar {nominal} jatuh tempo {jatuh_tempo}.';
+    const h7Tpl = adm.settings.TEMPLATE_WA_H7 || (adm.settings.TEMPLATE_WA_H3 ? String(adm.settings.TEMPLATE_WA_H3).replace(/3 hari/gi, '7 hari') : '');
+    const tpl = (d !== null && d <= 0 ? adm.settings.TEMPLATE_WA_H0 : h7Tpl) || 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} akan jatuh tempo pada {jatuh_tempo}. Terima kasih.';
     const msg = tpl.replace(/\{nama\}/g, b.nama_penghuni).replace(/\{kamar\}/g, b.no_kamar).replace(/\{periode\}/g, b.periode_bulan).replace(/\{nominal\}/g, GS.rp(b.nominal_tagihan)).replace(/\{jatuh_tempo\}/g, GS.fmtDate(b.jatuh_tempo));
     window.open(GS.waLink(u.no_wa || adm.settings.WA_ADMIN, msg), '_blank');
     await GS.api('adminMarkReminderSent', { id_tagihan: idTagihan });
@@ -2151,7 +2152,7 @@
           '<h3 style="margin:0 0 12px">WhatsApp Admin, Rekening &amp; Auto-Lock</h3>' +
           '<div class="form-grid-2"><div class="field"><label>Nomor WA Admin (628...)</label><input id="ws-wa" class="input" value="' + GS.esc(s.WA_ADMIN || '') + '"></div><div class="field"><label>Auto-Lock Hold (Jam)</label><input id="ws-hl" type="number" class="input" value="' + (s.HOLD_JAM || 24) + '"></div></div>' +
           '<div class="field"><label>Info Rekening Pembayaran</label><input id="ws-rk" class="input" value="' + GS.esc(s.REKENING_BANK || '') + '"></div>' +
-          '<div class="field"><label>Template WA Pengingat H-3</label><textarea id="ws-h3" class="textarea">' + GS.esc(s.TEMPLATE_WA_H3 || '') + '</textarea></div>' +
+          '<div class="field"><label>Template WA Pengingat H-7</label><textarea id="ws-h7" class="textarea">' + GS.esc(s.TEMPLATE_WA_H7 || (s.TEMPLATE_WA_H3 ? String(s.TEMPLATE_WA_H3).replace(/3 hari/gi, '7 hari') : 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} akan jatuh tempo 7 hari lagi ({jatuh_tempo}). Terima kasih.')) + '</textarea></div>' +
           '<div class="field"><label>Template WA Pengingat H-0</label><textarea id="ws-h0" class="textarea">' + GS.esc(s.TEMPLATE_WA_H0 || '') + '</textarea></div>' +
           '<button type="submit" class="btn btn-primary">Simpan Pengaturan WA</button></form></div></div>' +
 
@@ -2177,7 +2178,7 @@
 
     document.getElementById('form-wa-set').onsubmit = async function (e) {
       e.preventDefault();
-      const payload = { WA_ADMIN: document.getElementById('ws-wa').value, HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H3: document.getElementById('ws-h3').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value };
+      const payload = { WA_ADMIN: document.getElementById('ws-wa').value, HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H7: document.getElementById('ws-h7').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value };
       Object.assign(adm.settings, payload);
       GS.toast('Menyimpan pengaturan WA & rekening...', 'info');
       const res = await GS.api('adminSaveSettings', payload);

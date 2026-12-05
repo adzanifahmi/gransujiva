@@ -278,7 +278,7 @@
         DP_MIN_PERSEN: 50,
         JAM_OPERASIONAL: 'Senin – Minggu, 08:00 – 20:00 WIB',
         IG_URL: 'https://instagram.com/grandsujiva',
-        TEMPLATE_WA_H3: 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} jatuh tempo 3 hari lagi ({jatuh_tempo}).',
+        TEMPLATE_WA_H7: 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} jatuh tempo 7 hari lagi ({jatuh_tempo}).',
         TEMPLATE_WA_H0: 'Halo Kak {nama}, hari ini ({jatuh_tempo}) jatuh tempo tagihan Kamar {kamar} sebesar {nominal}. Silakan unggah bukti transfer di Portal Penghuni.',
         TATA_TERTIB: [
           'Grand Sujiva adalah hunian khusus putri; tamu laki-laki dilarang keras masuk ke area kamar/lantai hunian.',
