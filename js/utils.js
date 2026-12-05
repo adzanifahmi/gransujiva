@@ -436,11 +436,8 @@ window.GS = window.GS || {};
       });
     }
 
-    // 1. Latar kartu rounded CR80 Deep Emerald -> Midnight Navy + glow emas
+    // 1. Latar full-bleed CR80 Deep Emerald -> Midnight Navy + glow emas (tanpa sudut transparan agar tidak muncul putih saat dikirim lewat WA!)
     ctx.save();
-    rr_(2, 2, W - 4, H - 4, 34);
-    ctx.clip();
-
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#07261D');
     bg.addColorStop(0.5, '#0D3B2E');
@@ -468,13 +465,13 @@ window.GS = window.GS || {};
     }
     ctx.restore();
 
-    // Bingkai emas ganda
-    rr_(2, 2, W - 4, H - 4, 34);
+    // Bingkai emas ganda presisi di dalam kartu (bebas tepi putih di WhatsApp & siap cetak PVC CR80)
+    rr_(10, 10, W - 20, H - 20, 26);
     ctx.strokeStyle = 'rgba(198, 164, 99, 0.85)';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    rr_(15, 15, W - 30, H - 30, 26);
+    rr_(20, 20, W - 40, H - 40, 20);
     ctx.strokeStyle = 'rgba(198, 164, 99, 0.28)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
