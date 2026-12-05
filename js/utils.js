@@ -346,65 +346,304 @@ window.GS = window.GS || {};
 
   GS.renderLuxuryIdCardHtml = function (opts) {
     opts = opts || {};
-    const chipSvg =
-      '<svg width="36" height="26" viewBox="0 0 36 26" fill="none" aria-hidden="true">' +
-        '<rect x="0.75" y="0.75" width="34.5" height="24.5" rx="5" fill="url(#gsChipG)" stroke="#F5E6C4" stroke-width="1"/>' +
-        '<path d="M12 1V25M24 1V25M1 9H12M24 9H35M1 17H12M24 17H35M12 13H24" stroke="#7A5A1E" stroke-width="1" opacity="0.75"/>' +
-        '<defs><linearGradient id="gsChipG" x1="0" y1="0" x2="36" y2="26"><stop stop-color="#F7E6B7"/><stop offset="0.5" stop-color="#C6A463"/><stop offset="1" stop-color="#9A7835"/></linearGradient></defs>' +
-      '</svg>';
     const verified = !!opts.verified;
     const cardIdAttr = opts.cardId ? ' id="' + GS.esc(opts.cardId) + '"' : '';
     const qrSlotId = opts.qrSlotId || 'idc-qr-slot';
     const allowEye = !!opts.allowEye;
     return '' +
-      '<div class="idcard"' + cardIdAttr + '>' +
-        '<div class="idcard-head">' +
-          '<div class="idcard-brand">' +
-            '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="idcard-logo">' +
-            '<div>' +
-              '<div class="idcard-bname">GRAND SUJIVA</div>' +
-              '<div class="idcard-bsub">KARTU IDENTITAS PENGHUNI</div>' +
-            '</div>' +
-          '</div>' +
-          '<span' + (allowEye ? ' id="idc-pill"' : '') + ' class="idcard-pill ' + (verified ? '' : 'pending') + '">' + (verified ? '✓ TERVERIFIKASI AI' : 'LENGKAPI DOKUMEN') + '</span>' +
-        '</div>' +
-        '<div class="idcard-chip-row">' +
-          '<div class="idcard-chip-left">' +
-            chipSvg +
-            '<span class="idcard-unit">' + GS.icon('key', 11) + ' ' + GS.esc(opts.unitTxt || 'AKUN TERDAFTAR') + '</span>' +
-          '</div>' +
-          '<span class="idcard-uid">' + GS.esc(opts.idUser || 'GS-MEMBER') + '</span>' +
-        '</div>' +
-        '<div class="idcard-body">' +
-          '<div class="idcard-info">' +
-            '<div>' +
-              '<div class="idcard-lbl">Nama Lengkap</div>' +
-              '<div class="idcard-name"' + (allowEye ? ' id="idc-nama"' : '') + '>' + GS.esc(opts.nama || 'PENGHUNI GRAND SUJIVA') + '</div>' +
-            '</div>' +
-            '<div>' +
-              '<div class="idcard-lbl">Nomor Induk Kependudukan (NIK)</div>' +
-              '<div class="idcard-nik-row">' +
-                '<span class="idcard-nik tabular-nums"' + (allowEye ? ' id="idc-nik"' : '') + '>' + GS.esc(opts.nikDisplay || 'BELUM TERPINDAI') + '</span>' +
-                (allowEye ? '<button type="button" class="idcard-eye" id="btn-idc-eye" title="Tampilkan / Samarkan NIK">' + GS.icon('eye', 13) + '</button>' : '') +
+      '<div class="idcard-stage">' +
+        '<div class="idcard"' + cardIdAttr + '>' +
+          '<div class="idcard-head">' +
+            '<div class="idcard-brand">' +
+              '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="idcard-logo">' +
+              '<div>' +
+                '<div class="idcard-bname">GRAND SUJIVA</div>' +
+                '<div class="idcard-bsub">E-SUJIVA • KARTU IDENTITAS PENGHUNI</div>' +
               '</div>' +
             '</div>' +
-            '<div class="idcard-meta-grid">' +
-              '<div><div class="idcard-lbl">Tempat / Tgl Lahir</div><div class="idcard-val"' + (allowEye ? ' id="idc-ttl"' : '') + '>' + GS.esc(opts.ttl || '-') + '</div></div>' +
-              '<div><div class="idcard-lbl">Masa Keanggotaan</div><div class="idcard-val"' + (allowEye ? ' id="idc-valid"' : '') + '>' + GS.esc(opts.validTxt || 'Aktif') + '</div></div>' +
-              '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val"' + (allowEye ? ' id="idc-dom"' : '') + '>' + GS.esc(opts.domisili || 'Terdaftar di Grand Sujiva') + '</div></div>' +
-              '<div><div class="idcard-lbl">Kendaraan / Plat</div><div class="idcard-val"' + (allowEye ? ' id="idc-plat"' : '') + '>' + GS.esc(opts.plat || 'Tidak ada') + '</div></div>' +
+            '<span' + (allowEye ? ' id="idc-pill"' : '') + ' class="idcard-pill ' + (verified ? '' : 'pending') + '">' + (verified ? '✓ TERVERIFIKASI AI' : 'LENGKAPI DOKUMEN') + '</span>' +
+          '</div>' +
+          '<div class="idcard-chip-row">' +
+            '<span class="idcard-unit">' + GS.icon('key', 11) + ' ' + GS.esc(opts.unitTxt || 'AKUN TERDAFTAR') + '</span>' +
+            '<span class="idcard-uid">' + GS.esc(opts.idUser || 'GS-MEMBER') + '</span>' +
+          '</div>' +
+          '<div class="idcard-body">' +
+            '<div class="idcard-info">' +
+              '<div>' +
+                '<div class="idcard-lbl">Nama Lengkap</div>' +
+                '<div class="idcard-name"' + (allowEye ? ' id="idc-nama"' : '') + '>' + GS.esc(opts.nama || 'PENGHUNI GRAND SUJIVA') + '</div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="idcard-lbl">Nomor Induk Kependudukan (NIK)</div>' +
+                '<div class="idcard-nik-row">' +
+                  '<span class="idcard-nik tabular-nums"' + (allowEye ? ' id="idc-nik"' : '') + '>' + GS.esc(opts.nikDisplay || 'BELUM TERPINDAI') + '</span>' +
+                  (allowEye ? '<button type="button" class="idcard-eye" id="btn-idc-eye" title="Tampilkan / Samarkan NIK">' + GS.icon('eye', 13) + '</button>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="idcard-meta-grid">' +
+                '<div><div class="idcard-lbl">Tempat / Tgl Lahir</div><div class="idcard-val"' + (allowEye ? ' id="idc-ttl"' : '') + '>' + GS.esc(opts.ttl || '-') + '</div></div>' +
+                '<div><div class="idcard-lbl">Masa Keanggotaan</div><div class="idcard-val"' + (allowEye ? ' id="idc-valid"' : '') + '>' + GS.esc(opts.validTxt || 'Aktif') + '</div></div>' +
+                '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val"' + (allowEye ? ' id="idc-dom"' : '') + '>' + GS.esc(opts.domisili || 'Terdaftar di Grand Sujiva') + '</div></div>' +
+                '<div><div class="idcard-lbl">Kendaraan / Plat</div><div class="idcard-val"' + (allowEye ? ' id="idc-plat"' : '') + '>' + GS.esc(opts.plat || 'Tidak ada') + '</div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="idcard-qr-col">' +
+              '<div class="idcard-qr-box" id="' + GS.esc(qrSlotId) + '"></div>' +
+              '<div class="idcard-qr-cap">VERIFIED QR</div>' +
             '</div>' +
           '</div>' +
-          '<div class="idcard-qr-col">' +
-            '<div class="idcard-qr-box" id="' + GS.esc(qrSlotId) + '"></div>' +
-            '<div class="idcard-qr-cap">VERIFIED QR</div>' +
+          '<div class="idcard-foot">' +
+            '<span>Jl. Indah Dieng D No. 6, Malang</span>' +
+            '<strong>Kos Putri Eksklusif • 42 Unit</strong>' +
           '</div>' +
         '</div>' +
-        '<div class="idcard-foot">' +
-          '<span>Jl. Indah Dieng D No. 6, Malang</span>' +
-          '<strong>Kos Putri Eksklusif • 42 Unit</strong>' +
-        '</div>' +
       '</div>';
+  };
+
+  // Ekspor langsung gambar PNG E-Sujiva ukuran standar kartu identitas CR80 (1016 x 640 px, rasio 85.6 : 54)
+  GS.downloadESujivaPng = async function (opts) {
+    opts = opts || {};
+    const W = 1016, H = 640;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+
+    function rr_(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    function fitText_(text, x, y, maxW, font, color) {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      let t = String(text || '');
+      while (t.length > 3 && ctx.measureText(t).width > maxW) {
+        t = t.slice(0, -2) + '…';
+      }
+      ctx.fillText(t, x, y);
+    }
+    function loadImg_(src) {
+      return new Promise(function (resolve) {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = function () { resolve(im); };
+        im.onerror = function () { resolve(null); };
+        im.src = src;
+      });
+    }
+
+    // 1. Latar kartu rounded CR80 Deep Emerald -> Midnight Navy + glow emas
+    ctx.save();
+    rr_(2, 2, W - 4, H - 4, 34);
+    ctx.clip();
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#07261D');
+    bg.addColorStop(0.5, '#0D3B2E');
+    bg.addColorStop(1, '#0F2942');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const g1 = ctx.createRadialGradient(W * 0.86, H * 0.14, 10, W * 0.86, H * 0.14, W * 0.45);
+    g1.addColorStop(0, 'rgba(235, 210, 155, 0.28)');
+    g1.addColorStop(1, 'rgba(13, 59, 46, 0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, W, H);
+
+    const g2 = ctx.createRadialGradient(W * 0.1, H * 0.92, 10, W * 0.1, H * 0.92, W * 0.45);
+    g2.addColorStop(0, 'rgba(198, 164, 99, 0.18)');
+    g2.addColorStop(1, 'rgba(15, 41, 66, 0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, W, H);
+
+    // Pola garis mikro diagonal halus
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.028)';
+    ctx.lineWidth = 3;
+    for (let d = -H; d < W + H; d += 22) {
+      ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d - H, H); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Bingkai emas ganda
+    rr_(2, 2, W - 4, H - 4, 34);
+    ctx.strokeStyle = 'rgba(198, 164, 99, 0.85)';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    rr_(15, 15, W - 30, H - 30, 26);
+    ctx.strokeStyle = 'rgba(198, 164, 99, 0.28)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 2. Header + Logo resmi
+    const logoImg = await loadImg_('assets/logo.png');
+    if (logoImg) {
+      ctx.save();
+      rr_(46, 38, 74, 74, 18);
+      ctx.clip();
+      ctx.drawImage(logoImg, 46, 38, 74, 74);
+      ctx.restore();
+      rr_(46, 38, 74, 74, 18);
+      ctx.strokeStyle = '#C6A463';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    ctx.textBaseline = 'top';
+    fitText_('GRAND SUJIVA', 136, 44, 480, '700 32px Georgia, "Playfair Display", serif', '#FFFFFF');
+    fitText_('E-SUJIVA • KARTU IDENTITAS PENGHUNI', 136, 84, 520, '700 17px "Plus Jakarta Sans", Arial, sans-serif', '#EBD29B');
+
+    // Badge status kanan atas
+    const pillTxt = opts.verified ? '✓ TERVERIFIKASI AI' : 'LENGKAPI DOKUMEN';
+    ctx.font = '800 19px "Plus Jakarta Sans", Arial, sans-serif';
+    const pw = Math.round(ctx.measureText(pillTxt).width + 44);
+    const px = W - 46 - pw;
+    rr_(px, 52, pw, 44, 22);
+    if (opts.verified) {
+      const pg = ctx.createLinearGradient(px, 52, px + pw, 96);
+      pg.addColorStop(0, '#F3DFA8'); pg.addColorStop(1, '#C6A463');
+      ctx.fillStyle = pg;
+      ctx.fill();
+      ctx.fillStyle = '#14221C';
+    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245,230,196,0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#F5E6C4';
+    }
+    ctx.textAlign = 'center';
+    ctx.fillText(pillTxt, px + pw / 2, 64);
+    ctx.textAlign = 'left';
+
+    // Garis pemisah header
+    ctx.strokeStyle = 'rgba(198, 164, 99, 0.36)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(46, 132); ctx.lineTo(W - 46, 132); ctx.stroke();
+
+    // 3. Baris Unit & ID Anggota (tanpa chip)
+    const unitTxt = String(opts.unitTxt || 'AKUN TERDAFTAR').toUpperCase();
+    ctx.font = '800 20px "Plus Jakarta Sans", Arial, sans-serif';
+    const uw = Math.round(ctx.measureText(unitTxt).width + 40);
+    rr_(46, 152, uw, 40, 12);
+    ctx.fillStyle = 'rgba(198, 164, 99, 0.2)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(198, 164, 99, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#F5E6C4';
+    ctx.fillText(unitTxt, 66, 162);
+
+    ctx.textAlign = 'right';
+    fitText_(opts.idUser || 'GS-MEMBER', W - 46, 162, 260, '600 21px Consolas, monospace', 'rgba(248, 245, 238, 0.78)');
+    ctx.textAlign = 'left';
+
+    // 4. Data Utama Identitas (Kiri)
+    const leftMax = 685;
+    fitText_('NAMA LENGKAP', 46, 214, leftMax, '700 16px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.88)');
+    fitText_(String(opts.nama || 'PENGHUNI GRAND SUJIVA').toUpperCase(), 46, 236, leftMax, '700 37px Georgia, "Playfair Display", serif', '#FFFFFF');
+
+    fitText_('NOMOR INDUK KEPENDUDUKAN (NIK)', 46, 294, leftMax, '700 16px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.88)');
+    fitText_(opts.nikDisplay || 'BELUM TERPINDAI', 46, 318, leftMax, '700 29px Consolas, "Courier New", monospace', '#F5E6C4');
+
+    // Grid 2x2 info detail
+    const col2X = 415;
+    fitText_('TEMPAT / TGL LAHIR', 46, 376, 350, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.ttl || '-', 46, 398, 350, '600 22px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+
+    fitText_('MASA KEANGGOTAAN', col2X, 376, 315, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.validTxt || 'Aktif', col2X, 398, 315, '600 22px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+
+    fitText_('DOMISILI E-KTP', 46, 448, 350, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.domisili || 'Terdaftar di Grand Sujiva', 46, 470, 350, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+
+    fitText_('KENDARAAN / PLAT', col2X, 448, 315, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.plat || 'Tidak ada', col2X, 470, 315, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+
+    // 5. QR Code Asli Tajam (Kanan)
+    const qrBoxSize = 204;
+    const qrX = W - 46 - qrBoxSize;
+    const qrY = 278;
+    rr_(qrX, qrY, qrBoxSize, qrBoxSize, 20);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#C6A463';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Render modul QR langsung ke canvas agar 100% tajam (tanpa blur)
+    let qrDrawn = false;
+    try {
+      await GS.loadScriptOnce('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js');
+      if (typeof window.qrcode === 'function' && opts.qrText) {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(String(opts.qrText));
+        qr.make();
+        const cnt = qr.getModuleCount();
+        const pad = 16;
+        const cell = (qrBoxSize - pad * 2) / cnt;
+        ctx.fillStyle = '#0D3B2E';
+        for (let r = 0; r < cnt; r++) {
+          for (let c = 0; c < cnt; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(qrX + pad + c * cell, qrY + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+        qrDrawn = true;
+      }
+    } catch (e) {}
+    if (!qrDrawn) {
+      ctx.fillStyle = '#0D3B2E';
+      ctx.font = '700 16px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VERIFIED QR', qrX + qrBoxSize / 2, qrY + qrBoxSize / 2 - 8);
+      ctx.textAlign = 'left';
+    }
+    ctx.textAlign = 'center';
+    fitText_('VERIFIED QR', qrX + qrBoxSize / 2, qrY + qrBoxSize + 10, qrBoxSize, '700 16px "Plus Jakarta Sans", Arial, sans-serif', '#EBD29B');
+    ctx.textAlign = 'left';
+
+    // 6. Footer kartu
+    ctx.strokeStyle = 'rgba(198, 164, 99, 0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(46, 548); ctx.lineTo(W - 46, 548); ctx.stroke();
+    fitText_('Jl. Indah Dieng D No. 6, Malang', 46, 570, 520, '500 20px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.8)');
+    ctx.textAlign = 'right';
+    fitText_('Kos Putri Eksklusif • 42 Unit', W - 46, 570, 420, '700 20px "Plus Jakarta Sans", Arial, sans-serif', '#EBD29B');
+    ctx.textAlign = 'left';
+
+    const safeName = String(opts.nama || 'Penghuni').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Penghuni';
+    const fileName = 'E-Sujiva_' + safeName + '.png';
+
+    // Simpan / Bagikan PNG (Mendukung iPhone Share/Save Photos & Android/Desktop Direct Download)
+    const blob = await new Promise(function (resolve) { cv.toBlob(resolve, 'image/png', 1.0); });
+    const isTouchMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+    if (blob && isTouchMobile && navigator.canShare && typeof File !== 'undefined') {
+      try {
+        const f = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare({ files: [f] })) {
+          await navigator.share({ files: [f], title: 'Kartu Identitas E-Sujiva' });
+          return GS.toast('Kartu E-Sujiva siap disimpan ke galeri foto HP Anda!', 'success');
+        }
+      } catch (se) {
+        if (se && se.name === 'AbortError') return;
+      }
+    }
+    const url = blob ? URL.createObjectURL(blob) : cv.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    if (blob) setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    GS.toast('Gambar kartu ' + fileName + ' berhasil diunduh!', 'success');
   };
 
   // Render QR Code SVG Asli (via qrcode-generator lazy-load + fallback SVG matriks deterministik offline)

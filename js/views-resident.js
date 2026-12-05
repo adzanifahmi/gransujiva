@@ -618,14 +618,14 @@
           '<div class="idcard-shell">' +
             '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
               '<div>' +
-                '<h3 style="margin:0;font-size:16px;color:var(--primary)">Kartu Identitas Digital Grand Sujiva</h3>' +
+                '<h3 style="margin:0;font-size:16px;color:var(--primary)">E-Sujiva — Kartu Identitas Digital</h3>' +
                 '<div class="text-muted" style="font-size:12px">Otomatis tersinkron dari hasil pindai e-KTP resmi &amp; status hunian Anda.</div>' +
               '</div>' +
-              '<span class="badge badge-promo">VIP Resident Pass</span>' +
+              '<span class="badge badge-promo">E-Sujiva Pass</span>' +
             '</div>' +
             idCardInnerHtml +
             '<div class="idcard-actions">' +
-              '<button type="button" class="btn btn-primary btn-sm" id="btn-idc-print">' + GS.icon('printer', 14) + ' Unduh / Cetak Kartu (PDF)</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btn-idc-dl">' + GS.icon('download', 14) + ' Unduh E-Sujiva</button>' +
               '<button type="button" class="btn btn-outline btn-sm" id="btn-idc-toggle-nik">' + GS.icon('eye', 14) + ' Tampilkan NIK</button>' +
             '</div>' +
           '</div>' +
@@ -713,24 +713,31 @@
       });
     }
 
-    const btnIdcPrint = document.getElementById('btn-idc-print');
-    if (btnIdcPrint) {
-      btnIdcPrint.onclick = function () {
-        const cardEl = document.getElementById('gs-resident-idcard');
-        if (!cardEl) return;
-        const clone = cardEl.cloneNode(true);
-        const eyeInClone = clone.querySelector('#btn-idc-eye');
-        if (eyeInClone) eyeInClone.remove();
-        const qrSlot = clone.querySelector('#idc-qr-slot');
-        if (qrSlot) { qrSlot.removeAttribute('id'); qrSlot.classList.add('gs-print-idqr'); qrSlot.innerHTML = ''; }
-        const printWrap =
-          '<div style="max-width:460px;margin:24px auto;text-align:center">' +
-            '<div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:#0D3B2E;margin-bottom:4px">KARTU IDENTITAS DIGITAL RESMI</div>' +
-            '<div style="font-size:12px;color:#5C646D;margin-bottom:16px">Grand Sujiva — Kos Putri Eksklusif Malang</div>' +
-            '<div style="text-align:left">' + clone.outerHTML + '</div>' +
-            '<div style="font-size:11px;color:#64748B;margin-top:14px">Dicetak dari Portal Resmi Grand Sujiva • Simpan sebagai PDF dengan opsi <strong>Background Graphics</strong> aktif agar warna kartu tampil penuh.</div>' +
-          '</div>';
-        GS.printHtml(printWrap, [{ sel: '.gs-print-idqr', text: buildIdQrText_(), size: 80 }]);
+    const btnIdcDl = document.getElementById('btn-idc-dl');
+    if (btnIdcDl) {
+      btnIdcDl.onclick = async function () {
+        if (!liveQrSig && !GS.isDemoMode()) {
+          return GS.toast('Tunggu QR selesai dimuat terlebih dahulu.', 'warning');
+        }
+        btnIdcDl.disabled = true;
+        btnIdcDl.textContent = 'Menyiapkan E-Sujiva...';
+        try {
+          await GS.downloadESujivaPng({
+            verified: !!(p.has_complete_docs || p.ktp_verified || liveRawNik),
+            unitTxt: idCardUnitTxt,
+            idUser: p.id_user || 'GS-MEMBER',
+            nama: (document.getElementById('idc-nama') && document.getElementById('idc-nama').textContent) || p.nama_lengkap,
+            nikDisplay: showFullNik ? (liveRawNik || 'BELUM TERPINDAI') : GS.maskNik(liveRawNik),
+            ttl: (document.getElementById('idc-ttl') && document.getElementById('idc-ttl').textContent) || '-',
+            validTxt: idCardValidTxt,
+            domisili: (document.getElementById('idc-dom') && document.getElementById('idc-dom').textContent) || 'Terdaftar di Grand Sujiva',
+            plat: (document.getElementById('idc-plat') && document.getElementById('idc-plat').textContent) || 'Tidak ada',
+            qrText: buildIdQrText_()
+          });
+        } finally {
+          btnIdcDl.disabled = false;
+          btnIdcDl.innerHTML = GS.icon('download', 14) + ' Unduh E-Sujiva';
+        }
       };
     }
 

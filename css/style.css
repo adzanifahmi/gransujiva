@@ -890,14 +890,21 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   justify-content: space-between; gap: 10px; background: #161D1B;
 }
 
-/* Luxury Digital Resident ID Card (Kartu Identitas Resmi Grand Sujiva) */
+/* Luxury Digital Resident ID Card — E-Sujiva (Proporsi Presisi Kartu Identitas CR80 85.6 : 54 di Semua Layar) */
 .idcard-shell {
   background: var(--card); border: 1px solid var(--outline);
-  border-radius: var(--r-xl); padding: 18px; box-shadow: var(--shadow-sm);
+  border-radius: var(--r-xl); padding: 16px; box-shadow: var(--shadow-sm);
+}
+.idcard-stage {
+  container-type: inline-size;
+  width: 100%; max-width: 490px; margin: 0 auto;
 }
 .idcard {
-  position: relative; overflow: hidden; border-radius: 18px;
-  padding: 18px 20px 15px; color: #F8F5EE;
+  position: relative; overflow: hidden;
+  width: 100%; aspect-ratio: 85.6 / 54;
+  border-radius: 16px; border-radius: 3.6cqw;
+  padding: 16px 18px 13px; padding: 3.6cqw 4.1cqw 2.8cqw;
+  color: #F8F5EE; display: flex; flex-direction: column; justify-content: space-between;
   background:
     radial-gradient(circle at 86% 14%, rgba(235, 210, 155, 0.24) 0%, rgba(13, 59, 46, 0) 44%),
     radial-gradient(circle at 10% 92%, rgba(198, 164, 99, 0.16) 0%, rgba(15, 41, 66, 0) 46%),
@@ -905,34 +912,32 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
     linear-gradient(135deg, #07261D 0%, #0D3B2E 48%, #0F2942 100%);
   border: 1.5px solid rgba(198, 164, 99, 0.72);
   box-shadow: 0 18px 36px rgba(13, 59, 46, 0.22), inset 0 1px 0 rgba(245, 230, 196, 0.35);
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
 }
 .idcard::before {
-  content: ''; position: absolute; inset: 6px; border-radius: 13px;
+  content: ''; position: absolute; inset: 1.3cqw; border-radius: 2.7cqw;
   border: 1px solid rgba(198, 164, 99, 0.24); pointer-events: none;
 }
 .idcard-head {
   position: relative; z-index: 2; display: flex; align-items: center;
-  justify-content: space-between; gap: 10px;
-  padding-bottom: 11px; border-bottom: 1px solid rgba(198, 164, 99, 0.32);
+  justify-content: space-between; gap: 2cqw;
+  padding-bottom: 2.1cqw; border-bottom: 1px solid rgba(198, 164, 99, 0.32);
 }
-.idcard-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.idcard-brand { display: flex; align-items: center; gap: 2cqw; min-width: 0; }
 .idcard-logo {
-  width: 34px; height: 34px; border-radius: 9px; object-fit: cover;
+  width: 7.2cqw; height: 7.2cqw; border-radius: 1.8cqw; object-fit: cover;
   border: 1.5px solid #C6A463; flex-shrink: 0;
 }
 .idcard-bname {
-  font-family: var(--font-display); font-size: 14.5px; font-weight: 700;
-  letter-spacing: 0.7px; color: #FFFFFF; line-height: 1.1;
+  font-family: var(--font-display); font-size: 3.2cqw; font-weight: 700;
+  letter-spacing: 0.14cqw; color: #FFFFFF; line-height: 1.08; white-space: nowrap;
 }
 .idcard-bsub {
-  font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
-  text-transform: uppercase; color: #EBD29B; margin-top: 2px;
+  font-size: 1.85cqw; font-weight: 700; letter-spacing: 0.22cqw;
+  text-transform: uppercase; color: #EBD29B; margin-top: 0.4cqw; white-space: nowrap;
 }
 .idcard-pill {
-  font-size: 9.5px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
-  padding: 4px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+  font-size: 2cqw; font-weight: 800; letter-spacing: 0.08cqw; text-transform: uppercase;
+  padding: 0.9cqw 2.2cqw; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
   background: linear-gradient(135deg, #F3DFA8, #C6A463); color: #14221C;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
@@ -942,78 +947,74 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 }
 .idcard-chip-row {
   position: relative; z-index: 2; display: flex; align-items: center;
-  justify-content: space-between; gap: 10px; margin: 12px 0 10px;
+  justify-content: space-between; gap: 2cqw; margin: 1.8cqw 0 1.4cqw;
 }
-.idcard-chip-left { display: flex; align-items: center; gap: 10px; }
 .idcard-unit {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 10.5px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
-  color: #F5E6C4; background: rgba(198, 164, 99, 0.18);
-  border: 1px solid rgba(198, 164, 99, 0.5); padding: 3px 10px; border-radius: 7px;
+  display: inline-flex; align-items: center; gap: 1.1cqw;
+  font-size: 2.15cqw; font-weight: 800; letter-spacing: 0.15cqw; text-transform: uppercase;
+  color: #F5E6C4; background: rgba(198, 164, 99, 0.18); white-space: nowrap;
+  border: 1px solid rgba(198, 164, 99, 0.5); padding: 0.7cqw 2.1cqw; border-radius: 1.4cqw;
 }
+.idcard-unit svg { width: 2.3cqw; height: 2.3cqw; }
 .idcard-uid {
-  font-family: Consolas, monospace; font-size: 10.5px; letter-spacing: 0.8px;
-  color: rgba(248, 245, 238, 0.72);
+  font-family: Consolas, monospace; font-size: 2.2cqw; letter-spacing: 0.16cqw;
+  color: rgba(248, 245, 238, 0.78); white-space: nowrap;
 }
 .idcard-body {
   position: relative; z-index: 2; display: flex; align-items: flex-end;
-  justify-content: space-between; gap: 14px;
+  justify-content: space-between; gap: 2.8cqw; flex: 1; min-height: 0;
 }
-.idcard-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.idcard-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.4cqw; }
 .idcard-lbl {
-  font-size: 8.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-  color: rgba(235, 210, 155, 0.84); line-height: 1.1;
+  font-size: 1.75cqw; font-weight: 700; letter-spacing: 0.18cqw; text-transform: uppercase;
+  color: rgba(235, 210, 155, 0.86); line-height: 1.1; white-space: nowrap;
 }
 .idcard-name {
-  font-family: var(--font-display); font-size: 17px; font-weight: 700;
-  color: #FFFFFF; line-height: 1.2; letter-spacing: 0.3px; word-break: break-word;
+  font-family: var(--font-display); font-size: 3.6cqw; font-weight: 700;
+  color: #FFFFFF; line-height: 1.15; letter-spacing: 0.06cqw;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.idcard-nik-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.idcard-nik-row { display: flex; align-items: center; gap: 1.4cqw; margin-top: 0.3cqw; }
 .idcard-nik {
-  font-family: Consolas, 'Courier New', monospace; font-size: 13px; font-weight: 700;
-  letter-spacing: 1.3px; color: #F5E6C4;
+  font-family: Consolas, 'Courier New', monospace; font-size: 2.8cqw; font-weight: 700;
+  letter-spacing: 0.24cqw; color: #F5E6C4; white-space: nowrap;
 }
 .idcard-eye {
-  width: 24px; height: 24px; border: 1px solid rgba(245,230,196,0.3); border-radius: 6px;
+  width: 4.8cqw; height: 4.8cqw; border: 1px solid rgba(245,230,196,0.32); border-radius: 1.2cqw;
   background: rgba(255,255,255,0.08); color: #F5E6C4;
-  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0;
 }
+.idcard-eye svg { width: 2.7cqw; height: 2.7cqw; }
 .idcard-eye:hover { background: rgba(198,164,99,0.28); }
 .idcard-meta-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 2px;
+  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1.2cqw 2.2cqw; margin-top: 0.3cqw;
 }
 .idcard-val {
-  font-size: 11px; font-weight: 600; color: rgba(248, 245, 238, 0.94);
-  line-height: 1.3; word-break: break-word;
+  font-size: 2.2cqw; font-weight: 600; color: rgba(248, 245, 238, 0.94);
+  line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .idcard-qr-col {
-  flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 0.8cqw;
 }
 .idcard-qr-box {
-  background: #FFFFFF; padding: 6px; border-radius: 10px;
+  width: 19cqw; height: 19cqw; background: #FFFFFF; padding: 1.2cqw; border-radius: 2cqw;
   border: 1.5px solid #C6A463; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-  line-height: 0;
+  display: flex; align-items: center; justify-content: center; line-height: 0;
 }
+.idcard-qr-box svg { width: 100% !important; height: 100% !important; display: block; }
 .idcard-qr-cap {
-  font-size: 8px; font-weight: 700; letter-spacing: 0.9px;
-  text-transform: uppercase; color: #EBD29B;
+  font-size: 1.65cqw; font-weight: 700; letter-spacing: 0.18cqw;
+  text-transform: uppercase; color: #EBD29B; white-space: nowrap;
 }
 .idcard-foot {
-  position: relative; z-index: 2; margin-top: 12px; padding-top: 9px;
+  position: relative; z-index: 2; margin-top: 1.8cqw; padding-top: 1.6cqw;
   border-top: 1px solid rgba(198, 164, 99, 0.26);
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  font-size: 9.5px; color: rgba(248, 245, 238, 0.74);
+  display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
+  font-size: 1.95cqw; color: rgba(248, 245, 238, 0.78); white-space: nowrap;
 }
 .idcard-foot strong { color: #EBD29B; font-weight: 700; }
 .idcard-actions {
   display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
-}
-@media (max-width: 520px) {
-  .idcard { padding: 15px 14px 13px; }
-  .idcard-name { font-size: 15px; }
-  .idcard-nik { font-size: 11.5px; letter-spacing: 0.9px; }
-  .idcard-body { gap: 10px; }
-  .idcard-meta-grid { grid-template-columns: 1fr; gap: 5px; }
 }
 
 /* PWA Install Floating Banner */
