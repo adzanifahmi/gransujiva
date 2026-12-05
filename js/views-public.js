@@ -735,21 +735,24 @@
   GS.openWriteReviewModal = function () {
     const auth = GS.Store.getAuth();
     if (!auth || !auth.user) {
-      GS.toast('Silakan masuk sebagai Penghuni terlebih dahulu untuk menulis ulasan.', 'warning');
+      GS.toast('Silakan masuk terlebih dahulu untuk menulis ulasan.', 'warning');
       location.hash = '#/masuk';
       return;
     }
-    if (auth.user.role !== 'Penghuni' && auth.user.role !== 'Admin') {
-      GS.toast('Fitur ulasan khusus untuk Penghuni (Warga Grand Sujiva).', 'warning');
-      return;
-    }
     let pickedRating = 5;
+    const isCalonDef = auth.user.role === 'Calon' || !auth.user.no_kamar_aktif;
     GS.openModal(
       'Tulis Ulasan Warga Grand Sujiva',
       '<form id="form-pub-review">' +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Nama Anda</label><input id="rv-nama" class="input" required maxlength="80" value="' + GS.esc(auth.user.nama_lengkap || '') + '"></div>' +
           '<div class="field"><label>Asal / Kampus / Kota</label><input id="rv-asal" class="input" required maxlength="80" placeholder="Misal: Mahasiswi UB • Surabaya"></div>' +
+        '</div>' +
+        '<div class="field"><label>Status Pengalaman Anda</label>' +
+          '<select id="rv-tahap" class="select">' +
+            '<option value="proses"' + (isCalonDef ? ' selected' : '') + '>Sedang Proses Menjadi Warga Kos (Survey / Booking / E-Kontrak)</option>' +
+            '<option value="huni"' + (!isCalonDef ? ' selected' : '') + '>Sedang / Pasca Menghuni di Grand Sujiva</option>' +
+          '</select>' +
         '</div>' +
         '<div class="field"><label>Penilaian Pengalaman (Bintang)</label>' +
           '<div id="rv-stars-wrap" class="flex gap-xs items-center">' +
@@ -789,18 +792,28 @@
       btnAi.onclick = async function () {
         const asalVal = (document.getElementById('rv-asal') && document.getElementById('rv-asal').value.trim()) || '';
         const draftVal = (document.getElementById('rv-kesan') && document.getElementById('rv-kesan').value.trim()) || '';
+        const tahapVal = (document.getElementById('rv-tahap') && document.getElementById('rv-tahap').value) || 'huni';
         btnAi.disabled = true;
         btnAi.textContent = '✨ Menyusun...';
-        const res = await GS.api('generateReviewAi', { rating: pickedRating, asal: asalVal, draft: draftVal });
+        const res = await GS.api('generateReviewAi', { rating: pickedRating, asal: asalVal, draft: draftVal, tahap: tahapVal });
         btnAi.disabled = false;
         btnAi.textContent = '✨ Generate AI';
-        if (res && res.success && res.data && res.data.text) {
-          const ta = document.getElementById('rv-kesan');
-          if (ta) { ta.value = res.data.text; ta.focus(); }
-          GS.toast('Draf ulasan berhasil dibuat! Anda bisa langsung kirim atau edit seperlunya.', 'success');
-        } else {
-          GS.toast((res && res.message) || 'Gagal membuat draf ulasan.', 'error');
+        let genText = (res && res.success && res.data && res.data.text) ? res.data.text : '';
+        if (!genText) {
+          const localPool = tahapVal === 'proses'
+            ? [
+                'Proses booking di Grand Sujiva super praktis dan transparan! Mulai dari jadwal survey, fitur Auto-Lock 24 jam, sampai verifikasi berkas & E-Kontraknya cepat banget. Pengelolanya juga ramah dan responsif.',
+                'Kesan pertama saat proses daftar jadi warga Grand Sujiva benar-benar memuaskan. Info kamar real-time jelas, alur DP & pelunasan rapi, plus jaminan biaya flat sampai check-out bikin makin yakin!'
+              ]
+            : [
+                'Selama dan pasca menghuni di Grand Sujiva, suasananya benar-benar nyaman dan tenang. Kamar full furnished (AC, water heater, Smart TV lengkap), WiFi kencang, dan lingkungannya aman khusus putri.',
+                'Pengalaman ngekos paling berkesan selama di Malang! Lokasi strategis di kawasan Dieng, fasilitas pantry & laundry sangat membantu, plus sistem pembayaran dan E-Kontraknya rapi sekali.'
+              ];
+          genText = localPool[Math.floor(Math.random() * localPool.length)];
         }
+        const ta = document.getElementById('rv-kesan');
+        if (ta) { ta.value = genText; ta.focus(); }
+        GS.toast('Draf ulasan berhasil dibuat! Anda bisa langsung kirim atau edit seperlunya.', 'success');
       };
     }
 
