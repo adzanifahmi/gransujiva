@@ -398,7 +398,7 @@
               '<div>' +
                 '<div class="hero-kicker">' + GS.icon('shield', 14) + ' KOS PUTRI EKSKLUSIF MALANG</div>' +
                 '<h1 class="hero-h1">' + GS.esc(s.HERO_HEADLINE || 'Hunian Putri Eksklusif di Jantung Kota Malang') + '</h1>' +
-                '<div style="display:inline-flex;align-items:center;gap:7px;background:rgba(198,164,99,0.22);border:1px solid rgba(245,223,166,0.55);color:#F5DFA6;padding:6px 13px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:12px">' + GS.icon('check', 15) + ' Nikmati jaminan biaya sewa flat tetap sampai check-out</div>' +
+                '<div style="display:inline-flex;align-items:center;gap:7px;background:rgba(198,164,99,0.22);border:1px solid rgba(245,223,166,0.55);color:#F5DFA6;padding:6px 13px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:12px">' + GS.icon('check', 15) + ' Nikmati jaminan biaya flat tetap sampai check-out</div>' +
                 '<p class="hero-sub">' + GS.esc(String(s.HERO_SUBTITLE || '42 Unit Full Furnished • Aman, Tenang & Strategis').replace(/^Jl\.[^•|]+?[•|]\s*/i, '')) + '</p>' +
                 '<div class="hero-meta-row">' +
                   '<span class="hero-meta-item">' + GS.icon('home', 15) + ' Full Furnished (AC, Water Heater, Smart TV)</span>' +
@@ -739,7 +739,20 @@
     const hasPromo = !isOcc && room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
     const dpMinPct = Math.max(50, Number(s.DP_MIN_PERSEN) || 50);
     const needPaketReload = !(pub.paket && pub.paket.length);
-    let paketList = getActivePakets_(pub);
+    function ensureMonthlyPaket_(arr) {
+      const list = Array.isArray(arr) ? arr.slice() : [];
+      if (!list.some(function (p) { return Number(p.durasi_bulan) === 1; })) {
+        list.unshift({ id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: room.harga_asli, harga_promo: hasPromo ? room.harga_promo : room.harga_asli });
+      }
+      return list;
+    }
+    let paketList = ensureMonthlyPaket_(getActivePakets_(pub));
+    const fasKamarList = (Array.isArray(s.FASILITAS_KAMAR) && s.FASILITAS_KAMAR.length)
+      ? s.FASILITAS_KAMAR
+      : ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
+    const fasBersamaList = (Array.isArray(s.FASILITAS_BERSAMA) && s.FASILITAS_BERSAMA.length)
+      ? s.FASILITAS_BERSAMA
+      : ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
     const defaultStart = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
     const html = renderPublicHeader_('detail') +
@@ -769,14 +782,14 @@
               '<p class="text-muted" style="margin:0 0 16px">' + GS.esc(room.deskripsi) + '</p>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Lengkap Kamar</h3>' +
               '<div class="flex flex-wrap gap-xs mb-md">' +
-                ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'].map(function (f) {
-                  return '<span class="badge badge-sand">' + GS.icon('check', 12) + ' ' + f + '</span>';
+                fasKamarList.map(function (f) {
+                  return '<span class="badge badge-sand">' + GS.icon('check', 12) + ' ' + GS.esc(f) + '</span>';
                 }).join('') +
               '</div>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Bersama &amp; Keamanan</h3>' +
               '<div class="flex flex-wrap gap-xs mb-lg">' +
-                ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'].map(function (f) {
-                  return '<span class="badge badge-avail">' + GS.icon('shield', 12) + ' ' + f + '</span>';
+                fasBersamaList.map(function (f) {
+                  return '<span class="badge badge-avail">' + GS.icon('shield', 12) + ' ' + GS.esc(f) + '</span>';
                 }).join('') +
               '</div>' +
               (isOcc
@@ -888,7 +901,7 @@
         if (r && r.success && r.data && Array.isArray(r.data.paket) && r.data.paket.length) {
           GS.state.publicData = r.data;
           GS.Store.set('public_boot', r.data);
-          paketList = r.data.paket;
+          paketList = ensureMonthlyPaket_(r.data.paket);
           const elNow = document.getElementById('bk-paket');
           if (elNow) {
             elNow.innerHTML = paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '"' + (pubState.selectedPaketId === p.id_paket ? ' selected' : '') + '>' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('');

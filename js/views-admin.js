@@ -2343,18 +2343,33 @@
   function renderAdmTatib_(el, adm) {
     const s = adm.settings || {};
     const rules = Array.isArray(s.TATA_TERTIB) ? s.TATA_TERTIB.join('\n') : '';
+    const defFasKamar = ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
+    const defFasBersama = ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
+    const fasKamarTxt = (Array.isArray(s.FASILITAS_KAMAR) && s.FASILITAS_KAMAR.length ? s.FASILITAS_KAMAR : defFasKamar).join('\n');
+    const fasBersamaTxt = (Array.isArray(s.FASILITAS_BERSAMA) && s.FASILITAS_BERSAMA.length ? s.FASILITAS_BERSAMA : defFasBersama).join('\n');
     el.innerHTML = '<div class="card"><div class="card-body"><form id="form-tatib">' +
-      '<h3 style="margin:0 0 12px">Tata Tertib &amp; Lokasi (Sinkron ke Landing Page &amp; E-Kontrak)</h3>' +
+      '<h3 style="margin:0 0 12px">Tata Tertib, Lokasi &amp; Fasilitas Kamar (Sinkron ke Situs &amp; E-Kontrak)</h3>' +
       '<div class="field"><label>Alamat Lengkap Properti</label><input id="tt-al" class="input" value="' + GS.esc(s.ALAMAT || '') + '"></div>' +
       '<div class="form-grid-2"><div class="field"><label>URL Google Maps Embed (iframe)</label><input id="tt-em" class="input" placeholder="Kosongkan agar otomatis dari alamat, atau tempel kode Embed Google Maps" value="' + GS.esc(s.MAPS_EMBED_URL || '') + '"><span class="field-hint">Bisa kosong (otomatis pakai alamat) atau tempel URL/kode <code>&lt;iframe&gt;</code> dari menu Bagikan → Sematkan peta.</span></div><div class="field"><label>Link Google Maps (Tombol Buka di App)</label><input id="tt-lk" class="input" placeholder="https://maps.app.goo.gl/..." value="' + GS.esc(s.MAPS_LINK_URL || '') + '"></div></div>' +
+      '<div class="form-grid-2">' +
+        '<div class="field"><label>Fasilitas Lengkap Kamar <span class="text-muted" style="font-weight:400">(1 baris = 1 label)</span></label><textarea id="tt-fk" class="textarea" style="min-height:170px">' + GS.esc(fasKamarTxt) + '</textarea></div>' +
+        '<div class="field"><label>Fasilitas Bersama &amp; Keamanan <span class="text-muted" style="font-weight:400">(1 baris = 1 label)</span></label><textarea id="tt-fb" class="textarea" style="min-height:170px">' + GS.esc(fasBersamaTxt) + '</textarea></div>' +
+      '</div>' +
       '<div class="field"><label>Daftar Butir Tata Tertib (1 baris = 1 poin peraturan)</label><textarea id="tt-ru" class="textarea" style="min-height:180px">' + GS.esc(rules) + '</textarea></div>' +
-      '<button type="submit" class="btn btn-primary">Simpan Tata Tertib &amp; Lokasi</button></form></div></div>';
+      '<button type="submit" class="btn btn-primary">Simpan Tata Tertib, Lokasi &amp; Fasilitas</button></form></div></div>';
     document.getElementById('form-tatib').onsubmit = async function (e) {
       e.preventDefault();
-      const list = document.getElementById('tt-ru').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
-      const payload = { ALAMAT: document.getElementById('tt-al').value, MAPS_EMBED_URL: document.getElementById('tt-em').value, MAPS_LINK_URL: document.getElementById('tt-lk').value, TATA_TERTIB: list };
+      const splitLines_ = function (id) { return document.getElementById(id).value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); };
+      const payload = {
+        ALAMAT: document.getElementById('tt-al').value,
+        MAPS_EMBED_URL: document.getElementById('tt-em').value,
+        MAPS_LINK_URL: document.getElementById('tt-lk').value,
+        FASILITAS_KAMAR: splitLines_('tt-fk'),
+        FASILITAS_BERSAMA: splitLines_('tt-fb'),
+        TATA_TERTIB: splitLines_('tt-ru')
+      };
       Object.assign(adm.settings, payload);
-      GS.toast('Menyimpan tata tertib & lokasi...', 'info');
+      GS.toast('Menyimpan tata tertib, lokasi & fasilitas...', 'info');
       const res = await GS.api('adminSaveSettings', payload);
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
