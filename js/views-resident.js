@@ -497,6 +497,77 @@
     const isAdminUser = p.role === 'Admin';
     const roStyle = 'background:var(--surface);color:var(--ink);font-weight:600;cursor:default';
     const ttlInit = kd ? [kd.tempat_lahir, kd.tgl_lahir].filter(Boolean).join(', ') : '';
+    const activeK = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
+    const rawNikInit = String((kd && kd.nik) || p.nik_ktp || '').replace(/[^\d]/g, '');
+    const maskNik_ = function (nikStr) {
+      const s = String(nikStr || '').replace(/[^\d]/g, '');
+      if (!s) return 'BELUM TERPINDAI';
+      if (s.length < 10) return s;
+      return s.slice(0, 6) + ' •••••• ' + s.slice(-4);
+    };
+    const domisiliInit = kd ? [kd.kab_kota || kd.kecamatan || kd.alamat, kd.provinsi].filter(Boolean).join(', ') : '';
+    const chipSvg =
+      '<svg width="36" height="26" viewBox="0 0 36 26" fill="none" aria-hidden="true">' +
+        '<rect x="0.75" y="0.75" width="34.5" height="24.5" rx="5" fill="url(#gsChipG)" stroke="#F5E6C4" stroke-width="1"/>' +
+        '<path d="M12 1V25M24 1V25M1 9H12M24 9H35M1 17H12M24 17H35M12 13H24" stroke="#7A5A1E" stroke-width="1" opacity="0.75"/>' +
+        '<defs><linearGradient id="gsChipG" x1="0" y1="0" x2="36" y2="26"><stop stop-color="#F7E6B7"/><stop offset="0.5" stop-color="#C6A463"/><stop offset="1" stop-color="#9A7835"/></linearGradient></defs>' +
+      '</svg>';
+    const idCardVerified = !!(p.has_complete_docs || p.ktp_verified || hasKtpInfo);
+    const idCardUnitTxt = p.no_kamar_aktif
+      ? ('KAMAR ' + p.no_kamar_aktif)
+      : (p.role === 'Admin' ? 'PENGELOLA RESMI' : (p.has_complete_docs ? 'CALON TERVERIFIKASI' : 'AKUN TERDAFTAR'));
+    const idCardValidTxt = activeK
+      ? ('s/d ' + GS.fmtDate(activeK.tgl_selesai))
+      : (p.created_at ? ('Sejak ' + GS.fmtDate(p.created_at)) : 'Aktif');
+    const idCardInnerHtml =
+      '<div class="idcard" id="gs-resident-idcard">' +
+        '<div class="idcard-head">' +
+          '<div class="idcard-brand">' +
+            '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="idcard-logo">' +
+            '<div>' +
+              '<div class="idcard-bname">GRAND SUJIVA</div>' +
+              '<div class="idcard-bsub">KARTU IDENTITAS PENGHUNI</div>' +
+            '</div>' +
+          '</div>' +
+          '<span id="idc-pill" class="idcard-pill ' + (idCardVerified ? '' : 'pending') + '">' + (idCardVerified ? '✓ TERVERIFIKASI AI' : 'LENGKAPI DOKUMEN') + '</span>' +
+        '</div>' +
+        '<div class="idcard-chip-row">' +
+          '<div class="idcard-chip-left">' +
+            chipSvg +
+            '<span class="idcard-unit">' + GS.icon('key', 11) + ' ' + GS.esc(idCardUnitTxt) + '</span>' +
+          '</div>' +
+          '<span class="idcard-uid">' + GS.esc(p.id_user || 'GS-MEMBER') + '</span>' +
+        '</div>' +
+        '<div class="idcard-body">' +
+          '<div class="idcard-info">' +
+            '<div>' +
+              '<div class="idcard-lbl">Nama Lengkap</div>' +
+              '<div class="idcard-name" id="idc-nama">' + GS.esc((kd && kd.nama) || p.nama_lengkap || 'PENGHUNI GRAND SUJIVA').toUpperCase() + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="idcard-lbl">Nomor Induk Kependudukan (NIK)</div>' +
+              '<div class="idcard-nik-row">' +
+                '<span class="idcard-nik tabular-nums" id="idc-nik">' + GS.esc(maskNik_(rawNikInit)) + '</span>' +
+                '<button type="button" class="idcard-eye" id="btn-idc-eye" title="Tampilkan / Samarkan NIK">' + GS.icon('eye', 13) + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="idcard-meta-grid">' +
+              '<div><div class="idcard-lbl">Tempat / Tgl Lahir</div><div class="idcard-val" id="idc-ttl">' + GS.esc(ttlInit || '-') + '</div></div>' +
+              '<div><div class="idcard-lbl">Masa Keanggotaan</div><div class="idcard-val" id="idc-valid">' + GS.esc(idCardValidTxt) + '</div></div>' +
+              '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val" id="idc-dom">' + GS.esc(domisiliInit || 'Menunggu scan e-KTP') + '</div></div>' +
+              '<div><div class="idcard-lbl">Kendaraan / Plat</div><div class="idcard-val" id="idc-plat">' + GS.esc(p.plat_nomor || 'Tidak ada') + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="idcard-qr-col">' +
+            '<div class="idcard-qr-box" id="idc-qr-slot"></div>' +
+            '<div class="idcard-qr-cap">VERIFIED QR</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="idcard-foot">' +
+          '<span>Jl. Indah Dieng D No. 6, Malang</span>' +
+          '<strong>Kos Putri Eksklusif • 42 Unit</strong>' +
+        '</div>' +
+      '</div>';
 
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 14px;font-size:24px">Profil Identitas (2 Dokumen Wajib) &amp; Kontak Darurat Wali</h2>' +
@@ -590,25 +661,105 @@
             '<button type="submit" id="btn-pr-save" class="btn btn-primary btn-lg w-full">' + GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan</button>' +
           '</form>' +
         '</div></div>' +
-        '<div class="card"><div class="card-body">' +
-          '<h3 style="margin:0 0 10px;font-size:16px">Checklist Inventaris Serah Terima Kamar</h3>' +
-          (!invItems.length ? '<p class="text-muted">Belum ada catatan serah terima inventaris kamar.</p>'
-            : '<div class="text-muted mb-sm" style="font-size:12px">' + GS.esc(inv.jenis_cek) + ' • ' + GS.fmtDate(inv.tgl_cek) + '</div>' +
-              invItems.map(function (it) {
-                return '<div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--outline);font-size:13px"><span>' + GS.esc(it.item) + '</span><span class="badge badge-avail">' + GS.esc(it.kondisi) + '</span></div>';
-              }).join('')) +
-        '</div></div>' +
+        '<div style="display:flex;flex-direction:column;gap:18px">' +
+          '<div class="idcard-shell">' +
+            '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+              '<div>' +
+                '<h3 style="margin:0;font-size:16px;color:var(--primary)">Kartu Identitas Digital Grand Sujiva</h3>' +
+                '<div class="text-muted" style="font-size:12px">Otomatis tersinkron dari hasil pindai e-KTP resmi &amp; status hunian Anda.</div>' +
+              '</div>' +
+              '<span class="badge badge-promo">VIP Resident Pass</span>' +
+            '</div>' +
+            idCardInnerHtml +
+            '<div class="idcard-actions">' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btn-idc-print">' + GS.icon('printer', 14) + ' Unduh / Cetak Kartu (PDF)</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" id="btn-idc-toggle-nik">' + GS.icon('eye', 14) + ' Tampilkan NIK</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card"><div class="card-body">' +
+            '<h3 style="margin:0 0 10px;font-size:16px">Checklist Inventaris Serah Terima Kamar</h3>' +
+            (!invItems.length ? '<p class="text-muted">Belum ada catatan serah terima inventaris kamar.</p>'
+              : '<div class="text-muted mb-sm" style="font-size:12px">' + GS.esc(inv.jenis_cek) + ' • ' + GS.fmtDate(inv.tgl_cek) + '</div>' +
+                invItems.map(function (it) {
+                  return '<div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--outline);font-size:13px"><span>' + GS.esc(it.item) + '</span><span class="badge badge-avail">' + GS.esc(it.kondisi) + '</span></div>';
+                }).join('')) +
+          '</div></div>' +
+        '</div>' +
       '</div>';
 
     renderResidentShell_('profil', body);
+
+    let liveRawNik = rawNikInit;
+    let showFullNik = false;
+
+    function buildIdQrText_() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      if (activeK) {
+        return baseUrl + '#/verifikasi?type=KONTRAK&id=' + encodeURIComponent(activeK.id_kontrak) + '&sig=' + encodeURIComponent(activeK.qr_sig || 'VALID');
+      }
+      return 'GRAND-SUJIVA|ID:' + (p.id_user || '') + '|NAMA:' + (p.nama_lengkap || '') + '|UNIT:' + (p.no_kamar_aktif || 'CALON') + '|NIK4:' + (liveRawNik ? liveRawNik.slice(-4) : 'NONE');
+    }
+
+    function refreshIdCardNik_() {
+      const elNik = document.getElementById('idc-nik');
+      const btnEye = document.getElementById('btn-idc-eye');
+      const btnTxt = document.getElementById('btn-idc-toggle-nik');
+      if (elNik) elNik.textContent = showFullNik ? (liveRawNik || 'BELUM TERPINDAI') : maskNik_(liveRawNik);
+      if (btnEye) btnEye.innerHTML = GS.icon(showFullNik ? 'eyeOff' : 'eye', 13);
+      if (btnTxt) btnTxt.innerHTML = GS.icon(showFullNik ? 'eyeOff' : 'eye', 14) + (showFullNik ? ' Samarkan NIK' : ' Tampilkan NIK');
+    }
+
+    GS.renderQrInto(document.getElementById('idc-qr-slot'), buildIdQrText_(), 78);
+
+    const toggleNikFn_ = function () {
+      if (!liveRawNik) return GS.toast('Unggah & pindai foto e-KTP terlebih dahulu untuk menampilkan NIK.', 'info');
+      showFullNik = !showFullNik;
+      refreshIdCardNik_();
+    };
+    const btnIdcEye = document.getElementById('btn-idc-eye');
+    const btnIdcToggle = document.getElementById('btn-idc-toggle-nik');
+    if (btnIdcEye) btnIdcEye.onclick = toggleNikFn_;
+    if (btnIdcToggle) btnIdcToggle.onclick = toggleNikFn_;
+
+    const elPlat = document.getElementById('pr-plat');
+    if (elPlat) {
+      elPlat.addEventListener('input', function () {
+        const elIdcPlat = document.getElementById('idc-plat');
+        if (elIdcPlat) elIdcPlat.textContent = elPlat.value.trim().toUpperCase() || 'Tidak ada';
+      });
+    }
+
+    const btnIdcPrint = document.getElementById('btn-idc-print');
+    if (btnIdcPrint) {
+      btnIdcPrint.onclick = function () {
+        const cardEl = document.getElementById('gs-resident-idcard');
+        if (!cardEl) return;
+        const clone = cardEl.cloneNode(true);
+        const eyeInClone = clone.querySelector('#btn-idc-eye');
+        if (eyeInClone) eyeInClone.remove();
+        const qrSlot = clone.querySelector('#idc-qr-slot');
+        if (qrSlot) { qrSlot.removeAttribute('id'); qrSlot.classList.add('gs-print-idqr'); qrSlot.innerHTML = ''; }
+        const printWrap =
+          '<div style="max-width:460px;margin:24px auto;text-align:center">' +
+            '<div style="font-family:var(--font-display);font-size:18px;font-weight:700;color:#0D3B2E;margin-bottom:4px">KARTU IDENTITAS DIGITAL RESMI</div>' +
+            '<div style="font-size:12px;color:#5C646D;margin-bottom:16px">Grand Sujiva — Kos Putri Eksklusif Malang</div>' +
+            '<div style="text-align:left">' + clone.outerHTML + '</div>' +
+            '<div style="font-size:11px;color:#64748B;margin-top:14px">Dicetak dari Portal Resmi Grand Sujiva • Simpan sebagai PDF dengan opsi <strong>Background Graphics</strong> aktif agar warna kartu tampil penuh.</div>' +
+          '</div>';
+        GS.printHtml(printWrap, [{ sel: '.gs-print-idqr', text: buildIdQrText_(), size: 80 }]);
+      };
+    }
+
     function fillKtpFields_(ktp) {
       if (!ktp || typeof ktp !== 'object') return;
       const card = document.getElementById('ktp-autofill-card');
       if (card) card.classList.remove('hidden');
       const setV = function (id, val) { const el = document.getElementById(id); if (el) el.value = val || ''; };
+      const ttlStr = [ktp.tempat_lahir, ktp.tgl_lahir].filter(Boolean).join(', ');
+      const domStr = [ktp.kab_kota || ktp.kecamatan || ktp.alamat, ktp.provinsi].filter(Boolean).join(', ');
       setV('ktp-nik', ktp.nik || '');
       setV('ktp-nama', ktp.nama || '');
-      setV('ktp-ttl', [ktp.tempat_lahir, ktp.tgl_lahir].filter(Boolean).join(', '));
+      setV('ktp-ttl', ttlStr);
       setV('ktp-jk', ktp.jenis_kelamin || '');
       setV('ktp-alamat', ktp.alamat || '');
       setV('ktp-rtrw', ktp.rt_rw || '');
@@ -619,6 +770,19 @@
       setV('ktp-agama', ktp.agama || '');
       setV('ktp-status', ktp.status_perkawinan || '');
       setV('ktp-kerja', ktp.pekerjaan || '');
+
+      // Sinkronkan live ke Kartu Identitas Digital Premium!
+      liveRawNik = String(ktp.nik || '').replace(/[^\d]/g, '');
+      const elNama = document.getElementById('idc-nama');
+      const elTtl = document.getElementById('idc-ttl');
+      const elDom = document.getElementById('idc-dom');
+      const elPill = document.getElementById('idc-pill');
+      if (elNama && ktp.nama) elNama.textContent = String(ktp.nama).toUpperCase();
+      if (elTtl && ttlStr) elTtl.textContent = ttlStr;
+      if (elDom && domStr) elDom.textContent = domStr;
+      if (elPill) { elPill.classList.remove('pending'); elPill.textContent = '✓ TERVERIFIKASI AI'; }
+      refreshIdCardNik_();
+      GS.renderQrInto(document.getElementById('idc-qr-slot'), buildIdQrText_(), 78);
     }
 
     const ktpMedia = GS.bindMediaInput('pr-ktp', null, {
