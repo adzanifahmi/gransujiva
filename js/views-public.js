@@ -693,7 +693,7 @@
     // 2) Render 5 Kotak Ulasan Warga Sujiva + Auto-Looping Slide-Left Merge (7.3 detik)
     if (GS._pubRevTimer) { clearInterval(GS._pubRevTimer); GS._pubRevTimer = null; }
     let revOffset = 0;
-    const renderReviewsWindow_ = function (animate) {
+    const renderReviewsWindow_ = function (dir) {
       const wrap = document.getElementById('pub-reviews-wrap');
       if (!wrap) { if (GS._pubRevTimer) { clearInterval(GS._pubRevTimer); GS._pubRevTimer = null; } return; }
       if (!revList.length) {
@@ -709,7 +709,8 @@
       for (let i = 0; i < count; i++) {
         shown.push(revList[(revOffset + i) % revList.length]);
       }
-      wrap.innerHTML = '<div class="review-grid-5' + (animate ? ' is-sliding' : '') + '">' +
+      const animCls = dir === 'prev' ? ' is-sliding-prev' : (dir === 'next' ? ' is-sliding' : '');
+      wrap.innerHTML = '<div class="review-grid-5' + animCls + '">' +
         shown.map(function (r) {
           const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
           const stars = '★'.repeat(st) + '☆'.repeat(5 - st);
@@ -724,15 +725,15 @@
         }).join('') +
       '</div>';
     };
-    renderReviewsWindow_(false);
+    renderReviewsWindow_('');
     if (revList.length > 5) {
       const bPrev = document.getElementById('btn-rev-prev');
       const bNext = document.getElementById('btn-rev-next');
-      if (bPrev) bPrev.onclick = function () { revOffset = (revOffset - 1 + revList.length) % revList.length; renderReviewsWindow_(true); };
-      if (bNext) bNext.onclick = function () { revOffset = (revOffset + 1) % revList.length; renderReviewsWindow_(true); };
+      if (bPrev) bPrev.onclick = function () { revOffset = (revOffset - 1 + revList.length) % revList.length; renderReviewsWindow_('prev'); };
+      if (bNext) bNext.onclick = function () { revOffset = (revOffset + 1) % revList.length; renderReviewsWindow_('next'); };
       GS._pubRevTimer = setInterval(function () {
         revOffset = (revOffset + 1) % revList.length;
-        renderReviewsWindow_(true);
+        renderReviewsWindow_('next');
       }, 7300);
     }
   };

@@ -68,6 +68,7 @@
       { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Cicilan', badge: kpi.antreanTagihan },
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Penghuni', badge: kpi.antreanKeluhan },
       { id: 'masukan', icon: 'megaphone', label: 'Masukan Pengembangan', badge: kpi.antreanMasukan },
+      { id: 'ulasan', icon: 'tag', label: 'Ulasan Warga', badge: (getAdm_().reviews || []).length || 0 },
       { id: 'akun', icon: 'users', label: 'Akun & Tgl Huni' },
       { id: 'banner', icon: 'image', label: 'Banner Promo Header' },
       { id: 'galeri', icon: 'camera', label: 'Galeri Sujiva' },
@@ -169,6 +170,7 @@
 
   GS.renderAdminPanel = function (subMenu) {
     const menu = subMenu || 'pantauan';
+    admState.activeMenu = menu;
     destroyCharts_();
     const container = ensureAdminShell_(menu);
     const adm = getAdm_();
@@ -186,6 +188,7 @@
       tagihan: renderAdmTagihan_,
       keluhan: renderAdmKeluhan_,
     masukan: renderAdmMasukan_,
+    ulasan: renderAdmUlasan_,
       akun: renderAdmAkun_,
       banner: renderAdmBanner_,
       galeri: renderAdmGaleri_,
@@ -1942,11 +1945,38 @@
       b.onclick = function () { admState.masukanTab = b.getAttribute('data-mtab'); renderAdmMasukan_(el, adm); };
     });
   }
+  function renderAdmUlasan_(el, adm) {
+    const reviews = adm.reviews || [];
+    el.innerHTML =
+      '<div class="card"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+          '<div><h3 style="margin:0">Ulasan Warga Grand Sujiva (' + reviews.length + ')</h3><span class="text-muted" style="font-size:12.5px">Pantau, tambah, sembunyikan, atau hapus ulasan yang tampil pada 5 kotak ulasan di beranda.</span></div>' +
+          '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">+ Tambah Ulasan</button>' +
+        '</div>' +
+        (!reviews.length
+          ? '<div class="empty-state"><p class="text-muted">Belum ada ulasan warga.</p></div>'
+          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Warga &amp; Asal</th><th>Bintang &amp; Kesan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+            reviews.map(function (r) {
+              const aktif = r.is_aktif !== false && String(r.is_aktif).toLowerCase() !== 'false';
+              const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
+              return '<tr>' +
+                '<td><strong>' + GS.esc(r.nama) + '</strong><br><span class="text-muted" style="font-size:12px">' + GS.esc(r.asal) + '</span><br><span class="text-muted" style="font-size:11px">' + GS.fmtDateTime(r.created_at) + '</span></td>' +
+                '<td style="max-width:360px"><div style="color:#D97706;font-size:13px">' + '★'.repeat(st) + '☆'.repeat(5 - st) + '</div><div style="font-size:12.5px;margin-top:2px">' + GS.esc(r.kesan) + '</div></td>' +
+                '<td>' + (aktif ? '<span class="badge badge-avail">Tampil</span>' : '<span class="badge badge-draft">Disembunyikan</span>') + '</td>' +
+                '<td><div class="flex gap-xs flex-wrap">' +
+                  '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admToggleReview(\'' + GS.esc(r.id_ulasan) + '\')">' + (aktif ? 'Sembunyikan' : 'Tampilkan') + '</button>' +
+                  '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelReview(\'' + GS.esc(r.id_ulasan) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
+                '</div></td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table></div>') +
+      '</div></div>';
+  }
   GS.admToggleReview = async function (id) {
     const adm = getAdm_();
     const r = (adm.reviews || []).find(function (x) { return x.id_ulasan === id; });
     if (r) r.is_aktif = !(r.is_aktif !== false && String(r.is_aktif).toLowerCase() !== 'false');
-    GS.renderAdminPanel('masukan');
+    GS.renderAdminPanel(admState.activeMenu === 'masukan' ? 'masukan' : 'ulasan');
     const res = await GS.api('adminReviewAction', { id_ulasan: id, mode: 'TOGGLE' });
     if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
     else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
@@ -1955,7 +1985,7 @@
     if (!confirm('Hapus permanen ulasan ' + id + '?')) return;
     const adm = getAdm_();
     adm.reviews = (adm.reviews || []).filter(function (x) { return x.id_ulasan !== id; });
-    GS.renderAdminPanel('masukan');
+    GS.renderAdminPanel(admState.activeMenu === 'masukan' ? 'masukan' : 'ulasan');
     const res = await GS.api('adminReviewAction', { id_ulasan: id, mode: 'DELETE' });
     if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
     else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
