@@ -315,28 +315,36 @@
       '</div>' +
       (!bills.length
         ? '<div class="empty-state"><div class="empty-icon">' + GS.icon('receipt', 24) + '</div><h3>Belum ada tagihan</h3><p class="text-muted">Seluruh riwayat tagihan &amp; kwitansi digital Anda akan muncul di sini.</p></div>'
-        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID &amp; Periode</th><th>Jenis</th><th>Harga Asli / Potongan</th><th>Total Tagihan</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        : '<div style="display:flex;flex-direction:column;gap:12px">' +
           bills.map(function (b) {
             const isCanc = b.status_bayar === 'Dibatalkan';
-            return '<tr style="' + (isCanc ? 'opacity:0.6' : '') + '">' +
-              '<td><strong>' + GS.esc(b.id_tagihan) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + '</span></td>' +
-              '<td>' + GS.esc(b.jenis_tagihan) + '</td>' +
-              '<td class="tabular-nums">' + GS.rp(b.harga_asli || b.nominal_tagihan) + (b.potongan_promo_voucher > 0 ? '<br><span class="text-secondary" style="font-size:11.5px">- ' + GS.rp(b.potongan_promo_voucher) + '</span>' : '') + '</td>' +
-              '<td class="tabular-nums" style="' + (isCanc ? 'text-decoration:line-through' : '') + '"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
-              '<td>' + GS.fmtDate(b.jatuh_tempo) + '</td>' +
-              '<td>' + GS.statusBadge(b.status_bayar) + '</td>' +
-              '<td>' +
-                (isCanc
-                  ? '<span class="text-muted" style="font-size:12px">Dibatalkan</span>'
-                  : (b.status_bayar === 'Lunas'
-                      ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openResidentReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 14) + ' Kwitansi QR</button>'
-                      : '<button type="button" class="btn ' + (b.status_bayar === 'Menunggu Verifikasi' ? 'btn-outline' : 'btn-primary') + ' btn-sm" onclick="GS.openUploadBillModal(\'' + GS.esc(b.id_tagihan) + '\')">' +
-                          (b.status_bayar === 'Menunggu Verifikasi' ? 'Ubah Bukti' : (String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1 ? 'Unggah Bukti Pelunasan' : 'Unggah Bukti')) +
-                        '</button>')) +
-              '</td>' +
-            '</tr>';
+            const actionBtn = isCanc
+              ? '<span class="text-muted" style="font-size:12.5px">Tagihan dibatalkan</span>'
+              : (b.status_bayar === 'Lunas'
+                  ? '<button type="button" class="btn btn-gold btn-sm w-full" onclick="GS.openResidentReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 14) + ' Unduh / Lihat Kwitansi QR</button>'
+                  : '<button type="button" class="btn ' + (b.status_bayar === 'Menunggu Verifikasi' ? 'btn-outline' : 'btn-primary') + ' btn-sm w-full" onclick="GS.openUploadBillModal(\'' + GS.esc(b.id_tagihan) + '\')">' +
+                      (b.status_bayar === 'Menunggu Verifikasi' ? 'Ubah Bukti Transfer' : (String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1 ? 'Unggah Bukti Pelunasan' : 'Unggah Bukti Pembayaran')) +
+                    '</button>');
+            return '<div class="card" style="' + (isCanc ? 'opacity:0.65' : '') + '"><div class="card-body" style="padding:14px 16px">' +
+              '<div class="flex items-center justify-between flex-wrap gap-xs" style="margin-bottom:8px">' +
+                '<div><strong style="font-size:15px;color:var(--dark)">' + GS.esc(b.jenis_tagihan) + '</strong><div class="text-muted" style="font-size:12px">' + GS.esc(b.id_tagihan) + ' • ' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + '</div></div>' +
+                GS.statusBadge(b.status_bayar) +
+              '</div>' +
+              '<div style="background:var(--surface);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px">' +
+                '<div class="flex justify-between gap-sm"><span class="text-muted">Jatuh Tempo</span><span style="font-weight:600">' + GS.fmtDate(b.jatuh_tempo) + '</span></div>' +
+                (b.potongan_promo_voucher > 0
+                  ? '<div class="flex justify-between gap-sm"><span class="text-muted">Harga Asli</span><span class="tabular-nums">' + GS.rp(b.harga_asli || b.nominal_tagihan) + '</span></div>' +
+                    '<div class="flex justify-between gap-sm" style="color:var(--secondary-text)"><span>Potongan Promo / Voucher</span><span class="tabular-nums">- ' + GS.rp(b.potongan_promo_voucher) + '</span></div>'
+                  : '') +
+                '<div class="flex justify-between gap-sm" style="border-top:1px solid var(--outline);padding-top:6px;margin-top:2px">' +
+                  '<span style="font-weight:700">Total Tagihan</span>' +
+                  '<span class="tabular-nums" style="font-weight:800;font-size:15px;color:var(--primary);' + (isCanc ? 'text-decoration:line-through' : '') + '">' + GS.rp(b.nominal_tagihan) + '</span>' +
+                '</div>' +
+              '</div>' +
+              actionBtn +
+            '</div></div>';
           }).join('') +
-          '</tbody></table></div>');
+          '</div>');
 
     renderResidentShell_('tagihan', body);
   }
@@ -411,7 +419,7 @@
         '<h3 style="margin:0 0 12px;font-size:16px">Riwayat Booking — Pembayaran DP &amp; Pelunasan Terpisah</h3>' +
         (!bks.length
           ? '<p class="text-muted">Belum ada pengajuan booking. <a href="#/" style="color:var(--primary);font-weight:700">Pilih kamar sekarang →</a></p>'
-          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID &amp; Kamar</th><th>Paket &amp; Total</th><th>1. Pembayaran DP</th><th>2. Pelunasan Sisa</th><th>Status Booking</th></tr></thead><tbody>' +
+          : '<div style="display:flex;flex-direction:column;gap:14px">' +
             bks.map(function (b) {
               const relBills = bills.filter(function (x) { return String(x.catatan || '').indexOf(b.id_booking) !== -1; });
               const dpBill = relBills.find(function (x) { return String(x.jenis_tagihan || '').indexOf('DP Booking') !== -1; });
@@ -422,54 +430,69 @@
               if (b.status_booking === 'Ditolak') {
                 dpHtml = '<span class="badge badge-over">Dibatalkan</span>';
               } else if (dpBill && dpBill.status_bayar === 'Lunas') {
-                dpHtml = '<div class="tabular-nums" style="font-weight:700;color:#166534">' + GS.rp(dpBill.nominal_tagihan) + '</div>' +
-                  '<div class="flex gap-xs flex-wrap" style="margin-top:4px"><span class="badge badge-avail">✓ DP Lunas</span>' +
-                  '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openResidentReceipt(\'' + GS.esc(dpBill.id_tagihan) + '\')">' + GS.icon('qr', 12) + ' Kwitansi</button></div>';
+                dpHtml = '<div class="flex items-center justify-between flex-wrap gap-xs"><span class="tabular-nums" style="font-weight:700;font-size:15px;color:#166534">' + GS.rp(dpBill.nominal_tagihan) + '</span><span class="badge badge-avail">✓ DP Lunas</span></div>' +
+                  '<button type="button" class="btn btn-gold btn-sm w-full" style="margin-top:8px" onclick="GS.openResidentReceipt(\'' + GS.esc(dpBill.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Lihat Kwitansi DP</button>';
               } else if (b.status_booking === 'Menunggu Bayar') {
-                dpHtml = '<div class="tabular-nums"><strong>' + GS.rp(b.dp_nominal) + '</strong></div>' +
-                  '<div style="margin-top:4px"><span class="badge badge-hold">' + GS.fmtCountdown(b.hold_until) + '</span></div>' +
-                  '<button type="button" class="btn btn-primary btn-sm" style="margin-top:6px" onclick="GS.openUploadDpModal(\'' + GS.esc(b.id_booking) + '\')">Unggah Bukti DP</button>';
+                dpHtml = '<div class="flex items-center justify-between flex-wrap gap-xs"><span class="tabular-nums" style="font-weight:700;font-size:15px">' + GS.rp(b.dp_nominal) + '</span><span class="badge badge-hold">' + GS.fmtCountdown(b.hold_until) + '</span></div>' +
+                  '<button type="button" class="btn btn-primary btn-sm w-full" style="margin-top:8px" onclick="GS.openUploadDpModal(\'' + GS.esc(b.id_booking) + '\')">Unggah Bukti DP</button>';
               } else {
-                dpHtml = '<div class="tabular-nums"><strong>' + GS.rp(b.dp_nominal) + '</strong></div><span class="badge badge-avail" style="margin-top:4px">✓ DP Terkirim</span>';
+                dpHtml = '<div class="flex items-center justify-between flex-wrap gap-xs"><span class="tabular-nums" style="font-weight:700;font-size:15px">' + GS.rp(b.dp_nominal) + '</span><span class="badge badge-avail">✓ DP Terkirim</span></div>';
               }
 
               let pelHtml = '';
               if (b.status_booking === 'Ditolak') {
-                pelHtml = '<span class="text-muted">-</span>';
+                pelHtml = '<span class="text-muted" style="font-size:12.5px">-</span>';
               } else if (pelBill) {
                 if (pelBill.status_bayar === 'Lunas') {
-                  pelHtml = '<div class="tabular-nums" style="font-weight:700;color:#166534">' + GS.rp(pelBill.nominal_tagihan) + '</div>' +
-                    '<div class="flex gap-xs flex-wrap" style="margin-top:4px"><span class="badge badge-avail">✓ Lunas</span>' +
-                    '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openResidentReceipt(\'' + GS.esc(pelBill.id_tagihan) + '\')">' + GS.icon('qr', 12) + ' Kwitansi</button></div>';
+                  pelHtml = '<div class="flex items-center justify-between flex-wrap gap-xs"><span class="tabular-nums" style="font-weight:700;font-size:15px;color:#166534">' + GS.rp(pelBill.nominal_tagihan) + '</span><span class="badge badge-avail">✓ Lunas</span></div>' +
+                    '<button type="button" class="btn btn-gold btn-sm w-full" style="margin-top:8px" onclick="GS.openResidentReceipt(\'' + GS.esc(pelBill.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Lihat Kwitansi Pelunasan</button>';
                 } else if (pelBill.status_bayar === 'Menunggu Verifikasi') {
-                  pelHtml = '<div class="tabular-nums"><strong>' + GS.rp(pelBill.nominal_tagihan) + '</strong></div>' +
-                    '<div class="flex gap-xs flex-wrap" style="margin-top:4px"><span class="badge badge-hold">Menunggu Verifikasi</span>' +
-                    '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openUploadBillModal(\'' + GS.esc(pelBill.id_tagihan) + '\')">Ubah Bukti</button></div>';
+                  pelHtml = '<div class="flex items-center justify-between flex-wrap gap-xs"><span class="tabular-nums" style="font-weight:700;font-size:15px">' + GS.rp(pelBill.nominal_tagihan) + '</span><span class="badge badge-hold">Menunggu Verifikasi</span></div>' +
+                    '<button type="button" class="btn btn-outline btn-sm w-full" style="margin-top:8px" onclick="GS.openUploadBillModal(\'' + GS.esc(pelBill.id_tagihan) + '\')">Ubah Bukti Pelunasan</button>';
                 } else {
-                  pelHtml = '<div class="tabular-nums"><strong>' + GS.rp(pelBill.nominal_tagihan) + '</strong></div>' +
-                    '<button type="button" class="btn btn-primary btn-sm" style="margin-top:6px" onclick="GS.openUploadBillModal(\'' + GS.esc(pelBill.id_tagihan) + '\')">Unggah Bukti Pelunasan</button>';
+                  pelHtml = '<div class="flex items-center justify-between flex-wrap gap-xs"><span class="tabular-nums" style="font-weight:700;font-size:15px;color:var(--primary)">' + GS.rp(pelBill.nominal_tagihan) + '</span><span class="badge badge-over">Belum Lunas</span></div>' +
+                    '<button type="button" class="btn btn-primary btn-sm w-full" style="margin-top:8px" onclick="GS.openUploadBillModal(\'' + GS.esc(pelBill.id_tagihan) + '\')">Unggah Bukti Pelunasan</button>';
                 }
               } else if (b.status_booking === 'Menunggu Bayar') {
-                pelHtml = '<div class="tabular-nums text-muted">' + GS.rp(sisaCalc) + '</div><span class="text-muted" style="font-size:11.5px">Terbuka setelah DP diunggah</span>';
+                pelHtml = '<div class="tabular-nums text-muted" style="font-weight:700;font-size:14.5px">' + GS.rp(sisaCalc) + '</div><div class="text-muted" style="font-size:12px;margin-top:4px">Terbuka setelah DP diunggah &amp; diverifikasi</div>';
               } else {
-                pelHtml = '<span class="text-muted">-</span>';
+                pelHtml = '<span class="text-muted" style="font-size:12.5px">-</span>';
               }
 
-              return '<tr>' +
-                '<td><strong>' + GS.esc(b.id_booking) + '</strong><br>Kamar ' + GS.esc(b.no_kamar) + '</td>' +
-                '<td>' + GS.esc(b.nama_paket) + '<br><span class="tabular-nums text-muted" style="font-size:12px">Total: <strong>' + GS.rp(b.total_bayar) + '</strong></span>' + (b.kode_voucher ? '<br><span class="badge badge-promo">' + GS.esc(b.kode_voucher) + ' (-' + GS.rp(b.potongan_voucher) + ')</span>' : '') + '</td>' +
-                '<td>' + dpHtml + '</td>' +
-                '<td>' + pelHtml + '</td>' +
-                '<td>' + GS.statusBadge(b.status_booking) + '</td>' +
-              '</tr>';
-            }).join('') + '</tbody></table></div>') +
+              return '<div style="border:1px solid var(--outline);border-radius:14px;padding:14px;background:#fff">' +
+                '<div class="flex items-center justify-between flex-wrap gap-xs" style="padding-bottom:10px;border-bottom:1px solid var(--outline);margin-bottom:10px">' +
+                  '<div><strong style="font-size:15.5px;color:var(--primary)">Kamar ' + GS.esc(b.no_kamar) + '</strong> <span class="text-muted" style="font-size:12px">• ' + GS.esc(b.id_booking) + '</span>' +
+                    '<div style="font-size:12.5px;margin-top:2px">' + GS.esc(b.nama_paket) + ' • Total: <strong class="tabular-nums">' + GS.rp(b.total_bayar) + '</strong></div>' +
+                    (b.kode_voucher ? '<div style="margin-top:4px"><span class="badge badge-promo">' + GS.esc(b.kode_voucher) + ' (-' + GS.rp(b.potongan_voucher) + ')</span></div>' : '') +
+                  '</div>' +
+                  GS.statusBadge(b.status_booking) +
+                '</div>' +
+                '<div class="form-grid-2" style="gap:10px">' +
+                  '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:11px 12px">' +
+                    '<div style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">1. Pembayaran DP</div>' +
+                    dpHtml +
+                  '</div>' +
+                  '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:11px 12px">' +
+                    '<div style="font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin-bottom:6px">2. Pelunasan Sisa</div>' +
+                    pelHtml +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('') + '</div>') +
       '</div></div>' +
       '<div class="card"><div class="card-body">' +
-        '<div class="flex items-center justify-between mb-sm"><h3 style="margin:0;font-size:16px">Jadwal Survey Saya</h3><a href="#/survey" class="btn btn-outline-primary btn-sm">+ Jadwalkan Survey</a></div>' +
+        '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm"><h3 style="margin:0;font-size:16px">Jadwal Survey Saya</h3><a href="#/survey" class="btn btn-outline-primary btn-sm">+ Jadwalkan Survey</a></div>' +
         (!srvs.length ? '<p class="text-muted">Belum ada jadwal survey.</p>'
-          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Kamar Minat</th><th>Tanggal &amp; Jam</th><th>Status</th></tr></thead><tbody>' +
-            srvs.map(function (s) { return '<tr><td>' + GS.esc(s.id_survey) + '</td><td>' + GS.esc(s.no_kamar_minat) + '</td><td>' + GS.fmtDate(s.tgl_survey) + ' • ' + GS.esc(s.jam_survey) + '</td><td>' + GS.statusBadge(s.status_survey) + '</td></tr>'; }).join('') +
-            '</tbody></table></div>') +
+          : '<div style="display:flex;flex-direction:column;gap:10px">' +
+            srvs.map(function (s) {
+              return '<div style="border:1px solid var(--outline);border-radius:12px;padding:12px 14px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">' +
+                '<div><strong style="font-size:14px">' + GS.esc(s.no_kamar_minat) + '</strong> <span class="text-muted" style="font-size:11.5px">(' + GS.esc(s.id_survey) + ')</span>' +
+                  '<div class="text-muted" style="font-size:12.5px;margin-top:2px">' + GS.fmtDate(s.tgl_survey) + ' • ' + GS.esc(s.jam_survey) + '</div>' +
+                '</div>' +
+                GS.statusBadge(s.status_survey) +
+              '</div>';
+            }).join('') +
+            '</div>') +
       '</div></div>';
     renderResidentShell_('booking', body);
   }
