@@ -1172,7 +1172,20 @@
       return;
     }
 
-    const res = await GS.api('verifyQr', { type: type, id: id, sig: sig });
+    const needPub = !(GS.state.publicData && GS.state.publicData.settings && GS.state.publicData.settings.WA_ADMIN);
+    const [res, pubRes] = await Promise.all([
+      GS.api('verifyQr', { type: type, id: id, sig: sig }),
+      needPub ? GS.api('publicBootstrap', { force: false }) : Promise.resolve(null)
+    ]);
+    if (pubRes && pubRes.success && pubRes.data) {
+      GS.state.publicData = pubRes.data;
+      GS.Store.set('public_boot', pubRes.data);
+    }
+    const pubSet = (GS.state.publicData && GS.state.publicData.settings) || {};
+    const alamatKos = pubSet.ALAMAT || 'Jl. Indah Dieng D No. 6, Sumberjo, Kalisongo, Kec. Dau, Kabupaten Malang, Jawa Timur 65151';
+    const mapsLink = pubSet.MAPS_LINK_URL || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(alamatKos));
+    const mapsEmbed = GS.normalizeMapsEmbed(pubSet.MAPS_EMBED_URL, pubSet.MAPS_LINK_URL, alamatKos);
+
     if (res.success && res.data && res.data.valid) {
       const d = res.data;
       if (d.isIdCard && d.card) {
@@ -1196,14 +1209,37 @@
           domisili: c.domisili || 'Terdaftar di Grand Sujiva',
           plat: c.plat_nomor || 'Tidak ada'
         });
+        const waFoundMsg = 'Halo Manajemen Grand Sujiva Malang, saya memindai kartu E-Sujiva atas nama ' +
+          (c.nama || d.nama_penghuni || '-') + ' (ID: ' + (c.id_user || d.docId) +
+          (c.no_kamar ? ', Kamar ' + c.no_kamar : '') + '). Saya menemukan kartu ini / ingin menghubungi manajemen terkait pemilik kartu.';
+        const waMgmtUrl = GS.waLink(pubSet.WA_ADMIN || '6285139163105', waFoundMsg);
+
         box.innerHTML =
           '<div style="width:54px;height:54px;border-radius:50%;background:var(--st-avail-bg);color:var(--st-avail-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 10px">' + GS.icon('check', 28) + '</div>' +
           '<span class="badge badge-avail mb-sm">KARTU IDENTITAS ASLI &amp; TERVERIFIKASI</span>' +
           '<h2 class="font-display" style="margin:6px 0 16px;font-size:22px">' + GS.esc(d.docType) + '</h2>' +
-          '<div style="text-align:left;max-width:480px;margin:0 auto 16px">' + cardHtml + '</div>' +
-          '<div style="text-align:left;max-width:480px;margin:0 auto;background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;font-size:12.5px">' +
+          '<div style="text-align:left;max-width:480px;margin:0 auto 14px">' + cardHtml + '</div>' +
+          '<div style="text-align:left;max-width:480px;margin:0 auto 14px;background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;font-size:12.5px">' +
             '<div><strong>Status Terdaftar:</strong> ' + GS.esc(d.status) + '</div>' +
             '<div><strong>Keamanan:</strong> Tanda tangan kriptografi HMAC-SHA256 valid • NIK disamarkan demi privasi penghuni.</div>' +
+          '</div>' +
+          '<div style="text-align:left;max-width:480px;margin:0 auto 14px;background:var(--secondary-tint);border:1.5px solid var(--secondary-border);border-radius:14px;padding:14px 16px">' +
+            '<div style="font-weight:700;color:var(--primary);font-size:13.5px;display:flex;align-items:center;gap:6px;margin-bottom:4px">' + GS.icon('shield', 15) + ' Menemukan Kartu Ini atau Butuh Bantuan?</div>' +
+            '<p class="text-muted" style="font-size:12.5px;margin:0 0 12px;line-height:1.5">Jika Anda menemukan kartu <strong>E-Sujiva</strong> ini hilang/tertinggal atau perlu menghubungi pengelola terkait pemilik kartu, silakan klik tombol di bawah untuk langsung terhubung ke Manajemen Grand Sujiva:</p>' +
+            '<div class="flex gap-xs flex-wrap">' +
+              '<a href="' + waMgmtUrl + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="flex:1;min-width:190px">' + GS.icon('phone', 14) + ' Hubungi Manajemen (WA)</a>' +
+              '<a href="' + GS.esc(mapsLink) + '" target="_blank" rel="noopener" class="btn btn-outline-gold btn-sm" style="flex:1;min-width:165px">' + GS.icon('mapPin', 14) + ' Buka Google Maps</a>' +
+            '</div>' +
+          '</div>' +
+          '<div style="text-align:left;max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid var(--outline);border-radius:14px;overflow:hidden">' +
+            '<iframe title="Lokasi Grand Sujiva Malang" src="' + GS.esc(mapsEmbed) + '" style="width:100%;height:200px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
+            '<div style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+              '<div style="min-width:0;flex:1">' +
+                '<div style="font-weight:700;font-size:13px;color:var(--primary)">Grand Sujiva — Kos Putri Eksklusif Malang</div>' +
+                '<div class="text-muted" style="font-size:12px;margin-top:2px">' + GS.esc(alamatKos) + '</div>' +
+              '</div>' +
+              '<a href="' + GS.esc(mapsLink) + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm">' + GS.icon('mapPin', 13) + ' Petunjuk Arah</a>' +
+            '</div>' +
           '</div>';
         const curUrl = window.location.origin + window.location.pathname + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(id) + '&sig=' + encodeURIComponent(sig);
         GS.renderQrInto(document.getElementById('verify-id-qr-slot'), curUrl, 76);
