@@ -12,6 +12,8 @@
     billTab: 'all',      // 'all' | 'due' | 'verify' | 'unpaid' | 'paid'
     billSearch: '',
     contractTab: 'Aktif',
+    bookingGroup: 'pending', // 'pending' | 'approved' | 'rejected' | 'all'
+    bookingSearch: '',
     selectedBookingId: '',
     bookingProofTab: 'dp',
     chartInstances: []
@@ -938,90 +940,175 @@
   };
 
   // ==========================================================================
-  // MENU 6: VERIFIKASI BOOKING (SPLIT APPROVAL VIEW + AUTO-LOCK COUNTDOWN)
+  // MENU 6: VERIFIKASI BOOKING (TERKELOMPOK PER STATUS + PENCARIAN + SPLIT VIEW)
   // ==========================================================================
   function renderAdmBooking_(el, adm) {
     const list = adm.bookings || [];
     if (!list.length) { el.innerHTML = '<div class="empty-state"><p class="text-muted">Belum ada antrean booking.</p></div>'; return; }
-    const active = list.find(function (b) { return b.id_booking === admState.selectedBookingId; }) || list[0];
-    admState.selectedBookingId = active.id_booking;
-    const usr = (adm.users || []).find(function (u) { return u.id_user === active.id_user; }) || {};
-    const relBills = (adm.bills || []).filter(function (x) { return String(x.catatan || '').indexOf(active.id_booking) !== -1; });
-    const dpBill = relBills.find(function (x) { return String(x.jenis_tagihan || '').indexOf('DP Booking') !== -1; });
-    const pelBill = relBills.find(function (x) { return String(x.jenis_tagihan || '').indexOf('Pelunasan') !== -1; });
+
+    const isPendingBk = function (b) { return b.status_booking === 'Menunggu Verifikasi' || b.status_booking === 'Menunggu Bayar'; };
+    const isRejectedBk = function (b) { return b.status_booking === 'Ditolak' || b.status_booking === 'Kedaluwarsa'; };
+
+    const cntPending = list.filter(isPendingBk).length;
+    const cntApproved = list.filter(function (b) { return b.status_booking === 'Disetujui'; }).length;
+    const cntRejected = list.filter(isRejectedBk).length;
+
+    const groups = [
+      { id: 'pending', label: 'Perlu Diproses', cnt: cntPending },
+      { id: 'approved', label: 'Disetujui', cnt: cntApproved },
+      { id: 'rejected', label: 'Ditolak / Expired', cnt: cntRejected },
+      { id: 'all', label: 'Semua', cnt: list.length }
+    ];
+
+    const q = String(admState.bookingSearch || '').trim().toLowerCase();
+    const filtered = list.filter(function (b) {
+      if (admState.bookingGroup === 'pending' && !isPendingBk(b)) return false;
+      if (admState.bookingGroup === 'approved' && b.status_booking !== 'Disetujui') return false;
+      if (admState.bookingGroup === 'rejected' && !isRejectedBk(b)) return false;
+      if (q) {
+        const hay = (b.id_booking + ' ' + b.no_kamar + ' ' + b.nama_pemesan + ' ' + b.no_wa_pemesan + ' ' + b.nama_paket + ' ' + b.status_booking).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    const active = filtered.find(function (b) { return b.id_booking === admState.selectedBookingId; }) || filtered[0] || null;
+    if (active) admState.selectedBookingId = active.id_booking;
+
+    let detailHtml = '';
+    if (!filtered.length) {
+      detailHtml =
+        '<div class="empty-state" style="padding:32px 18px">' +
+          '<p class="text-muted" style="margin:0 0 12px">' +
+            (q ? ('Tidak ada booking yang cocok dengan pencarian "' + GS.esc(admState.bookingSearch) + '".')
+              : (admState.bookingGroup === 'pending' ? 'Semua antrean booking sudah selesai diproses! Tidak ada yang menunggu verifikasi saat ini.' : 'Belum ada data booking pada kelompok ini.')) +
+          '</p>' +
+          (admState.bookingGroup === 'pending' && cntApproved > 0
+            ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admSetBookingGroup(\'approved\')">Lihat ' + cntApproved + ' Booking Disetujui</button>'
+            : (q ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSearchBooking(\'\')">Reset Pencarian</button>' : '')) +
+        '</div>';
+    } else {
+      const usr = (adm.users || []).find(function (u) { return u.id_user === active.id_user; }) || {};
+      const relBills = (adm.bills || []).filter(function (x) { return String(x.catatan || '').indexOf(active.id_booking) !== -1; });
+      const dpBill = relBills.find(function (x) { return String(x.jenis_tagihan || '').indexOf('DP Booking') !== -1; });
+      const pelBill = relBills.find(function (x) { return String(x.jenis_tagihan || '').indexOf('Pelunasan') !== -1; });
+
+      detailHtml =
+        '<div class="card mb-md" style="overflow:hidden">' +
+          '<div style="padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--outline);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+            '<span style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.04em">Daftar Booking (' + filtered.length + ' data) — Klik baris untuk memeriksa bukti</span>' +
+            '<span class="text-muted" style="font-size:11.5px">Aktif: <strong>' + GS.esc(active.id_booking) + ' (Kamar ' + GS.esc(active.no_kamar) + ')</strong></span>' +
+          '</div>' +
+          '<div class="table-wrap" style="max-height:220px;overflow-y:auto;border:none;border-radius:0;box-shadow:none">' +
+            '<table class="data-table"><thead><tr><th>ID &amp; Tanggal</th><th>Kamar</th><th>Pemesan</th><th>Total &amp; DP</th><th>Status</th></tr></thead><tbody>' +
+              filtered.map(function (b) {
+                const isSel = b.id_booking === active.id_booking;
+                return '<tr onclick="GS.admPickBooking(\'' + GS.esc(b.id_booking) + '\')" style="cursor:pointer;' + (isSel ? 'background:var(--secondary-tint);box-shadow:inset 3px 0 0 var(--primary);' : '') + '">' +
+                  '<td><strong>' + GS.esc(b.id_booking) + '</strong><br><span class="text-muted" style="font-size:11px">' + GS.fmtDate(b.created_at || b.tgl_rencana_huni) + '</span></td>' +
+                  '<td><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong><br><span class="text-muted" style="font-size:11px">' + GS.esc(b.nama_paket) + '</span></td>' +
+                  '<td><strong>' + GS.esc(b.nama_pemesan) + '</strong><br><span class="text-muted" style="font-size:11px">' + (b.no_wa_pemesan ? ('+' + GS.esc(b.no_wa_pemesan)) : '-') + '</span></td>' +
+                  '<td class="tabular-nums" style="font-size:12px">Total: <strong>' + GS.rp(b.total_bayar) + '</strong><br><span style="color:var(--primary)">DP: ' + GS.rp(b.dp_nominal) + '</span></td>' +
+                  '<td>' + GS.statusBadge(b.status_booking) + '</td>' +
+                '</tr>';
+              }).join('') +
+            '</tbody></table>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="split-60-40">' +
+          '<div class="card"><div class="card-body">' +
+            '<div class="flex items-center justify-between flex-wrap gap-xs mb-md">' +
+              '<h3 style="margin:0;font-size:16px">Pratinjau Dokumen &amp; Bukti Transfer</h3>' +
+              '<div class="flex gap-xs flex-wrap">' +
+                '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'dp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'dp\')">Bukti DP</button>' +
+                '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'pelunasan' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'pelunasan\')">Bukti Pelunasan</button>' +
+                '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'ktp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'ktp\')">Dok 1 (KTP)</button>' +
+                '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'doc2' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'doc2\')">Dok 2 (Opsional)</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="bk-preview-box" style="min-height:280px;background:var(--surface);border-radius:12px;border:1px solid var(--outline);display:flex;align-items:center;justify-content:center;padding:16px;text-align:center">' +
+              (admState.bookingProofTab === 'dp'
+                ? (active.url_bukti_dp
+                    ? (active.url_bukti_dp.startsWith('drive://')
+                        ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(active.url_bukti_dp) + '\',\'bk-preview-box\')">Muat Bukti DP dari Drive Privat</button>'
+                        : '<img src="' + GS.esc(active.url_bukti_dp) + '" style="max-height:360px;border-radius:10px">')
+                    : '<p class="text-muted">Calon penghuni belum mengunggah bukti transfer DP.</p>')
+                : (admState.bookingProofTab === 'pelunasan'
+                    ? (pelBill && pelBill.url_bukti_bayar
+                        ? (pelBill.url_bukti_bayar.startsWith('drive://')
+                            ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(pelBill.url_bukti_bayar) + '\',\'bk-preview-box\')">Muat Bukti Pelunasan dari Drive Privat</button>'
+                            : '<img src="' + GS.esc(pelBill.url_bukti_bayar) + '" style="max-height:360px;border-radius:10px">')
+                        : '<p class="text-muted">Penghuni belum mengunggah bukti pelunasan sisa sewa.</p>')
+                    : (admState.bookingProofTab === 'ktp'
+                        ? (usr.url_ktp_ktm
+                            ? (usr.url_ktp_ktm.startsWith('drive://') || usr.url_ktp_ktm.startsWith('demo://')
+                                ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_ktp_ktm) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Dokumen 1 (KTP Privat)</button>'
+                                : '<img src="' + GS.esc(usr.url_ktp_ktm) + '" style="max-height:360px;border-radius:10px">')
+                            : '<p class="text-muted">Belum ada unggahan Dokumen 1 (KTP).</p>')
+                        : (usr.url_doc2
+                            ? (usr.url_doc2.startsWith('drive://') || usr.url_doc2.startsWith('demo://')
+                                ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_doc2) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Dokumen 2 (Opsional)</button>'
+                                : '<img src="' + GS.esc(usr.url_doc2) + '" style="max-height:360px;border-radius:10px">')
+                            : '<p class="text-muted">Penghuni tidak mengunggah Dokumen 2 (opsional).</p>')))) +
+            '</div>' +
+          '</div></div>' +
+
+          '<div class="card"><div class="card-body">' +
+            '<div class="flex items-center justify-between mb-sm"><h3 style="margin:0;font-size:18px">' + GS.esc(active.id_booking) + ' — Kamar ' + GS.esc(active.no_kamar) + '</h3>' + GS.statusBadge(active.status_booking) + '</div>' +
+            (isPendingBk(active)
+              ? '<div class="badge badge-hold mb-md" style="display:flex;padding:8px 12px;border-radius:10px">' + GS.icon('clock', 14) + ' Sisa Auto-Lock 24 Jam: <strong>' + GS.fmtCountdown(active.hold_until) + '</strong></div>' : '') +
+            '<div style="font-size:13px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px">' +
+              '<div><strong>Pemesan:</strong> ' + GS.esc(active.nama_pemesan) + ' (+' + GS.esc(active.no_wa_pemesan) + ')</div>' +
+              '<div><strong>Kontak Darurat Wali:</strong> ' + GS.esc(usr.nama_wali || '-') + ' (' + GS.esc(usr.hubungan_wali || '-') + ') • ' + GS.esc(usr.no_wa_wali || '-') + '</div>' +
+              '<div><strong>Paket &amp; Mulai Huni:</strong> ' + GS.esc(active.nama_paket) + ' • ' + GS.fmtDate(active.tgl_rencana_huni) + '</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border-radius:10px;padding:12px;font-size:13px;margin-bottom:16px">' +
+              '<div class="flex justify-between"><span>Harga Awal</span><span class="tabular-nums">' + GS.rp(active.harga_awal) + '</span></div>' +
+              (active.kode_voucher ? '<div class="flex justify-between text-secondary"><span>Voucher (' + GS.esc(active.kode_voucher) + ')</span><span>- ' + GS.rp(active.potongan_voucher) + '</span></div>' : '') +
+              '<div class="flex justify-between" style="font-weight:700;border-top:1px solid var(--outline);padding-top:6px;margin-top:6px"><span>Total Sewa</span><span class="tabular-nums">' + GS.rp(active.total_bayar) + '</span></div>' +
+              '<div class="flex justify-between items-center text-primary" style="margin-top:4px"><span>1. DP Booking ' + (dpBill && dpBill.status_bayar === 'Lunas' ? '<span class="badge badge-avail">✓ Masuk Laporan</span>' : '') + '</span><strong class="tabular-nums">' + GS.rp(active.dp_nominal) + '</strong></div>' +
+              '<div class="flex justify-between items-center" style="margin-top:4px"><span>2. Sisa Pelunasan ' + (pelBill ? GS.statusBadge(pelBill.status_bayar) : '') + '</span><strong class="tabular-nums">' + GS.rp(Math.max(0, (Number(active.total_bayar) || 0) - (Number(active.dp_nominal) || 0))) + '</strong></div>' +
+            '</div>' +
+            (isPendingBk(active)
+              ? '<div class="flex gap-sm" style="flex-direction:column">' +
+                  '<button type="button" class="btn btn-primary w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'APPROVE\')">' + GS.icon('check', 16) + ' Setujui Booking &amp; Aktifkan Kontrak</button>' +
+                  '<button type="button" class="btn btn-outline-danger w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'REJECT\')">Tolak Booking &amp; Buka Kembali Kamar</button>' +
+                '</div>'
+              : '<div class="flex items-center justify-between gap-sm flex-wrap">' +
+                  '<div class="text-muted" style="font-size:12.5px">Catatan Admin: ' + GS.esc(active.catatan_admin || '-') + '</div>' +
+                  '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelBooking(\'' + GS.esc(active.id_booking) + '\')">' + GS.icon('trash', 13) + ' Hapus Riwayat</button>' +
+                '</div>') +
+          '</div></div>' +
+        '</div>';
+    }
 
     el.innerHTML =
-      '<div class="tabs">' + list.map(function (b) {
-        return '<button type="button" class="tab-btn ' + (b.id_booking === active.id_booking ? 'active' : '') + '" onclick="GS.admPickBooking(\'' + GS.esc(b.id_booking) + '\')">' +
-          GS.esc(b.id_booking) + ' • Kmr ' + GS.esc(b.no_kamar) + ' <span class="tab-count">' + GS.esc(b.status_booking) + '</span></button>';
-      }).join('') + '</div>' +
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+        '<div class="tabs" style="margin:0">' +
+          groups.map(function (g) {
+            return '<button type="button" class="tab-btn ' + (admState.bookingGroup === g.id ? 'active' : '') + '" onclick="GS.admSetBookingGroup(\'' + g.id + '\')">' +
+              g.label + ' <span class="tab-count">' + g.cnt + '</span></button>';
+          }).join('') +
+        '</div>' +
+        '<div style="min-width:220px;flex:0 1 280px">' +
+          '<input id="adm-bk-search" class="input" style="height:36px;font-size:13px" placeholder="Cari nama, kamar, atau ID BK..." value="' + GS.esc(admState.bookingSearch || '') + '">' +
+        '</div>' +
+      '</div>' +
+      detailHtml;
 
-      '<div class="split-60-40">' +
-        '<div class="card"><div class="card-body">' +
-          '<div class="flex items-center justify-between flex-wrap gap-xs mb-md">' +
-            '<h3 style="margin:0;font-size:16px">Pratinjau Dokumen &amp; Bukti Transfer</h3>' +
-            '<div class="flex gap-xs flex-wrap">' +
-              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'dp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'dp\')">Bukti DP</button>' +
-              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'pelunasan' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'pelunasan\')">Bukti Pelunasan</button>' +
-              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'ktp' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'ktp\')">Dok 1 (KTP)</button>' +
-              '<button type="button" class="btn btn-sm ' + (admState.bookingProofTab === 'doc2' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admBookingTab(\'doc2\')">Dok 2 (Pendukung)</button>' +
-            '</div>' +
-          '</div>' +
-          '<div id="bk-preview-box" style="min-height:280px;background:var(--surface);border-radius:12px;border:1px solid var(--outline);display:flex;align-items:center;justify-content:center;padding:16px;text-align:center">' +
-            (admState.bookingProofTab === 'dp'
-              ? (active.url_bukti_dp
-                  ? (active.url_bukti_dp.startsWith('drive://')
-                      ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(active.url_bukti_dp) + '\',\'bk-preview-box\')">Muat Bukti DP dari Drive Privat</button>'
-                      : '<img src="' + GS.esc(active.url_bukti_dp) + '" style="max-height:360px;border-radius:10px">')
-                  : '<p class="text-muted">Calon penghuni belum mengunggah bukti transfer DP.</p>')
-              : (admState.bookingProofTab === 'pelunasan'
-                  ? (pelBill && pelBill.url_bukti_bayar
-                      ? (pelBill.url_bukti_bayar.startsWith('drive://')
-                          ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(pelBill.url_bukti_bayar) + '\',\'bk-preview-box\')">Muat Bukti Pelunasan dari Drive Privat</button>'
-                          : '<img src="' + GS.esc(pelBill.url_bukti_bayar) + '" style="max-height:360px;border-radius:10px">')
-                      : '<p class="text-muted">Penghuni belum mengunggah bukti pelunasan sisa sewa.</p>')
-                  : (admState.bookingProofTab === 'ktp'
-                      ? (usr.url_ktp_ktm
-                          ? (usr.url_ktp_ktm.startsWith('drive://') || usr.url_ktp_ktm.startsWith('demo://')
-                              ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_ktp_ktm) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Dokumen 1 (KTP Privat)</button>'
-                              : '<img src="' + GS.esc(usr.url_ktp_ktm) + '" style="max-height:360px;border-radius:10px">')
-                          : '<p class="text-muted">Belum ada unggahan Dokumen 1 (KTP).</p>')
-                      : (usr.url_doc2
-                          ? (usr.url_doc2.startsWith('drive://') || usr.url_doc2.startsWith('demo://')
-                              ? '<button type="button" class="btn btn-outline-primary" onclick="GS.admLoadPrivateImg(\'' + GS.esc(usr.url_doc2) + '\',\'bk-preview-box\')">' + GS.icon('lock', 15) + ' Buka Dokumen 2 (KTM/Pendukung Privat)</button>'
-                              : '<img src="' + GS.esc(usr.url_doc2) + '" style="max-height:360px;border-radius:10px">')
-                          : '<p class="text-muted">Belum ada unggahan Dokumen 2 (KTM/Pendukung).</p>')))) +
-          '</div>' +
-        '</div></div>' +
-
-        '<div class="card"><div class="card-body">' +
-          '<div class="flex items-center justify-between mb-sm"><h3 style="margin:0;font-size:18px">' + GS.esc(active.id_booking) + ' — Kamar ' + GS.esc(active.no_kamar) + '</h3>' + GS.statusBadge(active.status_booking) + '</div>' +
-          (active.status_booking === 'Menunggu Bayar' || active.status_booking === 'Menunggu Verifikasi'
-            ? '<div class="badge badge-hold mb-md" style="display:flex;padding:8px 12px;border-radius:10px">' + GS.icon('clock', 14) + ' Sisa Auto-Lock 24 Jam: <strong>' + GS.fmtCountdown(active.hold_until) + '</strong></div>' : '') +
-          '<div style="font-size:13px;display:flex;flex-direction:column;gap:6px;margin-bottom:14px">' +
-            '<div><strong>Pemesan:</strong> ' + GS.esc(active.nama_pemesan) + ' (+' + GS.esc(active.no_wa_pemesan) + ')</div>' +
-            '<div><strong>Kontak Darurat Wali:</strong> ' + GS.esc(usr.nama_wali || '-') + ' (' + GS.esc(usr.hubungan_wali || '-') + ') • ' + GS.esc(usr.no_wa_wali || '-') + '</div>' +
-            '<div><strong>Paket &amp; Mulai Huni:</strong> ' + GS.esc(active.nama_paket) + ' • ' + GS.fmtDate(active.tgl_rencana_huni) + '</div>' +
-          '</div>' +
-          '<div style="background:var(--surface);border-radius:10px;padding:12px;font-size:13px;margin-bottom:16px">' +
-            '<div class="flex justify-between"><span>Harga Awal</span><span class="tabular-nums">' + GS.rp(active.harga_awal) + '</span></div>' +
-            (active.kode_voucher ? '<div class="flex justify-between text-secondary"><span>Voucher (' + GS.esc(active.kode_voucher) + ')</span><span>- ' + GS.rp(active.potongan_voucher) + '</span></div>' : '') +
-            '<div class="flex justify-between" style="font-weight:700;border-top:1px solid var(--outline);padding-top:6px;margin-top:6px"><span>Total Sewa</span><span class="tabular-nums">' + GS.rp(active.total_bayar) + '</span></div>' +
-            '<div class="flex justify-between items-center text-primary" style="margin-top:4px"><span>1. DP Booking ' + (dpBill && dpBill.status_bayar === 'Lunas' ? '<span class="badge badge-avail">✓ Masuk Laporan</span>' : '') + '</span><strong class="tabular-nums">' + GS.rp(active.dp_nominal) + '</strong></div>' +
-            '<div class="flex justify-between items-center" style="margin-top:4px"><span>2. Sisa Pelunasan ' + (pelBill ? GS.statusBadge(pelBill.status_bayar) : '') + '</span><strong class="tabular-nums">' + GS.rp(Math.max(0, (Number(active.total_bayar) || 0) - (Number(active.dp_nominal) || 0))) + '</strong></div>' +
-          '</div>' +
-          ((active.status_booking === 'Menunggu Bayar' || active.status_booking === 'Menunggu Verifikasi')
-            ? '<div class="flex gap-sm" style="flex-direction:column">' +
-                '<button type="button" class="btn btn-primary w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'APPROVE\')">' + GS.icon('check', 16) + ' Setujui Booking &amp; Aktifkan Kontrak</button>' +
-                '<button type="button" class="btn btn-outline-danger w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'REJECT\')">Tolak Booking &amp; Buka Kembali Kamar</button>' +
-              '</div>'
-            : '<div class="flex items-center justify-between gap-sm flex-wrap">' +
-                '<div class="text-muted" style="font-size:12.5px">Catatan Admin: ' + GS.esc(active.catatan_admin || '-') + '</div>' +
-                '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelBooking(\'' + GS.esc(active.id_booking) + '\')">' + GS.icon('trash', 13) + ' Hapus Riwayat</button>' +
-              '</div>') +
-        '</div></div>' +
-      '</div>';
+    const srchEl = document.getElementById('adm-bk-search');
+    if (srchEl) {
+      srchEl.oninput = function () {
+        const pos = srchEl.selectionStart;
+        admState.bookingSearch = srchEl.value;
+        GS.renderAdminPanel('booking');
+        const nextEl = document.getElementById('adm-bk-search');
+        if (nextEl) { nextEl.focus(); try { nextEl.setSelectionRange(pos, pos); } catch (e) {} }
+      };
+    }
   }
+  GS.admSetBookingGroup = function (g) { admState.bookingGroup = g; admState.selectedBookingId = ''; admState.bookingProofTab = 'dp'; GS.renderAdminPanel('booking'); };
+  GS.admSearchBooking = function (v) { admState.bookingSearch = v || ''; GS.renderAdminPanel('booking'); };
   GS.admPickBooking = function (id) { admState.selectedBookingId = id; admState.bookingProofTab = 'dp'; GS.renderAdminPanel('booking'); };
   GS.admBookingTab = function (t) { admState.bookingProofTab = t; GS.renderAdminPanel('booking'); };
   GS.admLoadPrivateImg = async function (ref, boxId) {
