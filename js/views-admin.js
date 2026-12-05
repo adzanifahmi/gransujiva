@@ -50,8 +50,15 @@
     return String((auth && auth.user && auth.user.id_user) || '');
   }
 
+  function currentAdminName_() {
+    const adm = getAdm_();
+    const auth = GS.Store.getAuth();
+    const nm = (adm.currentAdmin && adm.currentAdmin.nama_lengkap) || (auth && auth.user && auth.user.nama_lengkap) || (isDaruratAdmin_() ? 'Admin Darurat' : 'Admin');
+    return String(nm || 'Admin').trim();
+  }
+
   function adminMenus_(kpi) {
-    return [
+    const list = [
       { id: 'pantauan', icon: 'dashboard', label: 'Pantauan' },
       { id: 'kontrak', icon: 'file', label: 'Masa Sewa & Kontrak', badge: kpi.antreanKontrak },
       { id: 'kamar', icon: 'grid', label: 'Manajemen 42 Kamar' },
@@ -72,6 +79,10 @@
       { id: 'pengeluaran', icon: 'wallet', label: 'Pengeluaran' },
       { id: 'migrasi', icon: 'database', label: 'Migrasi Database' }
     ];
+    if (isDaruratAdmin_()) {
+      list.push({ id: 'aktivitas', icon: 'shield', label: 'Log Aktivitas (Darurat)' });
+    }
+    return list;
   }
 
   // Render Shell Admin sekali saja agar klik antar 16 menu tidak berkedip (0ms!)
@@ -81,8 +92,12 @@
     const menus = adminMenus_(adm.kpi || {});
     const existing = document.getElementById('admin-main-view');
 
+    const adminName = currentAdminName_();
+
     if (existing) {
       // Update active state & badges secara ringan tanpa membongkar sidebar
+      const logoutBtn = document.getElementById('btn-admin-logout');
+      if (logoutBtn) logoutBtn.innerHTML = GS.icon('logout', 14) + ' Keluar (' + GS.esc(adminName) + ')';
       document.querySelectorAll('#admin-sidebar-nav .nav-item').forEach(function (btn) {
         const id = btn.getAttribute('data-menu');
         btn.classList.toggle('active', id === activeMenu);
@@ -137,7 +152,7 @@
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data Server" onclick="GS.refreshAdmin(true)">' + GS.icon('refresh', 15) + '</button>' +
               (!isDaruratAdmin_() ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' : '') +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Ubah Sandi</button>' +
-              '<button type="button" class="btn btn-primary btn-sm" onclick="GS.logout()">' + GS.icon('logout', 14) + ' Keluar (Admin)</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" id="btn-admin-logout" onclick="GS.logout()">' + GS.icon('logout', 14) + ' Keluar (' + GS.esc(adminName) + ')</button>' +
             '</div>' +
           '</header>' +
           '<div class="portal-content" id="admin-main-view"></div>' +
@@ -180,7 +195,8 @@
       tatib: renderAdmTatib_,
       promo: renderAdmPromoWa_,
       pengeluaran: renderAdmPengeluaran_,
-      migrasi: renderAdmMigrasi_
+      migrasi: renderAdmMigrasi_,
+      aktivitas: renderAdmAktivitas_
     };
     (map[menu] || renderAdmPantauan_)(container, adm);
   };
@@ -2925,5 +2941,121 @@
     }
     document.getElementById('btn-mg-scan').onclick = function () { runMig_(true); };
     document.getElementById('btn-mg-exec').onclick = function () { runMig_(false); };
+  }
+
+  // ==========================================================================
+  // MENU 18: LOG AKTIVITAS ADMIN & USER (EKSKLUSIF ADMIN DARURAT)
+  // ==========================================================================
+  function renderAdmAktivitas_(el) {
+    if (!isDaruratAdmin_()) {
+      el.innerHTML =
+        '<div class="card"><div class="card-body"><div class="empty-state">' +
+          '<div class="empty-icon">' + GS.icon('lock', 24) + '</div>' +
+          '<p class="text-muted" style="max-width:440px;margin:0 auto">Akses terbatas. Log Aktivitas Admin &amp; User hanya dapat diakses saat masuk menggunakan <strong>admin.darurat</strong>.</p>' +
+        '</div></div></div>';
+      return;
+    }
+
+    const roleTab = admState.logRoleTab || 'all';
+    const q = String(admState.logQuery || '').trim().toLowerCase();
+    const logs = admState.activityLogs || null;
+
+    function roleMatch_(r) {
+      const rl = String(r.role || '').toUpperCase();
+      if (roleTab === 'admin') return rl === 'ADMIN';
+      if (roleTab === 'user') return rl === 'PENGHUNI' || rl === 'CALON';
+      if (roleTab === 'sys') return rl === 'SYSTEM' || rl === 'PERF' || rl === 'PUBLIC';
+      return true;
+    }
+
+    function aksiBadge_(aksi) {
+      const a = String(aksi || '');
+      if (/DELETE|CANCEL|REJECT|FAIL|HAPUS|DARURAT/i.test(a)) return 'badge-over';
+      if (/SAVE|UPDATE|MARK_PAID|APPROVE|BULK|SIGN|CREATE|REQUEST|UPLOAD/i.test(a)) return 'badge-avail';
+      return 'badge-sand';
+    }
+
+    const filtered = (logs || []).filter(function (r) {
+      if (!roleMatch_(r)) return false;
+      if (!q) return true;
+      return (String(r.aktor || '') + ' ' + String(r.nama || '') + ' ' + String(r.aksi || '') + ' ' + String(r.detail || '')).toLowerCase().indexOf(q) > -1;
+    });
+
+    el.innerHTML =
+      '<div class="card mb-md"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
+          '<div>' +
+            '<div class="flex items-center gap-xs">' + GS.icon('shield', 19) + '<h3 style="margin:0">Log Aktivitas Admin &amp; User (Audit Darurat)</h3></div>' +
+            '<span class="text-muted" style="font-size:12.5px">Merekam login, perubahan data kamar/tagihan/akun/pengaturan, penghapusan, serta aktivitas penghuni.</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btn-log-refresh">' + GS.icon('refresh', 14) + ' Segarkan Log</button>' +
+        '</div>' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mt-sm">' +
+          '<div class="flex gap-xs flex-wrap">' +
+            [
+              { id: 'all', label: 'Semua' },
+              { id: 'admin', label: 'Admin' },
+              { id: 'user', label: 'Penghuni / Calon' },
+              { id: 'sys', label: 'Sistem' }
+            ].map(function (t) {
+              return '<button type="button" class="btn btn-sm ' + (roleTab === t.id ? 'btn-primary' : 'btn-outline') + '" data-ltab="' + t.id + '">' + t.label + '</button>';
+            }).join('') +
+          '</div>' +
+          '<input id="log-search" class="input" style="max-width:280px" placeholder="Cari nama, email, aksi, detail..." value="' + GS.esc(admState.logQuery || '') + '">' +
+        '</div>' +
+      '</div></div>' +
+      (!logs
+        ? '<div class="card"><div class="card-body"><p class="text-muted">Memuat catatan aktivitas terbaru dari server...</p></div></div>'
+        : (!filtered.length
+            ? '<div class="empty-state"><p class="text-muted">Belum ada catatan aktivitas yang cocok dengan filter.</p></div>'
+            : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Waktu</th><th>Aktor &amp; Peran</th><th>Aksi</th><th>Detail Perubahan</th></tr></thead><tbody>' +
+              filtered.map(function (r) {
+                return '<tr>' +
+                  '<td style="white-space:nowrap;font-size:12px">' + GS.fmtDateTime(r.waktu) + '</td>' +
+                  '<td><strong>' + GS.esc(r.nama || r.aktor || '-') + '</strong>' +
+                    (r.nama && r.aktor ? '<div class="text-muted" style="font-size:11.5px">' + GS.esc(r.aktor) + '</div>' : '') +
+                    '<span class="badge ' + (String(r.role) === 'Admin' ? 'badge-occ' : 'badge-draft') + '" style="margin-top:3px">' + GS.esc(r.role || '-') + '</span>' +
+                  '</td>' +
+                  '<td><span class="badge ' + aksiBadge_(r.aksi) + '" style="font-family:monospace;font-size:11.5px">' + GS.esc(r.aksi || '-') + '</span></td>' +
+                  '<td style="max-width:420px;font-size:12.5px;word-break:break-word">' + GS.esc(r.detail || '-') + '</td>' +
+                '</tr>';
+              }).join('') +
+            '</tbody></table></div>'));
+
+    async function fetchLogs_(showToast) {
+      const btn = document.getElementById('btn-log-refresh');
+      if (btn) { btn.disabled = true; btn.textContent = 'Memuat...'; }
+      const res = await GS.api('adminGetActivityLogs', { limit: 400 });
+      if (res && res.success && res.data) {
+        admState.activityLogs = res.data.logs || [];
+        if (showToast) GS.toast('Log aktivitas diperbarui (' + admState.activityLogs.length + ' entri).', 'success');
+        renderAdmAktivitas_(el);
+      } else {
+        if (btn) { btn.disabled = false; btn.innerHTML = GS.icon('refresh', 14) + ' Segarkan Log'; }
+        GS.toast((res && res.message) || 'Gagal memuat log aktivitas.', 'error');
+      }
+    }
+
+    const btnRef = document.getElementById('btn-log-refresh');
+    if (btnRef) btnRef.onclick = function () { fetchLogs_(true); };
+
+    Array.prototype.forEach.call(el.querySelectorAll('[data-ltab]'), function (b) {
+      b.onclick = function () { admState.logRoleTab = b.getAttribute('data-ltab'); renderAdmAktivitas_(el); };
+    });
+    const sEl = document.getElementById('log-search');
+    if (sEl) {
+      sEl.oninput = function () {
+        admState.logQuery = sEl.value;
+        const pos = sEl.selectionStart;
+        renderAdmAktivitas_(el);
+        const sNew = document.getElementById('log-search');
+        if (sNew) { sNew.focus(); try { sNew.setSelectionRange(pos, pos); } catch (e) {} }
+      };
+    }
+
+    if (!logs && !admState.logsFetching) {
+      admState.logsFetching = true;
+      fetchLogs_(false).finally(function () { admState.logsFetching = false; });
+    }
   }
 })(window.GS);

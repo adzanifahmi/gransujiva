@@ -126,7 +126,7 @@
   }
 
   GS.api = async function (action, data) {
-    const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|batch|validateVoucher|validateKtp|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
+    const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|adminGetActivityLogs|batch|validateVoucher|validateKtp|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
     if (GS.isDemoMode()) {
       const r = await DemoEngine.handle(action, data || {});
       if (!isRead && r && r.success) GS.broadcastSync(action);
@@ -870,6 +870,19 @@
 
         case 'getPrivateFile':
           return { success: true, data: { name: 'KTP_Privat.jpg', dataUrl: (CFG.DEFAULT_ROOM_IMGS || [])[0] || '' } };
+
+        case 'adminGetActivityLogs':
+          return {
+            success: true,
+            data: {
+              logs: [
+                { waktu: new Date().toISOString(), aktor: 'admin.darurat', nama: 'Admin Darurat', role: 'Admin', aksi: 'LOGIN_DARURAT', detail: 'Login admin darurat berhasil', meta: {} },
+                { waktu: new Date(Date.now() - 1800000).toISOString(), aktor: 'admin@grandsujiva.my.id', nama: 'Anang', role: 'Admin', aksi: 'SAVE_ROOM', detail: 'KMR-101 (status: Terisi)', meta: { status: 'Terisi' } },
+                { waktu: new Date(Date.now() - 3600000).toISOString(), aktor: 'aulia@gmail.com', nama: 'Aulia Rahma Putri', role: 'Penghuni', aksi: 'SIGN_ECONTRACT', detail: 'KTR-001', meta: {} }
+              ],
+              total: 3
+            }
+          };
 
         case 'migrasiScan':
         case 'migrasiExecute': {
