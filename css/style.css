@@ -264,7 +264,7 @@ button { cursor: pointer; }
 .hero-content {
   position: relative; z-index: 2; width: 100%;
   display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 32px; align-items: center;
-  padding: 56px 0 88px;
+  padding-top: 56px; padding-bottom: 88px;
 }
 .hero-kicker {
   display: inline-flex; align-items: center; gap: 8px;
@@ -758,7 +758,7 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   .pub-nav { display: none; }
 
   .hero-banner { min-height: 400px; }
-  .hero-content { grid-template-columns: 1fr; padding: 36px 0 70px; gap: 22px; }
+  .hero-content { grid-template-columns: 1fr; padding-top: 32px; padding-bottom: 68px; gap: 20px; }
   .hero-h1 { font-size: 28px; line-height: 1.2; margin-bottom: 12px; }
   .hero-sub { font-size: 14px; line-height: 1.55; margin-bottom: 18px; }
   .hero-meta-row { gap: 10px 14px; margin-bottom: 22px; }
