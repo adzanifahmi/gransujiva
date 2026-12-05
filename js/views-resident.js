@@ -111,17 +111,19 @@
     const daysToStart = k ? GS.calendarDayDiff(k.tgl_mulai) : null;
     const daysLeft = k ? GS.calendarDayDiff(k.tgl_selesai) : null;
     const notStartedYet = !!(k && daysToStart !== null && daysToStart > 0);
+    const isNearEnd = !!(k && !notStartedYet && daysLeft !== null && daysLeft <= 7);
     const masaValHtml = !k
       ? '-'
       : (notStartedYet
           ? '<span style="color:var(--secondary-text)">Belum Berjalan</span>'
-          : (daysLeft > 0 ? (daysLeft + ' Hari') : (daysLeft === 0 ? 'Hari Terakhir' : '<span style="color:var(--error)">Jatuh Tempo</span>')));
+          : (daysLeft > 0 ? (daysLeft + ' Hari') : (daysLeft === 0 ? 'Hari Terakhir' : 'Jatuh Tempo')));
     const masaSubHtml = !k
       ? 'Belum memiliki kontrak aktif'
       : (notStartedYet
           ? ('Mulai huni: <strong>' + GS.fmtDate(k.tgl_mulai) + '</strong> (' + daysToStart + ' hari lagi) • s/d ' + GS.fmtDate(k.tgl_selesai))
           : ('Berakhir: ' + GS.fmtDate(k.tgl_selesai) + ' (' + GS.esc(k.nama_paket) + ')'));
     const rules = (rd.settings && Array.isArray(rd.settings.TATA_TERTIB)) ? rd.settings.TATA_TERTIB : [];
+    const waManajemen = (rd.settings && rd.settings.WA_ADMIN) || (GS.state.publicData && GS.state.publicData.settings && GS.state.publicData.settings.WA_ADMIN) || '6281234567890';
 
     const body =
       '<div class="kpi-grid kpi-grid-3">' +
@@ -130,10 +132,10 @@
           '<div class="kpi-val">' + (rd.profile.no_kamar_aktif ? ('Kamar ' + GS.esc(rd.profile.no_kamar_aktif)) : 'Belum Ada') + '</div>' +
           '<div class="kpi-sub">' + (rd.room ? ('Lantai ' + rd.room.lantai + ' • ' + GS.esc(rd.room.ukuran)) : 'Pilih kamar di Katalog 42 Kamar') + '</div>' +
         '</div>' +
-        '<div class="kpi-card">' +
-          '<div class="kpi-label">MASA SEWA &amp; KONTRAK</div>' +
-          '<div class="kpi-val">' + masaValHtml + '</div>' +
-          '<div class="kpi-sub">' + masaSubHtml + '</div>' +
+        '<div class="kpi-card"' + (isNearEnd ? ' style="background:linear-gradient(135deg,#FEF2F2,#FEE2E2);border:1.5px solid #EF4444"' : '') + '>' +
+          '<div class="kpi-label"' + (isNearEnd ? ' style="color:#B91C1C;display:flex;align-items:center;justify-content:space-between;gap:6px"' : '') + '><span>MASA SEWA &amp; KONTRAK</span>' + (isNearEnd ? '<span style="background:#DC2626;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700;letter-spacing:.3px">H-' + Math.max(0, daysLeft) + '</span>' : '') + '</div>' +
+          '<div class="kpi-val"' + (isNearEnd ? ' style="color:#DC2626"' : '') + '>' + masaValHtml + '</div>' +
+          '<div class="kpi-sub"' + (isNearEnd ? ' style="color:#991B1B;font-weight:600"' : '') + '>' + masaSubHtml + '</div>' +
         '</div>' +
         '<div class="kpi-card">' +
           '<div class="kpi-label">TAGIHAN BELUM LUNAS</div>' +
@@ -143,10 +145,10 @@
       '</div>' +
 
       // Pengingat H-7 Masa Sewa Berakhir (Konfirmasi Perpanjangan / Pindah)
-      ((k && !notStartedYet && daysLeft !== null && daysLeft <= 7)
-        ? '<div style="background:linear-gradient(135deg,#FBF7EE,#F5EEDB);border:1.5px solid #C6A463;border-radius:14px;padding:14px 16px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
-            '<div style="font-size:13px;color:#3E331A">' +
-              '<strong style="color:#8B6B2B;font-size:14px">' + GS.icon('clock', 14) + ' Pengingat Masa Sewa Kamar ' + GS.esc(k.no_kamar) + '</strong><br>' +
+      (isNearEnd
+        ? '<div style="background:linear-gradient(135deg,#FEF2F2,#FBF7EE);border:1.5px solid #DC2626;border-radius:14px;padding:14px 16px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
+            '<div style="font-size:13px;color:#3E1B1B">' +
+              '<strong style="color:#B91C1C;font-size:14px">' + GS.icon('clock', 14) + ' Pengingat Masa Sewa Kamar ' + GS.esc(k.no_kamar) + '</strong><br>' +
               (daysLeft > 0
                 ? ('Masa sewa Anda akan berakhir <strong>' + daysLeft + ' hari lagi (' + GS.fmtDate(k.tgl_selesai) + ')</strong>. ')
                 : ('Masa sewa Anda telah jatuh tempo pada <strong>' + GS.fmtDate(k.tgl_selesai) + '</strong>. ')) +
@@ -154,7 +156,7 @@
             '</div>' +
             '<div class="flex gap-xs flex-wrap">' +
               '<a href="#/penghuni/perpanjangan" class="btn btn-primary btn-sm">Ajukan Perpanjang / Pindah</a>' +
-              '<a href="https://wa.me/6281333665524?text=' + encodeURIComponent('Halo Bu Ella, saya ' + (rd.profile.nama_lengkap || '') + ' (Kamar ' + k.no_kamar + ') ingin konfirmasi terkait perpanjangan masa sewa.') + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A">' + GS.icon('phone', 13) + ' WA Bu Ella</a>' +
+              '<a href="' + GS.waLink(waManajemen, 'Halo Manajemen Grand Sujiva, saya ' + (rd.profile.nama_lengkap || '') + ' (Kamar ' + k.no_kamar + ') ingin konfirmasi terkait perpanjangan masa sewa.') + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A">' + GS.icon('phone', 13) + ' WA Manajemen</a>' +
             '</div>' +
           '</div>'
         : '') +
@@ -917,10 +919,43 @@
     };
   }
 
+  function addMonthsIso_(isoDate, addM) {
+    const base = String(isoDate || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) return '';
+    const d = new Date(base + 'T00:00:00');
+    d.setMonth(d.getMonth() + (Number(addM) || 1));
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
   function renderResRenewal_(rd) {
     const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
-    const pakets = (GS.state.publicData && GS.state.publicData.paket) || [];
+    const rawPakets = (GS.state.publicData && GS.state.publicData.paket) || [];
+    const rm = rd.room || null;
     const flatRate = Number((k && k.harga_flat_bulanan) || (rd.profile && rd.profile.harga_flat_bulanan) || 0);
+    const roomPromo = !!(rm && (rm.is_promo_aktif === true || String(rm.is_promo_aktif).toLowerCase() === 'true') && Number(rm.harga_promo) > 0);
+    const pakets = rawPakets.length ? rawPakets : [
+      { id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: flatRate || (rm ? Number(rm.harga_asli) : 1700000), harga_promo: flatRate || (roomPromo ? Number(rm.harga_promo) : (rm ? Number(rm.harga_asli) : 1500000)) }
+    ];
+
+    function calcPaketPrice_(p) {
+      const dur = Number(p && p.durasi_bulan) || 1;
+      const hargaAsli = flatRate > 0
+        ? (flatRate * dur)
+        : (dur === 1 && rm ? (Number(rm.harga_asli) || Number(p.harga_asli) || 0) : (Number(p.harga_asli) || 0));
+      const hargaSetelahPromo = flatRate > 0
+        ? (flatRate * dur)
+        : (dur === 1 && rm
+            ? (roomPromo ? Number(rm.harga_promo) : (Number(rm.harga_asli) || Number(p.harga_asli) || 0))
+            : (Number(p.harga_promo) > 0 ? Number(p.harga_promo) : (Number(p.harga_asli) || 0)));
+      return {
+        dur: dur,
+        nama: (p && p.nama_paket) || ('Paket ' + dur + ' Bulan'),
+        hargaAsli: hargaAsli,
+        hargaSetelahPromo: hargaSetelahPromo,
+        diskonPromo: Math.max(0, hargaAsli - hargaSetelahPromo)
+      };
+    }
+
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Pindah (Check-out)</h2>' +
       (!k
@@ -929,22 +964,24 @@
             '<div class="card"><div class="card-body">' +
               '<h3 style="margin:0 0 10px;font-size:17px">Ajukan Perpanjangan Sewa</h3>' +
               '<p class="text-muted" style="font-size:12.5px">Kontrak aktif Kamar ' + GS.esc(k.no_kamar) + ' berakhir pada <strong>' + GS.fmtDate(k.tgl_selesai) + '</strong>.</p>' +
-              (flatRate > 0
-                ? '<div style="background:var(--st-avail-bg);border:1px solid var(--st-avail-tx);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12.5px;color:var(--st-avail-tx)">' +
-                    '<strong>✓ Harga Flat Terkunci: ' + GS.rp(flatRate) + '/bulan</strong><br>Tarif perpanjangan Anda tetap mengikuti harga pertama saat masuk sampai Anda check-out.' +
-                  '</div>'
-                : '') +
               '<form id="form-renew">' +
                 '<div class="field"><label>Pilih Paket Perpanjangan</label><select id="rn-pkt" class="select">' +
                   pakets.map(function (p) {
-                    const dur = Number(p.durasi_bulan) || 1;
-                    const priceDisp = flatRate > 0 ? (flatRate * dur) : (p.harga_promo || p.harga_asli);
-                    return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' — ' + GS.rp(priceDisp) + (flatRate > 0 ? ' (Harga Flat)' : '') + '</option>';
+                    const pr = calcPaketPrice_(p);
+                    return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(pr.nama) + ' — ' + GS.rp(pr.hargaSetelahPromo) + (flatRate > 0 ? ' (Harga Flat)' : '') + '</option>';
                   }).join('') +
                 '</select></div>' +
-                '<div class="field"><label>Kode Voucher Promo (Opsional)</label><input id="rn-vc" class="input" placeholder="Contoh: SUJIVA200" style="text-transform:uppercase"></div>' +
+                '<div class="field">' +
+                  '<label>Kode Voucher Promo <span class="text-muted" style="font-weight:400">(Opsional)</span></label>' +
+                  '<div class="flex gap-xs">' +
+                    '<input id="rn-vc" class="input" placeholder="Kosongkan jika tanpa voucher" style="text-transform:uppercase">' +
+                    '<button type="button" class="btn btn-gold" id="btn-rn-vc">Terapkan</button>' +
+                  '</div>' +
+                  '<div id="rn-vc-msg" class="field-hint">Opsional — masukkan kode voucher potongan bila tersedia lalu klik Terapkan.</div>' +
+                '</div>' +
+                '<div id="rn-summary" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px 16px;font-size:13.5px;margin-bottom:14px"></div>' +
                 '<div class="field"><label>Catatan</label><input id="rn-note" class="input" placeholder="Catatan tambahan..."></div>' +
-                '<button type="submit" class="btn btn-primary w-full">Ajukan Perpanjangan Sewa</button>' +
+                '<button type="submit" id="btn-rn-submit" class="btn btn-primary w-full">' + GS.icon('check', 16) + ' Ajukan Perpanjangan Sewa</button>' +
               '</form>' +
             '</div></div>' +
             '<div class="card"><div class="card-body">' +
@@ -961,16 +998,107 @@
     renderResidentShell_('perpanjangan', body);
     const fR = document.getElementById('form-renew');
     if (fR && k) {
+      const pktEl = document.getElementById('rn-pkt');
+      const vcEl = document.getElementById('rn-vc');
+      const vcMsgEl = document.getElementById('rn-vc-msg');
+      const sumEl = document.getElementById('rn-summary');
+      let appliedVc = null;
+
+      function getSelectedCalc_() {
+        const p = pakets.find(function (x) { return String(x.id_paket) === String(pktEl.value); }) || pakets[0];
+        return calcPaketPrice_(p);
+      }
+
+      function renderRenewSummary_() {
+        const pr = getSelectedCalc_();
+        const potVc = appliedVc ? (Number(appliedVc.potongan) || 0) : 0;
+        const total = Math.max(0, pr.hargaSetelahPromo - potVc);
+        const estEnd = addMonthsIso_(k.tgl_selesai, pr.dur);
+        sumEl.innerHTML =
+          (flatRate > 0
+            ? '<div class="flex justify-between"><span>Subtotal (' + pr.dur + ' bln × ' + GS.rp(flatRate) + ')</span><span class="tabular-nums">' + GS.rp(pr.hargaSetelahPromo) + '</span></div>'
+            : '<div class="flex justify-between"><span class="text-muted">Harga Asli (' + GS.esc(pr.nama) + ')</span><span class="tabular-nums">' + GS.rp(pr.hargaAsli) + '</span></div>' +
+              (pr.diskonPromo > 0 ? '<div class="flex justify-between" style="color:var(--secondary-text);margin-top:5px"><span>Diskon Harga Promo</span><span class="tabular-nums">- ' + GS.rp(pr.diskonPromo) + '</span></div>' : '')
+          ) +
+          (potVc > 0
+            ? '<div class="flex justify-between" style="color:var(--secondary-text);margin-top:5px"><span>Potongan Voucher (' + GS.esc(appliedVc.kode_voucher) + ')</span><span class="tabular-nums">- ' + GS.rp(potVc) + '</span></div>'
+            : '') +
+          '<div class="flex justify-between items-center" style="border-top:1px solid var(--outline);padding-top:10px;margin-top:10px">' +
+            '<span style="font-weight:700;font-size:15px;color:var(--text)">Total Tagihan Perpanjangan</span>' +
+            '<span class="tabular-nums" style="font-weight:800;font-size:17px;color:var(--primary)">' + GS.rp(total) + '</span>' +
+          '</div>' +
+          (estEnd
+            ? '<div class="flex justify-between text-muted" style="font-size:12.5px;margin-top:6px"><span>Estimasi Masa Sewa Baru</span><span style="font-weight:600;color:var(--text)">s/d ' + GS.fmtDate(estEnd) + '</span></div>'
+            : '') +
+          (flatRate > 0
+            ? '<div style="background:var(--st-avail-bg);border-radius:8px;padding:9px 11px;margin-top:10px;font-size:12px;color:var(--st-avail-tx);line-height:1.45"><strong>✓ Jaminan Harga Flat:</strong> Tarif <strong>' + GS.rp(flatRate) + '/bln</strong> terkunci tetap selama Anda menghuni hingga check-out.</div>'
+            : '');
+      }
+
+      pktEl.onchange = function () {
+        if (appliedVc) {
+          appliedVc = null;
+          vcMsgEl.textContent = 'Paket berubah — klik Terapkan lagi bila ingin memakai voucher.';
+        }
+        renderRenewSummary_();
+      };
+
+      vcEl.oninput = function () {
+        if (appliedVc && vcEl.value.trim().toUpperCase() !== appliedVc.kode_voucher) {
+          appliedVc = null;
+          renderRenewSummary_();
+        }
+      };
+
+      document.getElementById('btn-rn-vc').onclick = async function () {
+        const code = vcEl.value.trim().toUpperCase();
+        if (!code) {
+          appliedVc = null;
+          vcMsgEl.textContent = 'Voucher dikosongkan.';
+          renderRenewSummary_();
+          return;
+        }
+        const pr = getSelectedCalc_();
+        const btnVc = this;
+        btnVc.disabled = true; btnVc.textContent = 'Cek...';
+        const vr = await GS.api('validateVoucher', { kode_voucher: code, subtotal: pr.hargaSetelahPromo });
+        btnVc.disabled = false; btnVc.textContent = 'Terapkan';
+        if (vr && vr.success && vr.data) {
+          appliedVc = vr.data;
+          vcEl.value = vr.data.kode_voucher;
+          vcMsgEl.innerHTML = '<strong style="color:#166534">✓ Voucher ' + GS.esc(vr.data.kode_voucher) + ' diterapkan (potongan ' + GS.rp(vr.data.potongan) + ').</strong>';
+        } else {
+          appliedVc = null;
+          vcMsgEl.innerHTML = '<span style="color:var(--error)">' + GS.esc((vr && vr.message) || 'Voucher tidak valid.') + '</span>';
+        }
+        renderRenewSummary_();
+      };
+
+      renderRenewSummary_();
+
       fR.onsubmit = async function (e) {
         e.preventDefault();
-        const payload = { id_kontrak: k.id_kontrak, id_paket: document.getElementById('rn-pkt').value, kode_voucher: document.getElementById('rn-vc').value, catatan: document.getElementById('rn-note').value };
-        k.status_kontrak = 'Pengajuan Perpanjang';
-        location.hash = '#/penghuni/beranda';
-        GS.renderResidentPortal('beranda');
-        GS.toast('Mengirim pengajuan perpanjangan...', 'info');
+        const btnSub = document.getElementById('btn-rn-submit');
+        const payload = {
+          id_kontrak: k.id_kontrak,
+          id_paket: pktEl.value,
+          kode_voucher: vcEl.value.trim().toUpperCase(),
+          catatan: document.getElementById('rn-note').value
+        };
+        btnSub.disabled = true;
+        btnSub.textContent = 'Mengirim pengajuan...';
         const res = await GS.api('requestRenewal', payload);
-        if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
-        else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
+        if (res.success) {
+          k.status_kontrak = 'Pengajuan Perpanjang';
+          GS.toast(res.message, 'success');
+          location.hash = '#/penghuni/beranda';
+          GS.renderResidentPortal('beranda');
+          GS.refreshResident(false);
+        } else {
+          GS.toast(res.message || 'Gagal mengajukan perpanjangan.', 'error');
+          btnSub.disabled = false;
+          btnSub.innerHTML = GS.icon('check', 16) + ' Ajukan Perpanjangan Sewa';
+        }
       };
     }
     const fM = document.getElementById('form-moveout');
