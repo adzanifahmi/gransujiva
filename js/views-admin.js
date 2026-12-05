@@ -1410,6 +1410,9 @@
     if (!c) return;
     const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
     const rate = Number(c.harga_flat_bulanan) || (rm ? (rm.is_promo_aktif && rm.harga_promo > 0 ? rm.harga_promo : rm.harga_asli) : 1500000);
+    const activeVouchers = (adm.vouchers || []).filter(function (v) { return v.is_aktif !== false && String(v.is_aktif).toLowerCase() !== 'false'; });
+    let appliedVc = null;
+
     GS.openModal(
       'Perpanjang & Terbitkan Tagihan — Kamar ' + c.no_kamar,
       '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
@@ -1418,25 +1421,91 @@
       '</div>' +
       '<div class="field"><label>Durasi Perpanjangan</label><select id="qr-dur" class="select">' +
         [1, 3, 6, 12].map(function (m) {
-          return '<option value="' + m + '">' + m + ' Bulan — Total ' + GS.rp(rate * m) + ' (Harga Flat)</option>';
+          return '<option value="' + m + '">' + m + ' Bulan — ' + GS.rp(rate * m) + ' (Harga Flat)</option>';
         }).join('') +
       '</select></div>' +
+      '<div class="field">' +
+        '<label>Kode Voucher Potongan <span class="text-muted" style="font-weight:400">(Opsional)</span></label>' +
+        '<div class="flex gap-xs">' +
+          '<input id="qr-vc" type="text" class="input" placeholder="Kosongkan jika tanpa voucher" style="text-transform:uppercase">' +
+          '<button type="button" class="btn btn-gold" id="btn-qr-vc">Terapkan</button>' +
+        '</div>' +
+        '<div id="qr-vc-msg" class="field-hint">' + (activeVouchers.length ? ('Voucher aktif: ' + activeVouchers.map(function (v) { return '<code>' + GS.esc(v.kode_voucher) + '</code>'; }).join(', ')) : 'Opsional — dapat diisi saat ada promo potongan perpanjangan.') + '</div>' +
+      '</div>' +
+      '<div id="qr-summary" style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:11px 14px;font-size:13px;margin-bottom:10px"></div>' +
       '<div class="field-hint">Sistem akan langsung memperpanjang tanggal kontrak dan menerbitkan tagihan perpanjangan otomatis di Portal Penghuni.</div>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
       '<button type="button" class="btn btn-primary" id="btn-qr-go">' + GS.icon('check', 15) + ' Perpanjang &amp; Terbitkan Tagihan</button>'
     );
+
+    const durEl = document.getElementById('qr-dur');
+    const vcInput = document.getElementById('qr-vc');
+    const vcMsg = document.getElementById('qr-vc-msg');
+    const sumEl = document.getElementById('qr-summary');
+
+    function renderSummary_() {
+      const m = Number(durEl.value) || 1;
+      const sub = rate * m;
+      const pot = appliedVc ? (Number(appliedVc.potongan) || 0) : 0;
+      const total = Math.max(0, sub - pot);
+      sumEl.innerHTML =
+        '<div class="flex justify-between"><span>Subtotal (' + m + ' bln × ' + GS.rp(rate) + ')</span><span class="tabular-nums">' + GS.rp(sub) + '</span></div>' +
+        (pot > 0 ? '<div class="flex justify-between text-secondary" style="margin-top:4px"><span>Potongan Voucher (' + GS.esc(appliedVc.kode_voucher) + ')</span><span class="tabular-nums">- ' + GS.rp(pot) + '</span></div>' : '') +
+        '<div class="flex justify-between" style="border-top:1px solid var(--outline);padding-top:6px;margin-top:6px;font-weight:700;color:var(--primary)"><span>Total Tagihan Perpanjangan</span><span class="tabular-nums">' + GS.rp(total) + '</span></div>';
+    }
+
+    durEl.onchange = function () {
+      if (appliedVc) {
+        appliedVc = null;
+        vcMsg.textContent = 'Durasi berubah — klik Terapkan lagi bila ingin memakai voucher.';
+      }
+      renderSummary_();
+    };
+    vcInput.oninput = function () {
+      if (appliedVc && vcInput.value.trim().toUpperCase() !== appliedVc.kode_voucher) {
+        appliedVc = null;
+        renderSummary_();
+      }
+    };
+    document.getElementById('btn-qr-vc').onclick = async function () {
+      const code = vcInput.value.trim().toUpperCase();
+      if (!code) {
+        appliedVc = null;
+        vcMsg.textContent = 'Voucher dikosongkan.';
+        renderSummary_();
+        return;
+      }
+      const m = Number(durEl.value) || 1;
+      const btnVc = this;
+      btnVc.disabled = true; btnVc.textContent = 'Cek...';
+      const vr = await GS.api('validateVoucher', { kode_voucher: code, subtotal: rate * m });
+      btnVc.disabled = false; btnVc.textContent = 'Terapkan';
+      if (vr && vr.success && vr.data) {
+        appliedVc = vr.data;
+        vcInput.value = vr.data.kode_voucher;
+        vcMsg.innerHTML = '<strong style="color:#166534">✓ Voucher ' + GS.esc(vr.data.kode_voucher) + ' diterapkan (potongan ' + GS.rp(vr.data.potongan) + ').</strong>';
+      } else {
+        appliedVc = null;
+        vcMsg.innerHTML = '<span style="color:var(--error)">' + GS.esc((vr && vr.message) || 'Voucher tidak valid.') + '</span>';
+      }
+      renderSummary_();
+    };
+    renderSummary_();
+
     document.getElementById('btn-qr-go').onclick = async function () {
-      const dur = Number(document.getElementById('qr-dur').value) || 1;
+      const dur = Number(durEl.value) || 1;
+      const codeToSend = vcInput.value.trim().toUpperCase();
       const btn = this;
       btn.disabled = true; btn.textContent = 'Memproses...';
-      const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'APPROVE_RENEWAL', durasi_bulan: dur });
-      GS.closeModal();
+      const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'APPROVE_RENEWAL', durasi_bulan: dur, kode_voucher: codeToSend });
       if (res.success) {
+        GS.closeModal();
         GS.toast(res.message || 'Perpanjangan & tagihan berhasil diterbitkan!', 'success');
         await GS.refreshAdmin(true);
         GS.renderAdminPanel('tagihan');
       } else {
         GS.toast(res.message || 'Gagal memperpanjang kontrak.', 'error');
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 15) + ' Perpanjang &amp; Terbitkan Tagihan';
       }
     };
   };
