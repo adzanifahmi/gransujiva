@@ -383,7 +383,7 @@ window.GS = window.GS || {};
               '<div class="idcard-meta-grid">' +
                 '<div><div class="idcard-lbl">Tempat / Tgl Lahir</div><div class="idcard-val"' + (allowEye ? ' id="idc-ttl"' : '') + '>' + GS.esc(opts.ttl || '-') + '</div></div>' +
                 '<div><div class="idcard-lbl">Keanggotaan</div><div class="idcard-val"' + (allowEye ? ' id="idc-valid"' : '') + '>' + GS.esc(opts.validTxt || 'Aktif') + '</div></div>' +
-                '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val"' + (allowEye ? ' id="idc-dom"' : '') + '>' + GS.esc(opts.domisili || 'Terdaftar di Grand Sujiva') + '</div></div>' +
+                '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val idcard-val-2"' + (allowEye ? ' id="idc-dom"' : '') + '>' + GS.esc(opts.domisili || 'Terdaftar di Grand Sujiva') + '</div></div>' +
                 '<div><div class="idcard-lbl">Kendaraan / Plat</div><div class="idcard-val"' + (allowEye ? ' id="idc-plat"' : '') + '>' + GS.esc(opts.plat || 'Tidak ada') + '</div></div>' +
               '</div>' +
             '</div>' +
@@ -427,6 +427,28 @@ window.GS = window.GS || {};
         t = t.slice(0, -2) + '…';
       }
       ctx.fillText(t, x, y);
+    }
+    function fitText2Lines_(text, x, y, maxW, lineH, font, color) {
+      ctx.font = font;
+      ctx.fillStyle = color;
+      const words = String(text || '').trim().split(/\s+/);
+      let line1 = '', idx = 0;
+      while (idx < words.length) {
+        const test = line1 ? (line1 + ' ' + words[idx]) : words[idx];
+        if (ctx.measureText(test).width <= maxW || !line1) {
+          line1 = test; idx++;
+        } else {
+          break;
+        }
+      }
+      ctx.fillText(line1, x, y);
+      if (idx < words.length) {
+        let line2 = words.slice(idx).join(' ');
+        while (line2.length > 3 && ctx.measureText(line2).width > maxW) {
+          line2 = line2.slice(0, -2) + '…';
+        }
+        ctx.fillText(line2, x, y + lineH);
+      }
     }
     function loadImg_(src) {
       return new Promise(function (resolve) {
@@ -582,11 +604,11 @@ window.GS = window.GS || {};
     fitText_('KEANGGOTAAN', col2X, 376, 305, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
     fitText_(opts.validTxt || 'Aktif', col2X, 398, 305, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
-    fitText_('DOMISILI E-KTP', 46, 448, 368, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
-    fitText_(opts.domisili || 'Terdaftar di Grand Sujiva', 46, 470, 368, '600 20px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+    fitText_('DOMISILI E-KTP', 46, 444, 368, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText2Lines_(opts.domisili || 'Terdaftar di Grand Sujiva', 46, 466, 368, 25, '600 19.5px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
-    fitText_('KENDARAAN / PLAT', col2X, 448, 305, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
-    fitText_(opts.plat || 'Tidak ada', col2X, 470, 305, '600 20px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+    fitText_('KENDARAAN / PLAT', col2X, 444, 305, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.plat || 'Tidak ada', col2X, 466, 305, '600 20px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
     // 5. QR Code Asli Tajam (Kanan)
     const qrBoxSize = 204;
