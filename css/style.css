@@ -413,6 +413,43 @@ button { cursor: pointer; }
 .bento-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 3px 0; }
 .bento-meta { font-size: 12.5px; color: rgba(255,255,255,0.86); }
 
+/* Galeri Sujiva (Luxury Photo Gallery Grid + Hover Overlay) */
+.galeri-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.galeri-card {
+  position: relative; border-radius: var(--r-xl); overflow: hidden; aspect-ratio: 4 / 3;
+  background: var(--surface-shimmer); border: 1px solid var(--outline);
+  box-shadow: var(--shadow-sm); cursor: pointer; padding: 0; text-align: left; display: block; width: 100%;
+}
+.galeri-card img {
+  width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 320ms ease;
+}
+.galeri-card:hover img { transform: scale(1.05); }
+.galeri-overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(13,59,46,0) 42%, rgba(10,36,28,0.88) 100%);
+  color: #fff;
+}
+.galeri-cat {
+  font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px;
+  color: #F5DFA6; margin-bottom: 2px;
+}
+.galeri-cap {
+  font-size: 14px; font-weight: 600; line-height: 1.3; color: #FFFFFF;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.adm-gal-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
+}
+@media (max-width: 900px) { .galeri-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 520px) {
+  .galeri-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .galeri-overlay { padding: 10px 11px; }
+  .galeri-cap { font-size: 12px; }
+}
+
 /* Pre-Footer & Dark Charcoal Footer */
 .prefooter {
   background: var(--primary); color: #fff; padding: 52px 24px; text-align: center;

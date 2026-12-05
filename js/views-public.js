@@ -16,6 +16,7 @@
     search: '',
     activeTab: 'beranda',
     photoIdx: 0,
+    galeriCat: 'all',
     appliedVoucher: null
   };
 
@@ -274,6 +275,84 @@
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  function renderPubGaleriHtml_(rawList) {
+    const all = Array.isArray(rawList) ? rawList.filter(function (x) { return x && x.url; }) : [];
+    if (!all.length) {
+      return '<div class="card"><div class="card-body" style="text-align:center;padding:30px 18px">' +
+        '<div style="color:var(--secondary);margin-bottom:8px">' + GS.icon('camera', 28) + '</div>' +
+        '<div style="font-weight:700;color:var(--primary);margin-bottom:4px">Galeri Foto Grand Sujiva</div>' +
+        '<p class="text-muted" style="margin:0;font-size:13px">Dokumentasi foto fasilitas bersama, suasana kamar &amp; lingkungan sedang disiapkan oleh pengelola.</p>' +
+      '</div></div>';
+    }
+    const cats = [];
+    all.forEach(function (g) {
+      const c = String(g.kategori || 'Lainnya').trim();
+      if (c && cats.indexOf(c) === -1) cats.push(c);
+    });
+    const activeCat = (pubState.galeriCat !== 'all' && cats.indexOf(pubState.galeriCat) === -1) ? 'all' : pubState.galeriCat;
+    const shown = activeCat === 'all' ? all : all.filter(function (g) { return String(g.kategori || 'Lainnya').trim() === activeCat; });
+
+    const tabsHtml = cats.length > 1
+      ? '<div class="tabs" style="justify-content:center;margin-bottom:18px">' +
+          '<button type="button" class="tab-btn ' + (activeCat === 'all' ? 'active' : '') + '" onclick="GS.setPubGaleriCat(\'all\')">Semua <span class="tab-count">' + all.length + '</span></button>' +
+          cats.map(function (c) {
+            const cnt = all.filter(function (g) { return String(g.kategori || 'Lainnya').trim() === c; }).length;
+            return '<button type="button" class="tab-btn ' + (activeCat === c ? 'active' : '') + '" onclick="GS.setPubGaleriCat(\'' + GS.esc(c) + '\')">' + GS.esc(c) + ' <span class="tab-count">' + cnt + '</span></button>';
+          }).join('') +
+        '</div>'
+      : '';
+
+    return tabsHtml +
+      '<div class="galeri-grid">' +
+        shown.map(function (g, idx) {
+          return '<button type="button" class="galeri-card" onclick="GS.openGaleriLightbox(' + idx + ')" aria-label="Lihat foto ' + GS.esc(g.judul || 'Galeri Sujiva') + '">' +
+            '<img src="' + GS.esc(g.url) + '" alt="' + GS.esc(g.judul || 'Galeri Grand Sujiva') + '" loading="lazy">' +
+            '<div class="galeri-overlay">' +
+              (g.kategori ? '<div class="galeri-cat">' + GS.esc(g.kategori) + '</div>' : '') +
+              (g.judul ? '<div class="galeri-cap">' + GS.esc(g.judul) + '</div>' : '') +
+            '</div>' +
+          '</button>';
+        }).join('') +
+      '</div>';
+  }
+
+  GS.setPubGaleriCat = function (cat) {
+    pubState.galeriCat = cat || 'all';
+    const wrap = document.getElementById('pub-galeri-wrap');
+    if (wrap) wrap.innerHTML = renderPubGaleriHtml_((getPub_().settings || {}).GALERI_SUJIVA);
+  };
+
+  GS.openGaleriLightbox = function (startIdx) {
+    const raw = (getPub_().settings || {}).GALERI_SUJIVA;
+    const all = Array.isArray(raw) ? raw.filter(function (x) { return x && x.url; }) : [];
+    const shown = pubState.galeriCat === 'all' ? all : all.filter(function (g) { return String(g.kategori || 'Lainnya').trim() === pubState.galeriCat; });
+    if (!shown.length) return;
+    let cur = Math.max(0, Math.min(Number(startIdx) || 0, shown.length - 1));
+
+    function showAt_(idx) {
+      cur = (idx + shown.length) % shown.length;
+      const g = shown[cur];
+      GS.openModal(
+        (g.judul || 'Galeri Grand Sujiva') + ' (' + (cur + 1) + '/' + shown.length + ')',
+        '<div style="text-align:center">' +
+          '<img src="' + GS.esc(g.url) + '" alt="' + GS.esc(g.judul || 'Galeri Grand Sujiva') + '" style="max-width:100%;max-height:66vh;border-radius:12px;object-fit:contain;display:block;margin:0 auto">' +
+          (g.kategori ? '<div style="margin-top:10px"><span class="badge badge-promo">' + GS.esc(g.kategori) + '</span></div>' : '') +
+        '</div>',
+        (shown.length > 1
+          ? '<button type="button" class="btn btn-outline btn-sm" id="btn-gal-prev">← Sebelumnya</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btn-gal-next">Berikutnya →</button>'
+          : '') +
+        '<button type="button" class="btn btn-primary btn-sm" onclick="GS.closeModal()">Tutup</button>',
+        true
+      );
+      const bp = document.getElementById('btn-gal-prev');
+      const bn = document.getElementById('btn-gal-next');
+      if (bp) bp.onclick = function () { showAt_(cur - 1); };
+      if (bn) bn.onclick = function () { showAt_(cur + 1); };
+    }
+    showAt_(cur);
+  };
+
   // ==========================================================================
   // HALAMAN 1: LANDING PAGE LUXURY & KATALOG 42 KAMAR
   // ==========================================================================
@@ -468,6 +547,18 @@
               '<div class="why-card"><div class="why-icon">' + GS.icon('shield', 24) + '</div><h3 class="why-title">Parkir Luas, Akses Mobil &amp; CCTV</h3><p class="why-desc">Parkiran aman dan luas dengan akses masuk mobil yang mudah, pantauan CCTV 24 jam, serta khusus hunian putri.</p></div>' +
               '<div class="why-card"><div class="why-icon">' + GS.icon('qr', 24) + '</div><h3 class="why-title">Booking Aman &amp; E-Kontrak QR</h3><p class="why-desc">Sistem Auto-Lock 24 jam anti pemesanan ganda, kontrak tanda tangan digital, serta kwitansi PDF resmi ber-QR.</p></div>' +
             '</div>' +
+          '</div>' +
+        '</section>' +
+
+        // Galeri Sujiva (Dokumentasi Foto Hunian & Fasilitas — dikelola langsung dari Dashboard Admin)
+        '<section id="sec-galeri" class="section-tight">' +
+          '<div class="container">' +
+            '<div class="sec-head">' +
+              '<div class="sec-kicker">DOKUMENTASI HUNIAN &amp; FASILITAS</div>' +
+              '<h2 class="sec-title">Galeri Sujiva</h2>' +
+              '<p class="sec-desc">Potret nyata suasana kamar, fasilitas bersama, area parkir, dan lingkungan tenang Grand Sujiva Malang.</p>' +
+            '</div>' +
+            '<div id="pub-galeri-wrap">' + renderPubGaleriHtml_(s.GALERI_SUJIVA) + '</div>' +
           '</div>' +
         '</section>' +
 

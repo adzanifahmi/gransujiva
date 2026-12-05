@@ -801,12 +801,22 @@
           db.places = db.places.filter(function (p) { return p.id_tempat !== data.id_tempat; }); saveDemo_(db);
           return { success: true, message: 'Tempat kebutuhan dihapus.' };
 
-        case 'adminSaveSettings':
-          Object.assign(db.settings, data);
+        case 'adminSaveSettings': {
+          const patch = Object.assign({}, data);
+          if (Array.isArray(patch.gallery_upload_items) && patch.gallery_upload_items.length) {
+            const added = patch.gallery_upload_items.map(function (it, idx) {
+              return { id: 'GAL-' + Date.now().toString().slice(-4) + idx, url: it.image_base64, judul: it.judul || '', kategori: it.kategori || 'Fasilitas Bersama', created_at: new Date().toISOString() };
+            });
+            const cur = Array.isArray(db.settings.GALERI_SUJIVA) ? db.settings.GALERI_SUJIVA : [];
+            patch.GALERI_SUJIVA = added.concat(cur);
+            delete patch.gallery_upload_items;
+          }
+          Object.assign(db.settings, patch);
           if (data.hero_image_base64) db.settings.HERO_IMAGE_URL = data.hero_image_base64;
           if (data.promo_image_base64) db.settings.PROMO_BANNER_IMAGE_URL = data.promo_image_base64;
           saveDemo_(db);
-          return { success: true, message: 'Pengaturan situs berhasil disimpan.' };
+          return { success: true, data: { saved: true, GALERI_SUJIVA: db.settings.GALERI_SUJIVA }, message: 'Pengaturan situs berhasil disimpan.' };
+        }
 
         case 'validateKtp': {
           const demoNama = (me && me.nama_lengkap ? me.nama_lengkap : 'AULIA PUTRI').toUpperCase();

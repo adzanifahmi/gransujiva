@@ -62,6 +62,7 @@
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Penghuni', badge: kpi.antreanKeluhan },
       { id: 'akun', icon: 'users', label: 'Akun & Tgl Huni' },
       { id: 'banner', icon: 'image', label: 'Banner Promo Header' },
+      { id: 'galeri', icon: 'camera', label: 'Galeri Sujiva' },
       { id: 'tempat', icon: 'mapPin', label: 'Tempat Kebutuhan' },
       { id: 'pengumuman', icon: 'megaphone', label: 'Pengumuman Customer' },
       { id: 'laporan', icon: 'chart', label: 'Rekap & Laporan' },
@@ -170,6 +171,7 @@
       keluhan: renderAdmKeluhan_,
       akun: renderAdmAkun_,
       banner: renderAdmBanner_,
+      galeri: renderAdmGaleri_,
       tempat: renderAdmTempat_,
       pengumuman: renderAdmPengumuman_,
       laporan: renderAdmLaporan_,
@@ -1745,6 +1747,182 @@
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   }
+
+  // ==========================================================================
+  // MENU GALERI SUJIVA (UNGGAH MULTI-FOTO / KAMERA, CAPTION, URUTKAN & HAPUS)
+  // ==========================================================================
+  function renderAdmGaleri_(el, adm) {
+    const s = adm.settings || {};
+    const list = Array.isArray(s.GALERI_SUJIVA) ? s.GALERI_SUJIVA.filter(function (x) { return x && x.url; }) : [];
+    const cats = ['Fasilitas Bersama', 'Suasana Kamar', 'Area Parkir & Gedung', 'Lingkungan & Keamanan', 'Lainnya'];
+    let stagedPhotos = [];
+
+    el.innerHTML =
+      '<div class="card mb-md"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
+          '<div>' +
+            '<h3 style="margin:0">Tambah Foto ke Galeri Sujiva</h3>' +
+            '<div class="text-muted" style="font-size:12.5px">Foto tampil otomatis di halaman utama tepat di bawah bagian <strong>Mengapa Memilih Grand Sujiva?</strong></div>' +
+          '</div>' +
+          '<span class="badge badge-promo">' + list.length + ' Foto Aktif</span>' +
+        '</div>' +
+        '<form id="form-galeri-add">' +
+          '<div class="form-grid-2">' +
+            '<div class="field"><label>Judul / Caption Foto (Opsional)</label><input id="gal-judul" class="input" maxlength="80" placeholder="Misal: Area Pantry & Kulkas Lantai 2"></div>' +
+            '<div class="field"><label>Kategori Galeri</label><select id="gal-kat" class="select">' + cats.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label>Pilih Foto (Bisa Banyak Sekaligus, Maks. 8) atau Ambil Kamera</label>' +
+            '<div class="media-picker">' +
+              '<input id="gal-files" type="file" accept="image/*" multiple class="media-picker-file">' +
+              '<button type="button" class="btn btn-outline btn-sm" id="btn-gal-file">' + GS.icon('image', 14) + ' Pilih Foto dari Galeri</button>' +
+              '<button type="button" class="btn btn-outline-primary btn-sm" id="btn-gal-cam">' + GS.icon('camera', 14) + ' Ambil Kamera</button>' +
+            '</div>' +
+            '<div id="gal-staged-wrap" class="photo-mgr-grid" style="margin-top:10px;display:none"></div>' +
+            '<div id="gal-staged-st" class="field-hint">Otomatis dikompresi tajam (maks 1200px) lalu diunggah ke Google Drive publik.</div>' +
+          '</div>' +
+          '<button type="submit" id="btn-gal-upload" class="btn btn-primary">' + GS.icon('plus', 15) + ' Unggah ke Galeri Sujiva</button>' +
+        '</form>' +
+      '</div></div>' +
+
+      '<div class="card"><div class="card-body">' +
+        '<h3 style="margin:0 0 14px">Daftar Foto Galeri Sujiva (' + list.length + ')</h3>' +
+        (!list.length
+          ? '<div class="empty-state" style="padding:28px 16px"><p class="text-muted">Belum ada foto di Galeri Sujiva. Tambahkan foto fasilitas, kamar, atau area gedung di formulir atas.</p></div>'
+          : '<div class="adm-gal-grid">' +
+              list.map(function (g, idx) {
+                return '<div style="border:1px solid var(--outline);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column">' +
+                  '<div style="position:relative;aspect-ratio:4/3;background:var(--surface);overflow:hidden">' +
+                    '<img src="' + GS.esc(g.url) + '" alt="' + GS.esc(g.judul || 'Galeri') + '" style="width:100%;height:100%;object-fit:cover;display:block;cursor:pointer" onclick="GS.admZoomGaleri(\'' + GS.esc(g.url) + '\',\'' + GS.esc(g.judul || 'Galeri Sujiva') + '\')">' +
+                    '<span class="badge badge-promo" style="position:absolute;top:8px;left:8px;font-size:10.5px">' + GS.esc(g.kategori || 'Lainnya') + '</span>' +
+                  '</div>' +
+                  '<div style="padding:10px 12px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px">' +
+                    '<div style="font-size:13px;font-weight:600;color:var(--dark);line-height:1.3">' + GS.esc(g.judul || '(Tanpa caption)') + '</div>' +
+                    '<div class="flex gap-xs flex-wrap">' +
+                      (idx > 0 ? '<button type="button" class="btn btn-outline btn-sm" title="Geser Kiri" onclick="GS.admMoveGaleri(' + idx + ',-1)">←</button>' : '') +
+                      (idx < list.length - 1 ? '<button type="button" class="btn btn-outline btn-sm" title="Geser Kanan" onclick="GS.admMoveGaleri(' + idx + ',1)">→</button>' : '') +
+                      '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditGaleri(' + idx + ')">' + GS.icon('edit', 13) + ' Edit</button>' +
+                      '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelGaleri(' + idx + ')">' + GS.icon('trash', 13) + '</button>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>') +
+      '</div></div>';
+
+    function renderStaged_() {
+      const wrap = document.getElementById('gal-staged-wrap');
+      const st = document.getElementById('gal-staged-st');
+      if (!wrap) return;
+      if (!stagedPhotos.length) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+        if (st) st.textContent = 'Otomatis dikompresi tajam (maks 1200px) lalu diunggah ke Google Drive publik.';
+        return;
+      }
+      wrap.style.display = 'grid';
+      wrap.innerHTML = stagedPhotos.map(function (b64, i) {
+        return '<div class="photo-mgr-item">' +
+          '<img src="' + b64 + '" alt="Baru ' + (i + 1) + '">' +
+          '<button type="button" class="photo-mgr-del" data-rm="' + i + '" title="Batalkan">×</button>' +
+        '</div>';
+      }).join('');
+      wrap.querySelectorAll('.photo-mgr-del').forEach(function (b) {
+        b.onclick = function () { stagedPhotos.splice(Number(b.getAttribute('data-rm')), 1); renderStaged_(); };
+      });
+      if (st) st.innerHTML = '<strong style="color:#166534">✓ ' + stagedPhotos.length + ' foto siap diunggah ke Galeri Sujiva.</strong>';
+    }
+
+    const fileInput = document.getElementById('gal-files');
+    document.getElementById('btn-gal-file').onclick = function () { fileInput.click(); };
+    fileInput.onchange = async function (e) {
+      const files = Array.from(e.target.files || []).slice(0, 8 - stagedPhotos.length);
+      if (!files.length) return;
+      const st = document.getElementById('gal-staged-st');
+      if (st) st.textContent = 'Mengompresi ' + files.length + ' foto...';
+      for (let i = 0; i < files.length; i++) {
+        const b64 = await GS.compressImage(files[i], 1200, 0.8);
+        if (b64) stagedPhotos.push(b64);
+      }
+      fileInput.value = '';
+      renderStaged_();
+    };
+    document.getElementById('btn-gal-cam').onclick = function () {
+      if (stagedPhotos.length >= 8) return GS.toast('Maksimal 8 foto per unggahan.', 'warning');
+      GS.openCameraModal(function (b64) {
+        if (b64) { stagedPhotos.push(b64); renderStaged_(); }
+      }, { title: 'Foto Galeri Sujiva', facingMode: 'environment', guideFrame: 'general', maxW: 1200, quality: 0.8 });
+    };
+
+    document.getElementById('form-galeri-add').onsubmit = async function (e) {
+      e.preventDefault();
+      if (!stagedPhotos.length) return GS.toast('Pilih minimal 1 foto atau ambil foto kamera terlebih dahulu.', 'warning');
+      const btn = document.getElementById('btn-gal-upload');
+      btn.disabled = true; btn.textContent = 'Mengunggah ' + stagedPhotos.length + ' foto ke Drive...';
+      const judul = document.getElementById('gal-judul').value.trim();
+      const kat = document.getElementById('gal-kat').value;
+      const items = stagedPhotos.map(function (b64) { return { judul: judul, kategori: kat, image_base64: b64 }; });
+      const res = await GS.api('adminSaveSettings', { gallery_upload_items: items });
+      if (res.success) {
+        if (res.data && Array.isArray(res.data.GALERI_SUJIVA)) adm.settings.GALERI_SUJIVA = res.data.GALERI_SUJIVA;
+        GS.toast(res.message || 'Foto berhasil diunggah ke Galeri Sujiva!', 'success');
+        await Promise.all([GS.refreshAdmin(false), GS.refreshPublic(false)]);
+        GS.renderAdminPanel('galeri');
+      } else {
+        GS.toast(res.message || 'Gagal mengunggah foto galeri.', 'error');
+        btn.disabled = false; btn.innerHTML = GS.icon('plus', 15) + ' Unggah ke Galeri Sujiva';
+      }
+    };
+  }
+  GS.admZoomGaleri = function (url, title) {
+    GS.openModal(title || 'Galeri Sujiva', '<div style="text-align:center"><img src="' + GS.esc(url) + '" style="max-width:100%;max-height:70vh;border-radius:12px"></div>', '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Tutup</button>', true);
+  };
+  GS.admEditGaleri = function (idx) {
+    const adm = getAdm_();
+    const list = Array.isArray(adm.settings.GALERI_SUJIVA) ? adm.settings.GALERI_SUJIVA.slice() : [];
+    const g = list[idx];
+    if (!g) return;
+    const cats = ['Fasilitas Bersama', 'Suasana Kamar', 'Area Parkir & Gedung', 'Lingkungan & Keamanan', 'Lainnya'];
+    GS.openModal(
+      'Edit Info Foto Galeri',
+      '<div style="text-align:center;margin-bottom:12px"><img src="' + GS.esc(g.url) + '" style="max-height:180px;border-radius:10px"></div>' +
+      '<div class="field"><label>Judul / Caption</label><input id="eg-jd" class="input" maxlength="80" value="' + GS.esc(g.judul || '') + '"></div>' +
+      '<div class="field"><label>Kategori</label><select id="eg-kt" class="select">' + cats.map(function (c) { return '<option ' + (g.kategori === c ? 'selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eg-sv">Simpan</button>'
+    );
+    document.getElementById('btn-eg-sv').onclick = async function () {
+      list[idx] = Object.assign({}, g, { judul: document.getElementById('eg-jd').value.trim(), kategori: document.getElementById('eg-kt').value });
+      adm.settings.GALERI_SUJIVA = list;
+      GS.closeModal();
+      GS.renderAdminPanel('galeri');
+      const res = await GS.api('adminSaveSettings', { GALERI_SUJIVA: list });
+      if (res.success) { GS.toast('Info foto galeri diperbarui.', 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else { GS.toast(res.message || 'Gagal menyimpan.', 'error'); GS.refreshAdmin(true); }
+    };
+  };
+  GS.admMoveGaleri = async function (idx, dir) {
+    const adm = getAdm_();
+    const list = Array.isArray(adm.settings.GALERI_SUJIVA) ? adm.settings.GALERI_SUJIVA.slice() : [];
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const tmp = list[idx]; list[idx] = list[target]; list[target] = tmp;
+    adm.settings.GALERI_SUJIVA = list;
+    GS.renderAdminPanel('galeri');
+    const res = await GS.api('adminSaveSettings', { GALERI_SUJIVA: list });
+    if (res.success) { GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message || 'Gagal mengubah urutan.', 'error'); GS.refreshAdmin(true); }
+  };
+  GS.admDelGaleri = async function (idx) {
+    if (!confirm('Hapus foto ini dari Galeri Sujiva?')) return;
+    const adm = getAdm_();
+    const list = Array.isArray(adm.settings.GALERI_SUJIVA) ? adm.settings.GALERI_SUJIVA.slice() : [];
+    list.splice(idx, 1);
+    adm.settings.GALERI_SUJIVA = list;
+    GS.renderAdminPanel('galeri');
+    const res = await GS.api('adminSaveSettings', { GALERI_SUJIVA: list });
+    if (res.success) { GS.toast('Foto dihapus dari Galeri Sujiva.', 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message || 'Gagal menghapus foto.', 'error'); GS.refreshAdmin(true); }
+  };
 
   function renderAdmTempat_(el, adm) {
     const list = adm.places || [];
