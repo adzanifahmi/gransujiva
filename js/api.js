@@ -546,6 +546,23 @@
           return { success: true, message: 'Bukti pembayaran terkirim! Menunggu verifikasi Admin.' };
         }
 
+        case 'createReview': {
+          db.reviews = db.reviews || [];
+          const rv = { id_ulasan: 'ULS-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'USR-001', nama: data.nama, asal: data.asal, rating: Number(data.rating) || 5, kesan: data.kesan, is_aktif: true, created_at: new Date().toISOString() };
+          db.reviews.unshift(rv); saveDemo_(db);
+          return { success: true, message: 'Terima kasih! Ulasan Anda sudah tampil di beranda Grand Sujiva.', data: rv };
+        }
+        case 'adminReviewAction': {
+          db.reviews = db.reviews || [];
+          if (data.mode === 'DELETE') {
+            db.reviews = db.reviews.filter(function (x) { return x.id_ulasan !== data.id_ulasan; });
+            saveDemo_(db);
+            return { success: true, message: 'Ulasan berhasil dihapus.' };
+          }
+          const r = db.reviews.find(function (x) { return x.id_ulasan === data.id_ulasan; });
+          if (r) { r.is_aktif = !r.is_aktif; saveDemo_(db); }
+          return { success: true, message: 'Status ulasan diperbarui.' };
+        }
         case 'createFeedback': {
           db.feedbacks = db.feedbacks || [];
           const fbNew = { id_masukan: 'MSK-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'USR-001', nama_penghuni: me ? me.nama_lengkap : 'Penghuni', no_kamar: (me && me.no_kamar_aktif) || '101', kategori: data.kategori, judul: data.judul, isi: data.isi, status: 'Baru', tanggapan_admin: '', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };

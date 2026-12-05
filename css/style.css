@@ -356,6 +356,30 @@ input[type="time"].input {
 }
 .notice-strip-title { font-weight: 700; font-size: 13.5px; color: var(--dark); }
 .notice-strip-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.notice-dots { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.notice-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--outline-input); border: none; padding: 0; cursor: pointer; transition: all 180ms ease; }
+.notice-dot.active { width: 16px; border-radius: 99px; background: var(--primary); }
+
+/* 5 Kotak Ulasan Warga Grand Sujiva (Auto-Looping) */
+.review-grid-5 {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+}
+.review-card {
+  background: var(--card); border: 1px solid var(--outline); border-radius: var(--r-xl);
+  padding: 15px 14px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: var(--shadow-xs); transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.review-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.review-stars { color: #D97706; font-size: 13.5px; letter-spacing: 1px; line-height: 1; }
+.review-text {
+  font-size: 12.5px; color: var(--dark); line-height: 1.5; flex: 1;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.review-author { border-top: 1px solid var(--outline); padding-top: 8px; }
+.review-name { font-weight: 700; font-size: 12.5px; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.review-origin { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1120px) { .review-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 768px) { .review-grid-5 { grid-template-columns: 1fr; gap: 10px; } }
 
 /* Section Heading */
 .sec-head { text-align: center; max-width: 660px; margin: 0 auto 30px; }

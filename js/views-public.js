@@ -383,7 +383,9 @@
     const promoImg = s.PROMO_BANNER_IMAGE_URL || cfg.DEFAULT_PROMO_IMG || '';
     const kosongCnt = pub.rooms.filter(function (r) { return r.status === 'Kosong'; }).length;
     const totalCnt = pub.rooms.length || 42;
-    const latestAnn = (pub.pengumuman || [])[0];
+    const annList = Array.isArray(pub.pengumuman) ? pub.pengumuman : [];
+    const latestAnn = annList[0];
+    const revList = Array.isArray(pub.reviews) ? pub.reviews : [];
     const topVoucher = (pub.vouchersTeaser || [])[0];
     const auth = GS.Store.getAuth();
     const waUrl = GS.waLink(s.WA_ADMIN, 'Halo Admin Grand Sujiva Malang, saya tertarik dengan kamar yang tersedia.');
@@ -465,17 +467,42 @@
                   ? '<a href="' + (auth.user.role === 'Admin' ? '#/admin' : '#/penghuni') + '" class="btn btn-primary btn-sm">Buka Portal →</a>'
                   : '<a href="#/masuk" class="btn btn-gold btn-sm">Buat Akun →</a>') +
               '</div>' +
-              '<div class="notice-strip" style="background:#fff;border-color:var(--outline)">' +
-                '<div class="flex items-center gap-sm">' +
-                  '<div style="color:var(--primary)">' + GS.icon('megaphone', 20) + '</div>' +
-                  '<div>' +
-                    '<div class="notice-strip-title">' + GS.esc(latestAnn ? latestAnn.judul : 'Pengumuman GRAND SUJIVA') + '</div>' +
-                    '<div class="notice-strip-sub">' + GS.esc(latestAnn ? latestAnn.isi : 'Selamat datang di portal resmi Grand Sujiva Malang.') + '</div>' +
+              '<div class="notice-strip" id="pub-ann-box" style="background:#fff;border-color:var(--outline)">' +
+                '<div class="flex items-center gap-sm" style="min-width:0;flex:1">' +
+                  '<div style="color:var(--primary);flex-shrink:0">' + GS.icon('megaphone', 20) + '</div>' +
+                  '<div style="min-width:0">' +
+                    '<div class="notice-strip-title" id="pub-ann-title">' + GS.esc(latestAnn ? latestAnn.judul : 'Pengumuman GRAND SUJIVA') + '</div>' +
+                    '<div class="notice-strip-sub" id="pub-ann-sub">' + GS.esc(latestAnn ? latestAnn.isi : 'Selamat datang di portal resmi Grand Sujiva Malang.') + '</div>' +
                   '</div>' +
                 '</div>' +
-                (topVoucher ? '<span class="badge badge-promo" title="Klik kamar untuk memakai kode ini">' + GS.icon('tag', 12) + ' ' + GS.esc(topVoucher.kode_voucher) + '</span>' : '') +
+                '<div class="flex items-center gap-xs" style="flex-shrink:0">' +
+                  (annList.length > 1
+                    ? '<div class="notice-dots" id="pub-ann-dots">' + annList.map(function (_, i) { return '<button type="button" class="notice-dot' + (i === 0 ? ' active' : '') + '" data-ann-idx="' + i + '" aria-label="Pengumuman ' + (i + 1) + '"></button>'; }).join('') + '</div>'
+                    : '') +
+                  (topVoucher ? '<span class="badge badge-promo" title="Klik kamar untuk memakai kode ini">' + GS.icon('tag', 12) + ' ' + GS.esc(topVoucher.kode_voucher) + '</span>' : '') +
+                '</div>' +
               '</div>' +
             '</div>' +
+          '</div>' +
+        '</section>' +
+
+        // 5 Kotak Ulasan Warga Grand Sujiva (Auto-Looping jika > 5 ulasan)
+        '<section id="sec-ulasan" class="section-tight" style="padding-bottom:8px">' +
+          '<div class="container">' +
+            '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+              '<div>' +
+                '<div class="sec-kicker" style="text-align:left;margin-bottom:2px">PENGALAMAN WARGA SUJIVA</div>' +
+                '<h2 class="font-display" style="margin:0;font-size:24px;color:var(--dark)">Ulasan Penghuni Grand Sujiva</h2>' +
+              '</div>' +
+              '<div class="flex items-center gap-xs flex-wrap">' +
+                (revList.length > 5
+                  ? '<button type="button" class="btn btn-outline btn-sm" id="btn-rev-prev" title="Ulasan sebelumnya">‹</button>' +
+                    '<button type="button" class="btn btn-outline btn-sm" id="btn-rev-next" title="Ulasan berikutnya">›</button>'
+                  : '') +
+                '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="pub-reviews-wrap"></div>' +
           '</div>' +
         '</section>' +
 
@@ -635,6 +662,160 @@
         t = setTimeout(function () { pubState.search = elSr.value; GS.updatePublicCatalogOnly(); }, 120);
       };
     }
+
+    // 1) Auto-Rotate Pengumuman bila > 1 pengumuman aktif
+    if (GS._pubAnnTimer) { clearInterval(GS._pubAnnTimer); GS._pubAnnTimer = null; }
+    if (annList.length > 1) {
+      let annIdx = 0;
+      const showAnn_ = function (idx) {
+        annIdx = ((idx % annList.length) + annList.length) % annList.length;
+        const item = annList[annIdx];
+        const tEl = document.getElementById('pub-ann-title');
+        const sEl = document.getElementById('pub-ann-sub');
+        if (!tEl || !sEl) { clearInterval(GS._pubAnnTimer); GS._pubAnnTimer = null; return; }
+        tEl.textContent = item.judul || 'Pengumuman GRAND SUJIVA';
+        sEl.textContent = item.isi || '';
+        document.querySelectorAll('#pub-ann-dots .notice-dot').forEach(function (d, i) {
+          d.classList.toggle('active', i === annIdx);
+        });
+      };
+      document.querySelectorAll('#pub-ann-dots .notice-dot').forEach(function (d) {
+        d.onclick = function () { showAnn_(Number(d.getAttribute('data-ann-idx')) || 0); };
+      });
+      GS._pubAnnTimer = setInterval(function () { showAnn_(annIdx + 1); }, 5000);
+    }
+
+    // 2) Render 5 Kotak Ulasan Warga Sujiva + Auto-Looping bila > 5 ulasan
+    if (GS._pubRevTimer) { clearInterval(GS._pubRevTimer); GS._pubRevTimer = null; }
+    let revOffset = 0;
+    const renderReviewsWindow_ = function () {
+      const wrap = document.getElementById('pub-reviews-wrap');
+      if (!wrap) { if (GS._pubRevTimer) { clearInterval(GS._pubRevTimer); GS._pubRevTimer = null; } return; }
+      if (!revList.length) {
+        wrap.innerHTML =
+          '<div class="card"><div class="card-body" style="padding:18px;text-align:center">' +
+            '<p class="text-muted" style="margin:0 0 10px;font-size:13px">Belum ada ulasan warga. Penghuni Grand Sujiva dapat membagikan pengalaman tinggal di sini!</p>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.openWriteReviewModal()">★ Jadi yang Pertama Mengulas</button>' +
+          '</div></div>';
+        return;
+      }
+      const count = Math.min(5, revList.length);
+      const shown = [];
+      for (let i = 0; i < count; i++) {
+        shown.push(revList[(revOffset + i) % revList.length]);
+      }
+      wrap.innerHTML = '<div class="review-grid-5">' +
+        shown.map(function (r) {
+          const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
+          const stars = '★'.repeat(st) + '☆'.repeat(5 - st);
+          return '<div class="review-card">' +
+            '<div class="review-stars" title="' + st + ' dari 5 bintang">' + stars + '</div>' +
+            '<div class="review-text">“' + GS.esc(r.kesan) + '”</div>' +
+            '<div class="review-author">' +
+              '<div class="review-name">' + GS.esc(r.nama) + '</div>' +
+              '<div class="review-origin">' + GS.esc(r.asal) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+    };
+    renderReviewsWindow_();
+    if (revList.length > 5) {
+      const bPrev = document.getElementById('btn-rev-prev');
+      const bNext = document.getElementById('btn-rev-next');
+      if (bPrev) bPrev.onclick = function () { revOffset = (revOffset - 1 + revList.length) % revList.length; renderReviewsWindow_(); };
+      if (bNext) bNext.onclick = function () { revOffset = (revOffset + 1) % revList.length; renderReviewsWindow_(); };
+      GS._pubRevTimer = setInterval(function () {
+        revOffset = (revOffset + 1) % revList.length;
+        renderReviewsWindow_();
+      }, 5000);
+    }
+  };
+
+  GS.openWriteReviewModal = function () {
+    const auth = GS.Store.getAuth();
+    if (!auth || !auth.user) {
+      GS.toast('Silakan masuk sebagai Penghuni terlebih dahulu untuk menulis ulasan.', 'warning');
+      location.hash = '#/masuk';
+      return;
+    }
+    if (auth.user.role !== 'Penghuni' && auth.user.role !== 'Admin') {
+      GS.toast('Fitur ulasan khusus untuk Penghuni (Warga Grand Sujiva).', 'warning');
+      return;
+    }
+    let pickedRating = 5;
+    GS.openModal(
+      'Tulis Ulasan Warga Grand Sujiva',
+      '<form id="form-pub-review">' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Nama Anda</label><input id="rv-nama" class="input" required maxlength="80" value="' + GS.esc(auth.user.nama_lengkap || '') + '"></div>' +
+          '<div class="field"><label>Asal / Kampus / Kota</label><input id="rv-asal" class="input" required maxlength="80" placeholder="Misal: Mahasiswi UB • Surabaya"></div>' +
+        '</div>' +
+        '<div class="field"><label>Penilaian Pengalaman (Bintang)</label>' +
+          '<div id="rv-stars-wrap" class="flex gap-xs items-center">' +
+            [1, 2, 3, 4, 5].map(function (n) {
+              return '<button type="button" data-rstar="' + n + '" style="font-size:26px;background:none;border:none;cursor:pointer;padding:2px 4px;color:#D97706">★</button>';
+            }).join('') +
+            '<span id="rv-star-lbl" class="text-muted" style="font-size:12.5px;margin-left:6px">5 / 5 — Sangat Memuaskan</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field"><label>Kesan Tinggal di Grand Sujiva</label><textarea id="rv-kesan" class="textarea" required minlength="8" maxlength="500" placeholder="Ceritakan pengalaman Anda sebagai warga Grand Sujiva..."></textarea></div>' +
+      '</form>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-rv-send">★ Kirim Ulasan</button>'
+    );
+
+    const lblMap = { 1: '1 / 5 — Kurang', 2: '2 / 5 — Cukup', 3: '3 / 5 — Baik', 4: '4 / 5 — Memuaskan', 5: '5 / 5 — Sangat Memuaskan' };
+    const paintStars_ = function () {
+      document.querySelectorAll('[data-rstar]').forEach(function (b) {
+        const n = Number(b.getAttribute('data-rstar'));
+        b.textContent = n <= pickedRating ? '★' : '☆';
+        b.style.color = n <= pickedRating ? '#D97706' : '#CBD5E1';
+      });
+      const lbl = document.getElementById('rv-star-lbl');
+      if (lbl) lbl.textContent = lblMap[pickedRating] || '';
+    };
+    document.querySelectorAll('[data-rstar]').forEach(function (b) {
+      b.onclick = function () { pickedRating = Number(b.getAttribute('data-rstar')) || 5; paintStars_(); };
+    });
+
+    document.getElementById('btn-rv-send').onclick = async function () {
+      const nama = document.getElementById('rv-nama').value.trim();
+      const asal = document.getElementById('rv-asal').value.trim();
+      const kesan = document.getElementById('rv-kesan').value.trim();
+      if (nama.length < 2) return GS.toast('Nama wajib diisi.', 'warning');
+      if (asal.length < 2) return GS.toast('Asal / kampus / kota wajib diisi.', 'warning');
+      if (kesan.length < 8) return GS.toast('Kesan minimal 8 karakter.', 'warning');
+      const btn = this;
+      btn.disabled = true; btn.textContent = 'Mengirim...';
+      const res = await GS.api('createReview', { nama: nama, asal: asal, rating: pickedRating, kesan: kesan });
+      if (res && res.success) {
+        const pub = getPub_();
+        pub.reviews = [res.data || { id_ulasan: 'ULS-NEW', nama: nama, asal: asal, rating: pickedRating, kesan: kesan }].concat(pub.reviews || []);
+        GS.Store.set('public_boot', pub);
+        const mapsUrl = (pub.settings && pub.settings.MAPS_LINK_URL) || 'https://maps.google.com/?q=Jl.+Indah+Dieng+D+No.+6,+Malang';
+        GS.toast(res.message || 'Ulasan terkirim!', 'success');
+        if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
+        // Arahkan 1-klik salin & tempel ke Google Maps Review
+        GS.openModal(
+          'Terima Kasih atas Ulasan Anda!',
+          '<p style="font-size:13.5px;margin:0 0 12px">Ulasan Anda sudah tampil di beranda Grand Sujiva. Mau bantu bagikan juga ke <strong>Google Maps Grand Sujiva</strong>?</p>' +
+          '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:12px;font-size:13px;margin-bottom:12px">“' + GS.esc(kesan) + '”</div>' +
+          '<p class="text-muted" style="font-size:12px;margin:0">Klik tombol di bawah untuk otomatis <strong>menyalin teks ulasan</strong> &amp; membuka halaman Google Maps — tinggal tempel (Paste) &amp; kirim!</p>',
+          '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Nanti Saja</button>' +
+          '<button type="button" class="btn btn-gold" id="btn-rv-gmaps">★ Salin Teks &amp; Buka Google Maps</button>'
+        );
+        document.getElementById('btn-rv-gmaps').onclick = function () {
+          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
+          GS.toast('Teks ulasan disalin! Silakan tempel di Google Maps.', 'success');
+          window.open(mapsUrl, '_blank', 'noopener');
+          GS.closeModal();
+        };
+      } else {
+        GS.toast((res && res.message) || 'Gagal mengirim ulasan.', 'error');
+        btn.disabled = false; btn.textContent = '★ Kirim Ulasan';
+      }
+    };
   };
 
   // ==========================================================================

@@ -225,13 +225,20 @@
           '</div>'
         : '') +
 
-      // Pengumuman
+      // Pengumuman (auto-rotate jika > 1 pengumuman)
       ((rd.pengumuman && rd.pengumuman.length)
-        ? '<div class="notice-strip mt-md">' +
-            '<div class="flex items-center gap-sm">' + GS.icon('megaphone', 18) +
-              '<div><div class="notice-strip-title">' + GS.esc(rd.pengumuman[0].judul) + '</div><div class="notice-strip-sub">' + GS.esc(rd.pengumuman[0].isi) + '</div></div>' +
+        ? '<div class="notice-strip mt-md" id="res-ann-box">' +
+            '<div class="flex items-center gap-sm" style="min-width:0;flex:1">' + GS.icon('megaphone', 18) +
+              '<div style="min-width:0"><div class="notice-strip-title" id="res-ann-title">' + GS.esc(rd.pengumuman[0].judul) + '</div><div class="notice-strip-sub" id="res-ann-sub">' + GS.esc(rd.pengumuman[0].isi) + '</div></div>' +
             '</div>' +
-          '</div>' : '') +
+            '<div class="flex items-center gap-xs" style="flex-shrink:0">' +
+              (rd.pengumuman.length > 1
+                ? '<div class="notice-dots" id="res-ann-dots">' + rd.pengumuman.map(function (_, i) { return '<button type="button" class="notice-dot' + (i === 0 ? ' active' : '') + '" data-rann-idx="' + i + '" aria-label="Pengumuman ' + (i + 1) + '"></button>'; }).join('') + '</div>'
+                : '') +
+              (k ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan</button>' : '') +
+            '</div>' +
+          '</div>'
+        : (k ? '<div class="notice-strip mt-md" style="background:#fff;border-color:var(--outline)"><div class="notice-strip-sub">Punya pengalaman berkesan tinggal di Grand Sujiva? Bagikan ulasan Anda!</div><button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan</button></div>' : '')) +
 
       // E-Kontrak & Persetujuan Tata Tertib Digital
       '<div class="card mt-lg" id="card-econtract"' + (needsMandatorySign_(rd) ? ' style="border:2px solid var(--primary);box-shadow:0 8px 28px rgba(13,59,46,0.14)"' : '') + '><div class="card-body">' +
@@ -280,6 +287,27 @@
       '</div></div>';
 
     renderResidentShell_('beranda', body);
+
+    if (GS._resAnnTimer) { clearInterval(GS._resAnnTimer); GS._resAnnTimer = null; }
+    if (rd.pengumuman && rd.pengumuman.length > 1) {
+      let rIdx = 0;
+      const showResAnn_ = function (idx) {
+        rIdx = ((idx % rd.pengumuman.length) + rd.pengumuman.length) % rd.pengumuman.length;
+        const item = rd.pengumuman[rIdx];
+        const tEl = document.getElementById('res-ann-title');
+        const sEl = document.getElementById('res-ann-sub');
+        if (!tEl || !sEl) { clearInterval(GS._resAnnTimer); GS._resAnnTimer = null; return; }
+        tEl.textContent = item.judul || '';
+        sEl.textContent = item.isi || '';
+        document.querySelectorAll('#res-ann-dots .notice-dot').forEach(function (d, i) {
+          d.classList.toggle('active', i === rIdx);
+        });
+      };
+      document.querySelectorAll('#res-ann-dots .notice-dot').forEach(function (d) {
+        d.onclick = function () { showResAnn_(Number(d.getAttribute('data-rann-idx')) || 0); };
+      });
+      GS._resAnnTimer = setInterval(function () { showResAnn_(rIdx + 1); }, 5000);
+    }
 
     if (needsMandatorySign_(rd)) {
       setTimeout(function () {

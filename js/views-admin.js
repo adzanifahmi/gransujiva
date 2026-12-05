@@ -1913,12 +1913,53 @@
                 '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admReplyFeedback(\'' + GS.esc(f.id_masukan) + '\')">Tanggapi</button>' +
                 '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelFeedback(\'' + GS.esc(f.id_masukan) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
               '</div></td></tr>';
-          }).join('') + '</tbody></table></div>');
+          }).join('') + '</tbody></table></div>') +
+      '<div class="card mt-lg"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+          '<div><h3 style="margin:0">Ulasan Warga Grand Sujiva (Tampil di Beranda)</h3><span class="text-muted" style="font-size:12.5px">Kelola ulasan penghuni yang tampil pada 5 kotak ulasan di atas katalog beranda.</span></div>' +
+          '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">+ Tambah Ulasan</button>' +
+        '</div>' +
+        (!(adm.reviews || []).length
+          ? '<p class="text-muted" style="font-size:13px;margin:0">Belum ada ulasan warga.</p>'
+          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Warga &amp; Asal</th><th>Bintang &amp; Kesan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+            (adm.reviews || []).map(function (r) {
+              const aktif = r.is_aktif !== false && String(r.is_aktif).toLowerCase() !== 'false';
+              const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
+              return '<tr>' +
+                '<td><strong>' + GS.esc(r.nama) + '</strong><br><span class="text-muted" style="font-size:12px">' + GS.esc(r.asal) + '</span></td>' +
+                '<td style="max-width:340px"><div style="color:#D97706;font-size:13px">' + '★'.repeat(st) + '☆'.repeat(5 - st) + '</div><div style="font-size:12.5px;margin-top:2px">' + GS.esc(r.kesan) + '</div></td>' +
+                '<td>' + (aktif ? '<span class="badge badge-avail">Tampil</span>' : '<span class="badge badge-draft">Disembunyikan</span>') + '</td>' +
+                '<td><div class="flex gap-xs flex-wrap">' +
+                  '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admToggleReview(\'' + GS.esc(r.id_ulasan) + '\')">' + (aktif ? 'Sembunyikan' : 'Tampilkan') + '</button>' +
+                  '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelReview(\'' + GS.esc(r.id_ulasan) + '\')">Hapus</button>' +
+                '</div></td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table></div>') +
+      '</div></div>';
 
     Array.prototype.forEach.call(el.querySelectorAll('[data-mtab]'), function (b) {
       b.onclick = function () { admState.masukanTab = b.getAttribute('data-mtab'); renderAdmMasukan_(el, adm); };
     });
   }
+  GS.admToggleReview = async function (id) {
+    const adm = getAdm_();
+    const r = (adm.reviews || []).find(function (x) { return x.id_ulasan === id; });
+    if (r) r.is_aktif = !(r.is_aktif !== false && String(r.is_aktif).toLowerCase() !== 'false');
+    GS.renderAdminPanel('masukan');
+    const res = await GS.api('adminReviewAction', { id_ulasan: id, mode: 'TOGGLE' });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
+  GS.admDelReview = async function (id) {
+    if (!confirm('Hapus permanen ulasan ' + id + '?')) return;
+    const adm = getAdm_();
+    adm.reviews = (adm.reviews || []).filter(function (x) { return x.id_ulasan !== id; });
+    GS.renderAdminPanel('masukan');
+    const res = await GS.api('adminReviewAction', { id_ulasan: id, mode: 'DELETE' });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
   GS.admDelFeedback = async function (id) {
     if (!confirm('Hapus permanen masukan ' + id + '?')) return;
     const adm = getAdm_();
