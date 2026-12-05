@@ -275,7 +275,7 @@
         PROMO_BANNER_IMAGE_URL: CFG.DEFAULT_PROMO_IMG || '',
         REKENING_BANK: 'BCA 1234-567-890 a.n. Manajemen Grand Sujiva Malang',
         HOLD_JAM: 24,
-        DP_MIN_PERSEN: 30,
+        DP_MIN_PERSEN: 50,
         JAM_OPERASIONAL: 'Senin – Minggu, 08:00 – 20:00 WIB',
         IG_URL: 'https://instagram.com/grandsujiva',
         TEMPLATE_WA_H3: 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} jatuh tempo 3 hari lagi ({jatuh_tempo}).',
@@ -408,7 +408,7 @@
           }
           const nu = {
             id_user: 'USR-' + Math.random().toString(36).slice(2, 7).toUpperCase(),
-            nama_lengkap: data.nama_lengkap, username: uname, email: String(data.email || '').toLowerCase(),
+            nama_lengkap: data.nama_lengkap, username: uname, email: String(data.email || '').toLowerCase() || (uname + '@grandsujiva.local'),
             no_wa: GS.normalizeWa(data.no_wa), role: 'Calon', no_kamar_aktif: '', tgl_mulai_huni: '',
             has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: '', no_wa_wali: '', hubungan_wali: '', status_akun: 'Aktif', created_at: new Date().toISOString()
           };
@@ -485,7 +485,7 @@
             if (vObj) vObj.kuota_terpakai++;
           }
           const total = Math.max(0, hargaAwal - pot);
-          const dp = Math.round(total * (db.settings.DP_MIN_PERSEN || 30) / 100);
+          const dp = Math.round(total * Math.max(50, Number(db.settings.DP_MIN_PERSEN) || 50) / 100);
           const holdUntil = new Date(Date.now() + (db.settings.HOLD_JAM || 24) * 3600000).toISOString();
           rm.status = 'Dipesan'; rm.hold_expired_at = holdUntil;
           if (me) { me.nama_wali = data.nama_wali; me.no_wa_wali = data.no_wa_wali; me.hubungan_wali = data.hubungan_wali; if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; } }

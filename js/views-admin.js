@@ -275,7 +275,7 @@
           filtered.map(function (c) {
             return '<tr>' +
               '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
-              '<td>' + GS.esc(c.nama_paket) + '</td>' +
+              '<td>' + GS.esc(c.nama_paket) + (Number(c.harga_flat_bulanan) > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(c.harga_flat_bulanan) + '/bln</span>' : '') + '</td>' +
               '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
               '<td>' + (c.setuju_tatib_at ? '<span class="badge badge-avail">✓ Ditandatangani</span>' : '<span class="badge badge-hold">Belum TTD</span>') + '</td>' +
               '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) + '</td>' +
@@ -330,6 +330,7 @@
         '<strong>' + GS.esc(c.nama_penghuni) + '</strong> • Kontrak <code>' + GS.esc(c.id_kontrak) + '</code>' +
       '</div>' +
       '<div class="field"><label>Nama Paket Sewa</label><input id="ec-pkt" class="input" value="' + GS.esc(c.nama_paket || '') + '" placeholder="Misal: Sewa Bulanan"></div>' +
+      '<div class="field"><label>Harga Flat Terkunci / Bulan (Rp)</label><input id="ec-flat" type="number" min="0" step="50000" class="input" value="' + (Number(c.harga_flat_bulanan) || '') + '" placeholder="Otomatis dari booking pertama — tetap berlaku s/d check-out"><span class="field-hint">Tarif ini dipakai otomatis saat penghuni memperpanjang sewa &amp; terbit tagihan bulanan, meskipun harga kamar baru naik.</span></div>' +
       '<div class="form-grid-2">' +
         '<div class="field"><label>Tanggal Mulai Sewa</label><input id="ec-mulai" type="date" class="input" value="' + GS.esc(String(c.tgl_mulai || '').slice(0, 10)) + '"></div>' +
         '<div class="field"><label>Tanggal Berakhir Sewa</label><input id="ec-selesai" type="date" class="input" value="' + GS.esc(String(c.tgl_selesai || '').slice(0, 10)) + '"></div>' +
@@ -341,11 +342,12 @@
       const tglMulai = document.getElementById('ec-mulai').value;
       const tglSelesai = document.getElementById('ec-selesai').value;
       const namaPaket = document.getElementById('ec-pkt').value.trim();
+      const flatVal = Math.max(0, Number(document.getElementById('ec-flat').value) || 0);
       if (!tglMulai || !tglSelesai) return GS.toast('Tanggal mulai dan berakhir wajib diisi.', 'warning');
-      c.tgl_mulai = tglMulai; c.tgl_selesai = tglSelesai; c.nama_paket = namaPaket || c.nama_paket;
+      c.tgl_mulai = tglMulai; c.tgl_selesai = tglSelesai; c.nama_paket = namaPaket || c.nama_paket; c.harga_flat_bulanan = flatVal;
       GS.closeModal();
       GS.renderAdminPanel('kontrak');
-      const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'UPDATE_DATES', tgl_mulai: tglMulai, tgl_selesai: tglSelesai, nama_paket: namaPaket });
+      const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'UPDATE_DATES', tgl_mulai: tglMulai, tgl_selesai: tglSelesai, nama_paket: namaPaket, harga_flat_bulanan: flatVal });
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
       else { GS.toast(res.message || 'Gagal memperbarui masa sewa.', 'error'); GS.refreshAdmin(true); }
     };

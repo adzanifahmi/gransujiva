@@ -544,7 +544,10 @@
               '</div>' +
               '<div class="field"><label>Username (untuk Login)</label><input id="pr-username" class="input" placeholder="contoh: syifa101" value="' + GS.esc(p.username || '') + '"><span class="field-hint">Bisa dipakai masuk selain Email/WA (tanpa spasi).</span></div>' +
             '</div>' +
-            '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required value="' + GS.esc(p.no_wa || '') + '"></div>' +
+            '<div class="form-grid-2">' +
+              '<div class="field"><label>Email Aktif</label><input id="pr-email" type="email" class="input" placeholder="nama@email.com (untuk reset sandi OTP)" value="' + GS.esc(String(p.email || '').endsWith('@grandsujiva.local') ? '' : (p.email || '')) + '"></div>' +
+              '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required placeholder="08xxxxxxxxxx" value="' + GS.esc(p.no_wa || '') + '"></div>' +
+            '</div>' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
               '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
@@ -830,6 +833,7 @@
       const res = await GS.api('updateResidentProfile', {
         nama_lengkap: document.getElementById('pr-nama').value,
         username: document.getElementById('pr-username').value.trim().toLowerCase(),
+        email: (document.getElementById('pr-email') ? document.getElementById('pr-email').value.trim().toLowerCase() : ''),
         no_wa: document.getElementById('pr-wa').value,
         nama_wali: document.getElementById('pr-wali').value,
         hubungan_wali: document.getElementById('pr-hub').value,
@@ -866,6 +870,7 @@
   function renderResRenewal_(rd) {
     const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
     const pakets = (GS.state.publicData && GS.state.publicData.paket) || [];
+    const flatRate = Number((k && k.harga_flat_bulanan) || (rd.profile && rd.profile.harga_flat_bulanan) || 0);
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Pindah (Check-out)</h2>' +
       (!k
@@ -874,9 +879,18 @@
             '<div class="card"><div class="card-body">' +
               '<h3 style="margin:0 0 10px;font-size:17px">Ajukan Perpanjangan Sewa</h3>' +
               '<p class="text-muted" style="font-size:12.5px">Kontrak aktif Kamar ' + GS.esc(k.no_kamar) + ' berakhir pada <strong>' + GS.fmtDate(k.tgl_selesai) + '</strong>.</p>' +
+              (flatRate > 0
+                ? '<div style="background:var(--st-avail-bg);border:1px solid var(--st-avail-tx);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12.5px;color:var(--st-avail-tx)">' +
+                    '<strong>✓ Harga Flat Terkunci: ' + GS.rp(flatRate) + '/bulan</strong><br>Tarif perpanjangan Anda tetap mengikuti harga pertama saat masuk sampai Anda check-out.' +
+                  '</div>'
+                : '') +
               '<form id="form-renew">' +
                 '<div class="field"><label>Pilih Paket Perpanjangan</label><select id="rn-pkt" class="select">' +
-                  pakets.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' — ' + GS.rp(p.harga_promo || p.harga_asli) + '</option>'; }).join('') +
+                  pakets.map(function (p) {
+                    const dur = Number(p.durasi_bulan) || 1;
+                    const priceDisp = flatRate > 0 ? (flatRate * dur) : (p.harga_promo || p.harga_asli);
+                    return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' — ' + GS.rp(priceDisp) + (flatRate > 0 ? ' (Harga Flat)' : '') + '</option>';
+                  }).join('') +
                 '</select></div>' +
                 '<div class="field"><label>Kode Voucher Promo (Opsional)</label><input id="rn-vc" class="input" placeholder="Contoh: SUJIVA200" style="text-transform:uppercase"></div>' +
                 '<div class="field"><label>Catatan</label><input id="rn-note" class="input" placeholder="Catatan tambahan..."></div>' +

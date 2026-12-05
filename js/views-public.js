@@ -157,12 +157,13 @@
           '</div>' +
           '<div class="floor-grid">' +
             list.map(function (r) {
+              const isOcc = r.status === 'Terisi';
               const finalP = (r.is_promo_aktif && r.harga_promo > 0) ? r.harga_promo : r.harga_asli;
               return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '" onclick="location.hash=\'#/kamar/' + GS.esc(r.no_kamar) + '\'">' +
-                (r.is_promo_aktif && r.harga_promo < r.harga_asli ? '<span class="room-tile-promo" title="Harga Promo"></span>' : '') +
+                (!isOcc && r.is_promo_aktif && r.harga_promo < r.harga_asli ? '<span class="room-tile-promo" title="Harga Promo"></span>' : '') +
                 '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
                 '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
-                '<div class="room-tile-sub">' + GS.rp(finalP) + '</div>' +
+                '<div class="room-tile-sub">' + (isOcc ? 'Sedang Dihuni' : GS.rp(finalP)) + '</div>' +
               '</button>';
             }).join('') +
           '</div>' +
@@ -171,7 +172,8 @@
     }
 
     return '<div class="room-grid">' + filtered.map(function (r) {
-      const hasPromo = r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli;
+      const isOcc = r.status === 'Terisi';
+      const hasPromo = !isOcc && r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli;
       const finalPrice = hasPromo ? r.harga_promo : r.harga_asli;
       const discPct = hasPromo ? Math.round(((r.harga_asli - r.harga_promo) / r.harga_asli) * 100) : 0;
       const photoUrl = GS.roomPhoto(r, 0);
@@ -195,10 +197,12 @@
           '</div>' +
           '<div class="room-fas">' + GS.esc(r.fasilitas) + '</div>' +
           '<div class="room-price-row">' +
-            '<div>' +
-              (hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(r.harga_asli) + '</div>' : '') +
-              '<div class="price-final tabular-nums">' + GS.rp(finalPrice) + '<span class="price-unit">/bln</span></div>' +
-            '</div>' +
+            (isOcc
+              ? '<div class="text-muted" style="font-size:12.5px;font-weight:600">Unit Sedang Dihuni</div>'
+              : '<div>' +
+                  (hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(r.harga_asli) + '</div>' : '') +
+                  '<div class="price-final tabular-nums">' + GS.rp(finalPrice) + '<span class="price-unit">/bln</span></div>' +
+                '</div>') +
             '<div class="flex gap-xs">' +
               '<a href="#/kamar/' + GS.esc(r.no_kamar) + '" class="btn btn-outline btn-sm">Detail</a>' +
               (canBook
@@ -541,7 +545,9 @@
     const docsOk = !!(auth && auth.user && (auth.user.role === 'Admin' || auth.user.has_complete_docs || (auth.user.has_ktp && auth.user.has_doc2)));
     const s = pub.settings || {};
     const fotos = (room.fotos && room.fotos.length) ? room.fotos : (window.GRAND_SUJIVA_CONFIG.DEFAULT_ROOM_IMGS || []);
-    const hasPromo = room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
+    const isOcc = room.status === 'Terisi';
+    const hasPromo = !isOcc && room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
+    const dpMinPct = Math.max(50, Number(s.DP_MIN_PERSEN) || 50);
     const paketList = pub.paket || [];
     const defaultStart = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
@@ -582,18 +588,22 @@
                   return '<span class="badge badge-avail">' + GS.icon('shield', 12) + ' ' + f + '</span>';
                 }).join('') +
               '</div>' +
-              '<h3 style="margin:0 0 10px;font-size:15px">Perbandingan Harga Asli &amp; Promo Paket Sewa</h3>' +
-              '<div class="form-grid-2">' +
-                paketList.map(function (p) {
-                  const orig = p.durasi_bulan === 1 ? room.harga_asli : p.harga_asli;
-                  const net = p.durasi_bulan === 1 ? (hasPromo ? room.harga_promo : room.harga_asli) : (p.harga_promo || p.harga_asli);
-                  return '<div style="border:1px solid var(--outline);border-radius:10px;padding:12px;background:var(--surface)">' +
-                    '<div style="font-weight:700">' + GS.esc(p.nama_paket) + '</div>' +
-                    (net < orig ? '<div class="price-orig">' + GS.rp(orig) + '</div>' : '') +
-                    '<div class="price-final" style="font-size:16px">' + GS.rp(net) + '</div>' +
-                  '</div>';
-                }).join('') +
-              '</div>' +
+              (isOcc
+                ? '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--muted)">' +
+                    '<strong style="color:var(--primary)">Unit Sedang Dihuni</strong><br>Display tarif disembunyikan selama kamar berstatus Terisi untuk penyesuaian harga terbaru saat unit tersedia kembali. Silakan pilih kamar kosong lainnya.' +
+                  '</div>'
+                : '<h3 style="margin:0 0 10px;font-size:15px">Perbandingan Harga Asli &amp; Promo Paket Sewa</h3>' +
+                  '<div class="form-grid-2">' +
+                    paketList.map(function (p) {
+                      const orig = p.durasi_bulan === 1 ? room.harga_asli : p.harga_asli;
+                      const net = p.durasi_bulan === 1 ? (hasPromo ? room.harga_promo : room.harga_asli) : (p.harga_promo || p.harga_asli);
+                      return '<div style="border:1px solid var(--outline);border-radius:10px;padding:12px;background:var(--surface)">' +
+                        '<div style="font-weight:700">' + GS.esc(p.nama_paket) + '</div>' +
+                        (net < orig ? '<div class="price-orig">' + GS.rp(orig) + '</div>' : '') +
+                        '<div class="price-final" style="font-size:16px">' + GS.rp(net) + '</div>' +
+                      '</div>';
+                    }).join('') +
+                  '</div>') +
             '</div></div>' +
           '</div>' +
 
@@ -656,7 +666,7 @@
                         '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:8px">' + GS.icon('receipt', 13) + ' Pembayaran DP Booking (Wajib untuk Kunci Kamar)</div>' +
                         '<div style="font-size:12.5px;margin-bottom:10px;line-height:1.55">' +
                           '<div>Rekening Resmi: <strong>' + GS.esc(s.REKENING_BANK || 'Hubungi Admin') + '</strong></div>' +
-                          '<div>Nominal DP (' + (s.DP_MIN_PERSEN || 30) + '%): <strong id="bk-dp-val" style="color:var(--primary);font-size:14px">-</strong></div>' +
+                          '<div>Nominal DP (' + dpMinPct + '%): <strong id="bk-dp-val" style="color:var(--primary);font-size:14px">-</strong></div>' +
                           '<div class="text-muted">Sisa Pelunasan (<span id="bk-sisa-val">-</span>) diunggah terpisah di menu <strong>Booking / Tagihan</strong>.</div>' +
                         '</div>' +
                         '<div class="field" style="margin-bottom:0">' +
@@ -682,7 +692,7 @@
 
     let ktpBase64 = '';
     const selPaket = document.getElementById('bk-paket');
-    const dpPersen = Number(s.DP_MIN_PERSEN || 30);
+    const dpPersen = dpMinPct;
 
     function calcSummary_() {
       const pk = paketList.find(function (p) { return p.id_paket === selPaket.value; }) || paketList[0];
@@ -694,13 +704,15 @@
       const total = Math.max(0, hargaNet - potVoucher);
       const dp = Math.round(total * dpPersen / 100);
       const sisa = Math.max(0, total - dp);
+      const flatBln = pk.durasi_bulan === 1 ? hargaNet : Math.round(hargaNet / (Number(pk.durasi_bulan) || 1));
       document.getElementById('bk-summary').innerHTML =
         '<div class="flex justify-between mb-sm"><span class="text-muted">Harga Asli (' + GS.esc(pk.nama_paket) + ')</span><span class="tabular-nums">' + GS.rp(hargaAsli) + '</span></div>' +
         (diskonPaket > 0 ? '<div class="flex justify-between mb-sm"><span class="text-secondary">Diskon Harga Promo</span><span class="text-secondary tabular-nums">- ' + GS.rp(diskonPaket) + '</span></div>' : '') +
         (potVoucher > 0 ? '<div class="flex justify-between mb-sm"><span class="text-primary">Voucher (' + GS.esc(pubState.appliedVoucher.kode_voucher) + ')</span><span class="text-primary tabular-nums">- ' + GS.rp(potVoucher) + '</span></div>' : '') +
         '<div class="flex justify-between" style="border-top:1px solid var(--outline);padding-top:8px;font-weight:700;font-size:15px"><span>Total Sewa</span><span class="text-primary tabular-nums">' + GS.rp(total) + '</span></div>' +
         '<div class="flex justify-between mt-sm" style="font-size:12.5px"><span class="text-muted">DP Booking (' + dpPersen + '% — dibayar sekarang)</span><strong class="tabular-nums" style="color:var(--primary)">' + GS.rp(dp) + '</strong></div>' +
-        '<div class="flex justify-between" style="font-size:12.5px"><span class="text-muted">Sisa Pelunasan (unggah terpisah)</span><strong class="tabular-nums">' + GS.rp(sisa) + '</strong></div>';
+        '<div class="flex justify-between" style="font-size:12.5px"><span class="text-muted">Sisa Pelunasan (unggah terpisah)</span><strong class="tabular-nums">' + GS.rp(sisa) + '</strong></div>' +
+        '<div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--st-avail-bg);color:var(--st-avail-tx);font-size:11.5px;font-weight:600">✓ Jaminan Harga Flat: Tarif ' + GS.rp(flatBln) + '/bln terkunci tetap selama Anda menghuni hingga check-out.</div>';
       const elDpVal = document.getElementById('bk-dp-val');
       const elSisaVal = document.getElementById('bk-sisa-val');
       if (elDpVal) elDpVal.textContent = GS.rp(dp);
@@ -962,11 +974,12 @@
             '</div>' +
 
             '<form id="form-reg" class="hidden">' +
-              '<div class="field"><label>Nama Lengkap (Wajib Sama Persis Seperti e-KTP)</label><input id="rg-nama" class="input" required placeholder="Nama lengkap sesuai kartu e-KTP asli"><span class="field-hint">Harus sama persis dengan nama di e-KTP — diverifikasi otomatis oleh AI untuk mencegah penyalahgunaan akun.</span></div>' +
-              '<div class="field"><label>Username (untuk Login)</label><input id="rg-username" class="input" required placeholder="contoh: syifa101" autocomplete="username"><span class="field-hint">Huruf kecil, angka, titik, atau garis bawah tanpa spasi (min. 3 karakter).</span></div>' +
-              '<div class="field"><label>Email Aktif</label><input id="rg-email" type="email" class="input" required placeholder="nama@email.com"></div>' +
-              '<div class="field"><label>Nomor WhatsApp Aktif</label><input id="rg-wa" class="input" required placeholder="08xxxxxxxxxx"></div>' +
-              '<div class="field"><label>Buat Kata Sandi (Min. 6 Karakter)</label><input id="rg-pass" type="password" class="input" required minlength="6"></div>' +
+              '<div style="background:var(--secondary-tint);border:1px solid var(--secondary-border);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--primary);margin-bottom:14px">' +
+                '<strong>Daftar Cepat untuk Survey:</strong> Cukup isi <strong>Nama, Username &amp; Kata Sandi</strong>. Data Anda langsung masuk ke Admin &amp; akan dihubungi otomatis. Email, No. WA &amp; 2 Dokumen cukup dilengkapi nanti jika lanjut Booking kamar.' +
+              '</div>' +
+              '<div class="field"><label>Nama Lengkap (Sesuai e-KTP)</label><input id="rg-nama" class="input" required placeholder="Nama lengkap Anda"><span class="field-hint">Gunakan nama sesuai e-KTP agar lancar bila nanti lanjut Booking kamar.</span></div>' +
+              '<div class="field"><label>Username (untuk Login)</label><input id="rg-username" class="input" required minlength="3" placeholder="contoh: syifa101" autocomplete="username"><span class="field-hint">Huruf kecil, angka, titik, atau garis bawah tanpa spasi (min. 3 karakter).</span></div>' +
+              '<div class="field"><label>Buat Kata Sandi (Min. 6 Karakter)</label><input id="rg-pass" type="password" class="input" required minlength="6" placeholder="Minimal 6 karakter"></div>' +
               '<button type="submit" id="btn-rg" class="btn btn-gold btn-lg w-full">Daftar Akun Sekarang</button>' +
             '</form>' +
           '</div></div>' +
@@ -1171,15 +1184,13 @@
       const res = await GS.api('authRegister', {
         nama_lengkap: document.getElementById('rg-nama').value,
         username: document.getElementById('rg-username').value.trim().toLowerCase(),
-        email: document.getElementById('rg-email').value,
-        no_wa: document.getElementById('rg-wa').value,
         password: document.getElementById('rg-pass').value
       });
       if (res.success && res.data) {
         GS.Store.setAuth({ token: res.data.token, user: res.data.user });
         GS.state.residentData = res.data.bootstrap;
-        GS.toast('Akun berhasil dibuat! Anda bisa langsung Jadwalkan Survey, atau lengkapi 2 dokumen saat siap Booking kamar.', 'success');
-        location.hash = '#/penghuni/booking';
+        GS.toast(res.message || 'Akun berhasil dibuat! Silakan jadwalkan kunjungan survey Anda.', 'success');
+        location.hash = '#/survey';
       } else {
         GS.toast(res.message || 'Pendaftaran gagal.', 'error');
         btn.disabled = false; btn.textContent = 'Daftar Akun Sekarang';
