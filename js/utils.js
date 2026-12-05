@@ -400,12 +400,14 @@ window.GS = window.GS || {};
       '</div>';
   };
 
-  // Ekspor langsung gambar PNG E-Sujiva ukuran standar kartu identitas CR80 (1016 x 640 px, rasio 85.6 : 54)
+  // Ekspor langsung gambar PNG E-Sujiva bersudut lengkung modern (CR80 85.6 : 54) dengan latar bingkai Ivory & bayangan elegan (aman dikirim via WhatsApp tanpa sudut putih kasar!)
   GS.downloadESujivaPng = async function (opts) {
     opts = opts || {};
+    const PAD = 34;
     const W = 1016, H = 640;
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
+    cv.width = W + PAD * 2;
+    cv.height = H + PAD * 2;
     const ctx = cv.getContext('2d');
 
     function rr_(x, y, w, h, r) {
@@ -436,8 +438,32 @@ window.GS = window.GS || {};
       });
     }
 
-    // 1. Latar full-bleed CR80 Deep Emerald -> Midnight Navy + glow emas (tanpa sudut transparan agar tidak muncul putih saat dikirim lewat WA!)
+    // 0. Latar bingkai halus Warm Ivory Grand Sujiva + bayangan melayang di bawah kartu lengkung
+    const outerBg = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+    outerBg.addColorStop(0, '#FAF7F0');
+    outerBg.addColorStop(1, '#EFE8D8');
+    ctx.fillStyle = outerBg;
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
     ctx.save();
+    ctx.translate(PAD, PAD);
+
+    // Bayangan lembut di belakang sudut melengkung kartu
+    ctx.save();
+    ctx.shadowColor = 'rgba(13, 59, 46, 0.28)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 12;
+    rr_(2, 2, W - 4, H - 4, 34);
+    ctx.fillStyle = '#0D3B2E';
+    ctx.fill();
+    ctx.restore();
+
+    // 1. Latar kartu bersudut lengkung modern (CR80) Deep Emerald -> Midnight Navy + glow emas
+    ctx.save();
+    rr_(2, 2, W - 4, H - 4, 34);
+    ctx.clip();
+
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#07261D');
     bg.addColorStop(0.5, '#0D3B2E');
@@ -465,13 +491,13 @@ window.GS = window.GS || {};
     }
     ctx.restore();
 
-    // Bingkai emas ganda presisi di dalam kartu (bebas tepi putih di WhatsApp & siap cetak PVC CR80)
-    rr_(10, 10, W - 20, H - 20, 26);
-    ctx.strokeStyle = 'rgba(198, 164, 99, 0.85)';
-    ctx.lineWidth = 3;
+    // Bingkai emas ganda mengikuti sudut melengkung kartu
+    rr_(2, 2, W - 4, H - 4, 34);
+    ctx.strokeStyle = 'rgba(198, 164, 99, 0.88)';
+    ctx.lineWidth = 3.5;
     ctx.stroke();
 
-    rr_(20, 20, W - 40, H - 40, 20);
+    rr_(15, 15, W - 30, H - 30, 25);
     ctx.strokeStyle = 'rgba(198, 164, 99, 0.28)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
@@ -614,6 +640,7 @@ window.GS = window.GS || {};
     ctx.textAlign = 'right';
     fitText_('Kos Putri Eksklusif • 42 Unit', W - 46, 570, 420, '700 20px "Plus Jakarta Sans", Arial, sans-serif', '#EBD29B');
     ctx.textAlign = 'left';
+    ctx.restore();
 
     const safeName = String(opts.nama || 'Penghuni').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Penghuni';
     const fileName = 'E-Sujiva_' + safeName + '.png';
