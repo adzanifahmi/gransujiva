@@ -37,8 +37,10 @@
   GS.toggleSidebar = function (open) {
     const sb = document.getElementById('portal-sidebar');
     const bg = document.getElementById('res-sb-bg');
-    if (sb) sb.classList.toggle('open', !!open);
-    if (bg) bg.classList.toggle('open', !!open);
+    const isOpen = !!open;
+    if (sb) sb.classList.toggle('open', isOpen);
+    if (bg) bg.classList.toggle('open', isOpen);
+    document.body.classList.toggle('sidebar-open', isOpen);
   };
 
   // ==========================================================================
@@ -104,60 +106,79 @@
   }
 
   let _lastVer = { vg: '', vr: '', va: '' };
+  const _bgRefreshTimers = {};
+  function scheduleBgRefresh_(key, fn) {
+    if (_bgRefreshTimers[key]) clearTimeout(_bgRefreshTimers[key]);
+    return new Promise(function (resolve) {
+      _bgRefreshTimers[key] = setTimeout(function () {
+        delete _bgRefreshTimers[key];
+        Promise.resolve(fn()).then(resolve, resolve);
+      }, 280);
+    });
+  }
 
   GS.refreshPublic = async function (showToast) {
-    const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
-    const res = await GS.api('publicBootstrap', { force: !!showToast });
-    if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
-    if (res && res.success && res.data) {
-      GS.state.publicData = res.data;
-      if (res.data._ver) { _lastVer.vg = res.data._ver.vg; _lastVer.vr = res.data._ver.vr; }
-      GS.Store.set('public_boot', res.data);
-      if (showToast) GS.toast('Data 42 kamar disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
-      if (!isFormBusy_() && (location.hash === '' || location.hash === '#/' || location.hash === '#')) {
-        GS.renderPublicHome();
+    const run_ = async function () {
+      const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
+      const res = await GS.api('publicBootstrap', { force: !!showToast, _silent: !showToast });
+      if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
+      if (res && res.success && res.data) {
+        GS.state.publicData = res.data;
+        if (res.data._ver) { _lastVer.vg = res.data._ver.vg; _lastVer.vr = res.data._ver.vr; }
+        GS.Store.set('public_boot', res.data);
+        if (showToast) GS.toast('Data 42 kamar disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
+        if (!isFormBusy_() && (location.hash === '' || location.hash === '#/' || location.hash === '#')) {
+          GS.renderPublicHome();
+        }
       }
-    }
+    };
+    return showToast ? run_() : scheduleBgRefresh_('pub', run_);
   };
 
   GS.refreshResident = async function (showToast) {
-    const auth = GS.Store.getAuth();
-    if (!auth) return;
-    const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
-    const res = await GS.api('residentBootstrap', { force: !!showToast });
-    if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
-    if (res && res.success && res.data) {
-      GS.state.residentData = res.data;
-      if (res.data._ver) { _lastVer = Object.assign({}, _lastVer, res.data._ver); }
-      if (res.data.profile) {
-        auth.user = Object.assign({}, auth.user, res.data.profile);
-        GS.Store.setAuth(auth);
+    const run_ = async function () {
+      const auth = GS.Store.getAuth();
+      if (!auth) return;
+      const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
+      const res = await GS.api('residentBootstrap', { force: !!showToast, _silent: !showToast });
+      if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
+      if (res && res.success && res.data) {
+        GS.state.residentData = res.data;
+        if (res.data._ver) { _lastVer = Object.assign({}, _lastVer, res.data._ver); }
+        if (res.data.profile) {
+          auth.user = Object.assign({}, auth.user, res.data.profile);
+          GS.Store.setAuth(auth);
+        }
+        GS.Store.set('res_boot_' + auth.user.id_user, res.data);
+        if (showToast) {
+          GS.toast('Data portal penghuni disinkronkan.', 'success');
+          if (location.hash.startsWith('#/penghuni')) GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
+        } else if (!isFormBusy_() && location.hash.startsWith('#/penghuni')) {
+          GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
+        }
       }
-      GS.Store.set('res_boot_' + auth.user.id_user, res.data);
-      if (showToast) {
-        GS.toast('Data portal penghuni disinkronkan.', 'success');
-        if (location.hash.startsWith('#/penghuni')) GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
-      } else if (!isFormBusy_() && location.hash.startsWith('#/penghuni')) {
-        GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
-      }
-    }
+    };
+    return showToast ? run_() : scheduleBgRefresh_('res', run_);
   };
 
   GS.refreshAdmin = async function (showToast) {
-    const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
-    const res = await GS.api('adminBootstrap', { force: !!showToast });
-    if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
-    if (res && res.success && res.data) {
-      GS.state.adminData = res.data;
-      if (res.data._ver) { _lastVer = Object.assign({}, res.data._ver); }
-      GS.Store.set('admin_boot', res.data);
-      if (showToast) {
-        GS.toast('Data manajemen disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
-        if (location.hash.startsWith('#/admin')) GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
-      } else if (!isFormBusy_() && location.hash.startsWith('#/admin')) {
-        GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
+    const run_ = async function () {
+      const ep = GS.getWriteState ? GS.getWriteState().epoch : 0;
+      const res = await GS.api('adminBootstrap', { force: !!showToast, _silent: !showToast });
+      if (!showToast && GS.getWriteState && (GS.getWriteState().pending > 0 || GS.getWriteState().epoch !== ep)) return;
+      if (res && res.success && res.data) {
+        GS.state.adminData = res.data;
+        if (res.data._ver) { _lastVer = Object.assign({}, res.data._ver); }
+        GS.Store.set('admin_boot', res.data);
+        if (showToast) {
+          GS.toast('Data manajemen disinkronkan (' + (res.ms || 0) + ' ms).', 'success');
+          if (location.hash.startsWith('#/admin')) GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
+        } else if (!isFormBusy_() && location.hash.startsWith('#/admin')) {
+          GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');
+        }
       }
-    }
+    };
+    return showToast ? run_() : scheduleBgRefresh_('adm', run_);
   };
 
   // ==========================================================================

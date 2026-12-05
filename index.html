@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Design System CSS murni (tanpa runtime CDN compiler berat) -->
-  <link rel="stylesheet" href="css/style.css?v=2.63">
+  <link rel="stylesheet" href="css/style.css?v=2.64">
 </head>
 <body>
   <!-- Banner Status Offline / Mode Pratinjau -->
@@ -31,27 +31,31 @@
   <!-- Wadah Utama Single Page Application -->
   <div id="app-shell">
     <div class="boot-splash">
-      <img src="assets/logo.png" alt="Logo Grand Sujiva" class="boot-logo">
+      <div class="boot-logo-wrap">
+        <div class="boot-logo-ring"></div>
+        <img src="assets/logo.png" alt="Logo Grand Sujiva" class="boot-logo">
+      </div>
       <div class="boot-title">GRAND SUJIVA</div>
       <div class="boot-sub">Memuat ketersediaan 42 kamar...</div>
     </div>
   </div>
 
-  <!-- Layer Modal, Drawer, Kamera Langsung, PWA Install, Toast & Print Area -->
+  <!-- Layer Modal, Drawer, Kamera Langsung, PWA Install, Loader, Toast & Print Area -->
   <div id="modal-root"></div>
   <div id="drawer-root"></div>
   <div id="camera-root"></div>
   <div id="pwa-install-root"></div>
+  <div id="gs-loader-root" aria-live="polite"></div>
   <div id="toast-root" aria-live="polite"></div>
   <div id="print-root" class="print-only"></div>
 
   <!-- Modular Vanilla JS (Cache-busted v2.21 agar update Vercel selalu instan) -->
-  <script src="js/config.js?v=2.63"></script>
-  <script src="js/utils.js?v=2.63"></script>
-  <script src="js/api.js?v=2.63"></script>
-  <script src="js/views-public.js?v=2.63"></script>
-  <script src="js/views-resident.js?v=2.63"></script>
-  <script src="js/views-admin.js?v=2.63"></script>
-  <script src="js/app.js?v=2.63"></script>
+  <script src="js/config.js?v=2.64"></script>
+  <script src="js/utils.js?v=2.64"></script>
+  <script src="js/api.js?v=2.64"></script>
+  <script src="js/views-public.js?v=2.64"></script>
+  <script src="js/views-resident.js?v=2.64"></script>
+  <script src="js/views-admin.js?v=2.64"></script>
+  <script src="js/app.js?v=2.64"></script>
 </body>
 </html>

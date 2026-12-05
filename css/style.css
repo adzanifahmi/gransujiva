@@ -85,14 +85,54 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* Boot Splash */
+@keyframes gsSpin { to { transform: rotate(360deg); } }
+@keyframes gsPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .boot-splash {
   min-height: 100vh; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 12px;
+  align-items: center; justify-content: center; gap: 14px;
   background: var(--surface);
 }
-.boot-logo { width: 64px; height: 64px; border-radius: 14px; border: 2px solid var(--secondary); object-fit: cover; }
+.boot-logo-wrap {
+  position: relative; width: 82px; height: 82px;
+  display: flex; align-items: center; justify-content: center;
+}
+.boot-logo-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid rgba(198, 164, 99, 0.22);
+  border-top-color: var(--secondary); border-right-color: var(--primary);
+  animation: gsSpin 0.95s linear infinite;
+}
+.boot-logo { width: 62px; height: 62px; border-radius: 50%; object-fit: cover; animation: gsPulse 1.8s ease-in-out infinite; box-shadow: 0 6px 18px rgba(13, 59, 46, 0.16); }
 .boot-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; }
 .boot-sub { font-size: 13px; color: var(--muted); }
+
+/* Floating Branded Loading Pill (muncul saat simpan / sinkron > 220ms) */
+#gs-loader-root {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  transform: translate3d(-50%, 18px, 0); z-index: 95; pointer-events: none;
+  opacity: 0; visibility: hidden;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease;
+}
+#gs-loader-root.show { opacity: 1; visibility: visible; transform: translate3d(-50%, 0, 0); }
+body.has-mobile-bar #gs-loader-root { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+.gs-loader-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: rgba(13, 59, 46, 0.94); color: #F8F5EE;
+  border: 1px solid rgba(198, 164, 99, 0.55); border-radius: 9999px;
+  padding: 7px 16px 7px 9px; font-size: 12.5px; font-weight: 600;
+  box-shadow: 0 12px 30px rgba(13, 59, 46, 0.28); backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+.gs-loader-logo-wrap {
+  position: relative; width: 28px; height: 28px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.gs-loader-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2.5px solid rgba(198, 164, 99, 0.28); border-top-color: #F5DFA6;
+  animation: gsSpin 0.8s linear infinite;
+}
+.gs-loader-logo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 
 /* Status Banner Atas (Demo / Offline) */
 #top-status-banner {
@@ -778,18 +818,27 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   .mobile-bottom-bar { display: flex; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
   body.has-mobile-bar { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 
-  /* Mobile Collapsible Sidebar & Portal Topbar (Safe-Area iPhone Dynamic Island) */
+  /* Mobile Collapsible Sidebar & Portal Topbar (60fps GPU Drawer + Safe-Area iPhone) */
+  body.sidebar-open { overflow: hidden; }
   .sidebar-mobile-toggle { display: inline-flex; flex-shrink: 0; }
   .sidebar {
-    position: fixed; left: -270px; top: 0; bottom: 0; height: 100dvh;
+    position: fixed; left: 0; top: 0; bottom: 0; height: 100dvh; z-index: 35;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    transition: left 200ms ease; box-shadow: var(--shadow-lg);
+    transform: translate3d(-105%, 0, 0);
+    will-change: transform;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: var(--shadow-lg);
   }
-  .sidebar.open { left: 0; }
-  .sidebar-backdrop.open {
-    display: block; position: fixed; inset: 0; z-index: 34; background: rgba(26,30,36,0.48);
+  .sidebar.open { transform: translate3d(0, 0, 0); }
+  .sidebar-nav { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 34;
+    background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 240ms ease, visibility 240ms ease;
   }
+  .sidebar-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
   .portal-topbar {
     padding: 10px 14px; flex-wrap: wrap; gap: 8px;
     padding-top: calc(10px + env(safe-area-inset-top, 0px));

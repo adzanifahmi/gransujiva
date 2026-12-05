@@ -117,7 +117,7 @@
       } catch (err) {
         clearTimeout(timer);
         if (attempt < maxRetry && navigator.onLine) {
-          await new Promise(function (r) { setTimeout(r, 700 * (attempt + 1)); });
+          await new Promise(function (r) { setTimeout(r, 450 * (attempt + 1)); });
           continue;
         }
         return { success: false, message: err.name === 'AbortError' ? 'Koneksi ke server melebihi batas waktu. Coba lagi.' : ('Gagal terhubung ke server: ' + err.message) };
@@ -127,6 +127,7 @@
 
   GS.api = async function (action, data) {
     const isRead = /^(ping|checkVersion|publicBootstrap|residentBootstrap|adminBootstrap|adminGetActivityLogs|batch|validateVoucher|validateKtp|verifyQr|getPrivateFile|migrasiScan|drainNotif)/i.test(action);
+    const isSilent = /^(ping|checkVersion|drainNotif|passkeyLoginOptions)/i.test(action);
     if (GS.isDemoMode()) {
       const r = await DemoEngine.handle(action, data || {});
       if (!isRead && r && r.success) GS.broadcastSync(action);
@@ -135,20 +136,32 @@
     if (!isRead) {
       _writeEpoch++;
       _pendingWrites++;
+      if (!isSilent && GS.showLoader) GS.showLoader('Menyimpan perubahan...');
       try {
         const r = await fetchGas_(action, data, false, genReqId_());
         if (r && r.success) GS.broadcastSync(action);
         return r;
       } finally {
         _pendingWrites = Math.max(0, _pendingWrites - 1);
+        if (!isSilent && GS.hideLoader) GS.hideLoader();
       }
     }
-    if (action === 'validateKtp') return fetchGas_(action, data, true, '');
+    if (action === 'validateKtp') {
+      if (GS.showLoader) GS.showLoader('Memindai foto e-KTP...');
+      try { return await fetchGas_(action, data, true, ''); }
+      finally { if (GS.hideLoader) GS.hideLoader(); }
+    }
     const key = _writeEpoch + '|' + action + '|' + JSON.stringify(data || {});
     if (_inflight[key]) return _inflight[key];
+    const showReadLoader = !isSilent && !(data && data._silent);
+    if (showReadLoader && GS.showLoader) GS.showLoader(action === 'adminGetActivityLogs' ? 'Memuat log aktivitas...' : 'Menyinkronkan data...');
     const p = fetchGas_(action, data, true, '');
     _inflight[key] = p;
-    p.then(function () { delete _inflight[key]; }, function () { delete _inflight[key]; });
+    const done_ = function () {
+      delete _inflight[key];
+      if (showReadLoader && GS.hideLoader) GS.hideLoader();
+    };
+    p.then(done_, done_);
     return p;
   };
 

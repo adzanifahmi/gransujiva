@@ -217,6 +217,39 @@ window.GS = window.GS || {};
     });
   };
 
+  // Branded Floating Loader Pill (Logo Grand Sujiva + Ring Emas Berputar)
+  let _loaderCount = 0;
+  let _loaderTimer = null;
+  GS.showLoader = function (text) {
+    _loaderCount++;
+    const root = document.getElementById('gs-loader-root');
+    if (!root) return;
+    const label = text || 'Menyinkronkan data...';
+    if (!root.firstElementChild) {
+      root.innerHTML =
+        '<div class="gs-loader-pill">' +
+          '<div class="gs-loader-logo-wrap"><div class="gs-loader-ring"></div><img src="assets/logo.png" alt="" class="gs-loader-logo"></div>' +
+          '<span id="gs-loader-text">' + GS.esc(label) + '</span>' +
+        '</div>';
+    } else {
+      const txtEl = document.getElementById('gs-loader-text');
+      if (txtEl) txtEl.textContent = label;
+    }
+    if (!root.classList.contains('show') && !_loaderTimer) {
+      _loaderTimer = setTimeout(function () {
+        _loaderTimer = null;
+        if (_loaderCount > 0) root.classList.add('show');
+      }, 220);
+    }
+  };
+  GS.hideLoader = function () {
+    _loaderCount = Math.max(0, _loaderCount - 1);
+    if (_loaderCount > 0) return;
+    if (_loaderTimer) { clearTimeout(_loaderTimer); _loaderTimer = null; }
+    const root = document.getElementById('gs-loader-root');
+    if (root) root.classList.remove('show');
+  };
+
   // Toast Notifications
   GS.toast = function (message, type) {
     const root = document.getElementById('toast-root');
