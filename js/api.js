@@ -432,7 +432,7 @@
         case 'adminBootstrap':
           return {
             success: true, ms: 5,
-            data: Object.assign({ kpi: computeAdminKpi_(db) }, db)
+            data: Object.assign({ kpi: computeAdminKpi_(db), currentAdmin: { is_darurat: true, can_delete_user: true, id_user: 'DARURAT' } }, db)
           };
 
         case 'createSurvey': {
@@ -687,11 +687,11 @@
           if (data.id_user) {
             const u = db.users.find(function (x) { return x.id_user === data.id_user; });
             if (u) {
-              Object.assign(u, { nama_lengkap: data.nama_lengkap, username: uname, no_wa: data.no_wa, role: roleVal, no_kamar_aktif: data.no_kamar_aktif, tgl_mulai_huni: data.tgl_mulai_huni, plat_nomor: platVal, status_akun: data.status_akun || 'Aktif' });
+              Object.assign(u, { nama_lengkap: data.nama_lengkap, username: uname, no_wa: data.no_wa, role: roleVal, can_delete_user: roleVal === 'Admin' ? (data.can_delete_user !== undefined ? !!data.can_delete_user : !!u.can_delete_user) : false, no_kamar_aktif: data.no_kamar_aktif, tgl_mulai_huni: data.tgl_mulai_huni, plat_nomor: platVal, status_akun: data.status_akun || 'Aktif' });
               if (data.kendaraan_base64 && roleVal !== 'Admin') { u.has_kendaraan = true; u.url_foto_kendaraan = data.kendaraan_base64; }
             }
           } else {
-            const nu = { id_user: 'USR-' + Date.now().toString().slice(-4), nama_lengkap: data.nama_lengkap, username: uname, email: data.email || (uname ? uname + '@grandsujiva.local' : ''), no_wa: GS.normalizeWa(data.no_wa), role: roleVal, no_kamar_aktif: data.no_kamar_aktif || '', tgl_mulai_huni: data.tgl_mulai_huni || '', plat_nomor: platVal, has_kendaraan: !!(data.kendaraan_base64 && roleVal !== 'Admin'), url_foto_kendaraan: roleVal === 'Admin' ? '' : (data.kendaraan_base64 || ''), has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: data.nama_wali || '', no_wa_wali: data.no_wa_wali || '', hubungan_wali: 'Orang Tua', status_akun: 'Aktif', created_at: new Date().toISOString() };
+            const nu = { id_user: 'USR-' + Date.now().toString().slice(-4), nama_lengkap: data.nama_lengkap, username: uname, email: data.email || (uname ? uname + '@grandsujiva.local' : ''), no_wa: GS.normalizeWa(data.no_wa), role: roleVal, can_delete_user: roleVal === 'Admin' && !!data.can_delete_user, no_kamar_aktif: data.no_kamar_aktif || '', tgl_mulai_huni: data.tgl_mulai_huni || '', plat_nomor: platVal, has_kendaraan: !!(data.kendaraan_base64 && roleVal !== 'Admin'), url_foto_kendaraan: roleVal === 'Admin' ? '' : (data.kendaraan_base64 || ''), has_ktp: false, has_doc2: false, has_complete_docs: false, nama_wali: data.nama_wali || '', no_wa_wali: data.no_wa_wali || '', hubungan_wali: 'Orang Tua', status_akun: 'Aktif', created_at: new Date().toISOString() };
             db.users.push(nu);
             saveDemo_(db);
             return { success: true, message: 'Data akun berhasil disimpan.', data: nu };

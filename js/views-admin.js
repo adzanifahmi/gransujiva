@@ -26,6 +26,28 @@
     };
   }
 
+  function isDaruratAdmin_() {
+    const adm = getAdm_();
+    if (adm.currentAdmin && typeof adm.currentAdmin.is_darurat === 'boolean') return adm.currentAdmin.is_darurat;
+    const auth = GS.Store.getAuth();
+    return !!(auth && auth.user && (auth.user.darurat === true || String(auth.user.id_user || '') === 'DARURAT'));
+  }
+
+  function canDeleteUser_() {
+    if (isDaruratAdmin_()) return true;
+    const adm = getAdm_();
+    if (adm.currentAdmin && typeof adm.currentAdmin.can_delete_user === 'boolean') return adm.currentAdmin.can_delete_user;
+    const auth = GS.Store.getAuth();
+    return !!(auth && auth.user && auth.user.can_delete_user === true);
+  }
+
+  function currentAdminId_() {
+    const adm = getAdm_();
+    if (adm.currentAdmin && adm.currentAdmin.id_user) return String(adm.currentAdmin.id_user);
+    const auth = GS.Store.getAuth();
+    return String((auth && auth.user && auth.user.id_user) || '');
+  }
+
   function adminMenus_(kpi) {
     return [
       { id: 'pantauan', icon: 'dashboard', label: 'Pantauan' },
@@ -1316,13 +1338,29 @@
   // ==========================================================================
   function renderAdmAkun_(el, adm) {
     const list = adm.users || [];
+    const isDarurat = isDaruratAdmin_();
+    const canDel = canDeleteUser_();
+    const myId = currentAdminId_();
+    const permBanner = isDarurat
+      ? '<div style="background:linear-gradient(135deg,#FBF7EE,#F4EBD4);border:1px solid #C6A463;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:12.5px;color:#3E331A;display:flex;align-items:flex-start;gap:10px">' +
+          '<span style="color:#8F6C2B;margin-top:1px">' + GS.icon('shield', 16) + '</span>' +
+          '<div><strong>Mode Root Admin Darurat:</strong> Hanya Anda yang dapat memberikan atau mencabut izin <strong>Hapus Direktori Akun</strong> pada akun Admin lain. Klik <strong>Detail / Edit</strong> pada akun Admin untuk mengaturnya.</div>' +
+        '</div>'
+      : (!canDel
+          ? '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:8px">' +
+              GS.icon('lock', 14) + ' <span>Akun Admin Anda beroperasi dalam mode standar (tanpa akses hapus akun). Izin hapus hanya dapat diaktifkan melalui <strong>admin.darurat</strong>.</span>' +
+            '</div>'
+          : '');
     el.innerHTML =
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
+      permBanner +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
         const docCount = (u.has_ktp ? 1 : 0) + (u.has_doc2 ? 1 : 0);
         const docBadge = u.role === 'Admin'
-          ? '<span class="badge badge-draft">Akun Pengelola</span>'
+          ? (u.can_delete_user
+              ? '<span class="badge badge-avail">✓ Admin • Boleh Hapus Akun</span>'
+              : '<span class="badge badge-draft">Admin Standar (Tanpa Hapus)</span>')
           : (docCount === 2 ? '<span class="badge badge-avail">✓ 2/2 Dokumen</span>' : (docCount === 1 ? '<span class="badge badge-hold">1/2 Kurang 1 Dok</span>' : '<span class="badge badge-over">0/2 Belum Upload</span>'));
         const vehInfo = u.role !== 'Admin' && (u.plat_nomor || u.has_kendaraan)
           ? '<div style="margin-top:4px">' +
@@ -1330,6 +1368,7 @@
               (u.has_kendaraan ? '<span class="badge badge-avail">✓ Foto Kendaraan</span>' : '') +
             '</div>'
           : '';
+        const showDelBtn = canDel && String(u.id_user) !== myId;
         return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong>' + (u.username ? ' <span class="badge badge-sand">@' + GS.esc(u.username) + '</span>' : '') + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
           '<td>+' + GS.esc(u.no_wa) + '</td>' +
           '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
@@ -1337,11 +1376,19 @@
           '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + docBadge + vehInfo + '</td>' +
           '<td><div class="flex gap-xs flex-wrap">' +
             '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button>' +
-            '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
+            (showDelBtn ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' : '') +
           '</div></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
   GS.admDelUser = async function (id) {
+    if (!canDeleteUser_()) {
+      GS.toast('Akses ditolak: Akun Admin Anda tidak memiliki izin menghapus direktori akun. Hubungi admin.darurat.', 'error');
+      return;
+    }
+    if (String(id) === currentAdminId_()) {
+      GS.toast('Tidak dapat menghapus akun yang sedang aktif Anda gunakan.', 'error');
+      return;
+    }
     const adm = getAdm_();
     const u = (adm.users || []).find(function (x) { return x.id_user === id; });
     if (!u) return;
@@ -1371,13 +1418,25 @@
     }
   };
   GS.admEditUser = function (id) {
-    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', username: '', email: '', no_wa: '', role: 'Penghuni', no_kamar_aktif: '', tgl_mulai_huni: '', plat_nomor: '', url_foto_kendaraan: '', has_kendaraan: false, nama_wali: '', no_wa_wali: '' };
+    const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', username: '', email: '', no_wa: '', role: 'Penghuni', can_delete_user: false, no_kamar_aktif: '', tgl_mulai_huni: '', plat_nomor: '', url_foto_kendaraan: '', has_kendaraan: false, nama_wali: '', no_wa_wali: '' };
     const isAdminRole = u.role === 'Admin';
+    const isDarurat = isDaruratAdmin_();
+    const showModalDelBtn = id && canDeleteUser_() && String(u.id_user) !== currentAdminId_();
+    const adminPermHtml = isDarurat
+      ? '<div id="eu-adm-perm-wrap" class="' + (isAdminRole ? '' : 'hidden') + '" style="background:linear-gradient(135deg,#FBF7EE,#F5EEDB);border:1px solid #C6A463;border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
+          '<div style="font-size:11.5px;font-weight:700;color:#8F6C2B;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px">' + GS.icon('shield', 13) + ' Hak Akses Khusus Admin (Kontrol Admin Darurat)</div>' +
+          '<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px;font-weight:600;color:#1D2A24">' +
+            '<input id="eu-del-perm" type="checkbox" ' + (u.can_delete_user ? 'checked' : '') + ' style="width:17px;height:17px;margin-top:2px;accent-color:#154233">' +
+            '<span>Izinkan Hapus Direktori Akun<br><span style="font-weight:400;font-size:11.5px;color:#5D5544">Jika dicentang, akun Admin ini akan melihat tombol Hapus &amp; dapat menghapus akun di menu Akun &amp; Tgl Huni.</span></span>' +
+          '</label>' +
+        '</div>'
+      : '';
     GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
       '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Username (untuk Login)</label><input id="eu-un" class="input" placeholder="contoh: syifa101" value="' + GS.esc(u.username || '') + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Email <span class="text-muted" style="font-weight:400">(Opsional jika isi Username)</span></label><input id="eu-em" class="input" ' + (id && u.email ? 'readonly' : '') + ' placeholder="nama@email.com" value="' + GS.esc(u.email) + '"></div><div class="field"><label>No. WA</label><input id="eu-wa" class="input" placeholder="08xxxxxxxxxx" value="' + GS.esc(u.no_wa) + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
+      adminPermHtml +
       '<div id="eu-veh-wrap" class="' + (isAdminRole ? 'hidden' : '') + '" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
         '<div style="font-size:11.5px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:8px">' + GS.icon('camera', 13) + ' Informasi Kendaraan Penghuni / Calon</div>' +
         '<div class="field"><label>Plat Nomor Kendaraan</label><input id="eu-plat" class="input" style="text-transform:uppercase" placeholder="Contoh: N 1234 AB" value="' + GS.esc(u.plat_nomor || '') + '"></div>' +
@@ -1405,14 +1464,19 @@
         (u.url_doc2 ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_doc2) + '\',\'eu-ktp-box\')">' + GS.icon('lock', 14) + ' Lihat Dok 2 (Pendukung)</button>' : '') +
         (u.url_foto_kendaraan ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admLoadPrivateImg(\'' + GS.esc(u.url_foto_kendaraan) + '\',\'eu-ktp-box\')">' + GS.icon('camera', 14) + ' Lihat Foto Kendaraan</button>' : '') +
       '</div><div id="eu-ktp-box" class="mb-sm"></div>',
-      (id ? '<button type="button" class="btn btn-outline-danger" style="margin-right:auto" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 14) + ' Hapus Akun</button>' : '') +
+      (showModalDelBtn ? '<button type="button" class="btn btn-outline-danger" style="margin-right:auto" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 14) + ' Hapus Akun</button>' : '') +
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
     );
 
     const euRl = document.getElementById('eu-rl');
     const euVehWrap = document.getElementById('eu-veh-wrap');
-    if (euRl && euVehWrap) {
-      euRl.onchange = function () { euVehWrap.classList.toggle('hidden', euRl.value === 'Admin'); };
+    const euAdmPermWrap = document.getElementById('eu-adm-perm-wrap');
+    if (euRl) {
+      euRl.onchange = function () {
+        const isAdm = euRl.value === 'Admin';
+        if (euVehWrap) euVehWrap.classList.toggle('hidden', isAdm);
+        if (euAdmPermWrap) euAdmPermWrap.classList.toggle('hidden', !isAdm);
+      };
     }
     const euKendMedia = GS.bindMediaInput('eu-kend', null, { cameraTitle: 'Foto Kendaraan Penghuni', facingMode: 'environment', maxW: 1000, quality: 0.76 });
 
@@ -1432,6 +1496,10 @@
         plat_nomor: roleVal === 'Admin' ? '' : document.getElementById('eu-plat').value.trim().toUpperCase(),
         kendaraan_base64: kendB64
       };
+      if (isDarurat) {
+        const delChk = document.getElementById('eu-del-perm');
+        payload.can_delete_user = roleVal === 'Admin' && !!(delChk && delChk.checked);
+      }
       const ps = document.getElementById('eu-ps').value;
       if (id && ps) payload.reset_password = ps; else if (!id) payload.password = ps;
 
