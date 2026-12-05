@@ -492,7 +492,7 @@
               '<button type="button" class="cat-pill" data-cat="lt2" onclick="GS.applyPubCategory(\'lt2\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 2</div><div class="cat-pill-sub">Kamar 201–217</div></button>' +
               '<button type="button" class="cat-pill" data-cat="lt3" onclick="GS.applyPubCategory(\'lt3\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 3</div><div class="cat-pill-sub">Kamar 301–317</div></button>' +
               '<button type="button" class="cat-pill" data-cat="promo" onclick="GS.applyPubCategory(\'promo\')"><div class="cat-pill-icon">' + GS.icon('tag', 18) + '</div><div class="cat-pill-title">Kamar Promo</div><div class="cat-pill-sub">Harga Spesial</div></button>' +
-              '<button type="button" class="cat-pill" data-cat="wide" onclick="GS.applyPubCategory(\'wide\')"><div class="cat-pill-icon">' + GS.icon('home', 18) + '</div><div class="cat-pill-title">Kamar Luas</div><div class="cat-pill-sub">Ukuran 3,5 × 4 m</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="galeri" onclick="GS.scrollToSection(event,\'sec-galeri\')"><div class="cat-pill-icon">' + GS.icon('camera', 18) + '</div><div class="cat-pill-title">Galeri Sujiva</div><div class="cat-pill-sub">Foto Hunian &amp; Area</div></button>' +
               '<button type="button" class="cat-pill" data-cat="map" onclick="GS.applyPubCategory(\'map\')"><div class="cat-pill-icon">' + GS.icon('grid', 18) + '</div><div class="cat-pill-title">Denah 42 Unit</div><div class="cat-pill-sub">Mode Peta Lantai</div></button>' +
             '</div>' +
 
@@ -914,7 +914,7 @@
         (potVoucher > 0 ? '<div class="flex justify-between mb-sm"><span class="text-primary">Voucher (' + GS.esc(pubState.appliedVoucher.kode_voucher) + ')</span><span class="text-primary tabular-nums">- ' + GS.rp(potVoucher) + '</span></div>' : '') +
         '<div class="flex justify-between" style="border-top:1px solid var(--outline);padding-top:8px;font-weight:700;font-size:15px"><span>Total Sewa</span><span class="text-primary tabular-nums">' + GS.rp(total) + '</span></div>' +
         '<div class="flex justify-between mt-sm" style="font-size:12.5px"><span class="text-muted">DP Booking (' + dpPersen + '% — dibayar sekarang)</span><strong class="tabular-nums" style="color:var(--primary)">' + GS.rp(dp) + '</strong></div>' +
-        '<div class="flex justify-between" style="font-size:12.5px"><span class="text-muted">Sisa Pelunasan (unggah terpisah)</span><strong class="tabular-nums">' + GS.rp(sisa) + '</strong></div>' +
+        '<div class="flex justify-between" style="font-size:12.5px"><span class="text-muted">Sisa Pelunasan (wajib maks. hari H huni)</span><strong class="tabular-nums">' + GS.rp(sisa) + '</strong></div>' +
         '<div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--st-avail-bg);color:var(--st-avail-tx);font-size:11.5px;font-weight:600">✓ Jaminan Harga Flat: Tarif ' + GS.rp(flatBln) + '/bln terkunci tetap selama Anda menghuni hingga check-out.</div>';
       const elDpVal = document.getElementById('bk-dp-val');
       const elSisaVal = document.getElementById('bk-sisa-val');

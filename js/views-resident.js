@@ -1139,7 +1139,8 @@
             '<span class="tabular-nums" style="font-weight:800;font-size:17px;color:var(--primary)">' + GS.rp(total) + '</span>' +
           '</div>' +
           (estEnd
-            ? '<div class="flex justify-between text-muted" style="font-size:12.5px;margin-top:6px"><span>Estimasi Masa Sewa Baru</span><span style="font-weight:600;color:var(--text)">s/d ' + GS.fmtDate(estEnd) + '</span></div>'
+            ? '<div class="flex justify-between text-muted" style="font-size:12.5px;margin-top:6px"><span>Estimasi Masa Sewa Baru</span><span style="font-weight:600;color:var(--text)">s/d ' + GS.fmtDate(estEnd) + '</span></div>' +
+              '<div class="flex justify-between text-muted" style="font-size:12px;margin-top:3px"><span>Batas Pelunasan Perpanjangan</span><span style="font-weight:600;color:var(--primary)">Maks. H+3 setelah masa sewa berakhir</span></div>'
             : '') +
           (flatRate > 0
             ? '<div style="background:var(--st-avail-bg);border-radius:8px;padding:9px 11px;margin-top:10px;font-size:12px;color:var(--st-avail-tx);line-height:1.45"><strong>✓ Jaminan Harga Flat:</strong> Tarif <strong>' + GS.rp(flatRate) + '/bln</strong> terkunci tetap selama Anda menghuni hingga check-out.</div>'
