@@ -24,11 +24,25 @@
     return !!(k && k.status_kontrak !== 'Selesai');
   }
 
+  function needsMandatorySign_(rd) {
+    const p = (rd && rd.profile) || {};
+    if (p.role === 'Admin') return false;
+    const k = (rd && rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
+    if (!k || k.setuju_tatib_at) return false;
+    const kBills = (rd.bills || []).filter(function (b) { return String(b.id_kontrak || '') === String(k.id_kontrak); });
+    const hasPaidPelunasan = kBills.some(function (b) {
+      return b.status_bayar === 'Lunas' && String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1;
+    });
+    const hasFullUpfront = kBills.length > 0 && kBills.every(function (b) { return b.status_bayar === 'Lunas'; });
+    return hasPaidPelunasan || hasFullUpfront;
+  }
+
   function renderResidentShell_(activeTab, contentHtml) {
     document.body.classList.remove('has-mobile-bar');
     const rd = getRes_();
     const u = rd.profile || (GS.Store.getAuth() ? GS.Store.getAuth().user : {});
     const locked = !isDocsComplete_(rd);
+    const mustSign = !locked && needsMandatorySign_(rd);
     const unpaidCnt = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length;
     const noRoom = !hasActiveRoom_(rd);
 
@@ -53,10 +67,12 @@
           '<div class="sidebar-menu-label">MENU PENGHUNI</div>' +
           '<nav class="sidebar-nav">' +
             menus.map(function (m) {
-              const isRoomLocked = !locked && noRoom && (m.id === 'keluhan' || m.id === 'masukan');
-              const isItemLocked = (locked && m.id !== 'profil' && m.id !== 'booking') || isRoomLocked;
+              const isSignLocked = mustSign && m.id !== 'beranda';
+              const isRoomLocked = !locked && !mustSign && noRoom && (m.id === 'keluhan' || m.id === 'masukan');
+              const isItemLocked = (locked && m.id !== 'profil' && m.id !== 'booking') || isSignLocked || isRoomLocked;
               return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
-                (isRoomLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Tersedia setelah Anda memiliki kamar aktif" onclick="GS.toast(\'Menu ' + m.label + ' hanya tersedia bagi penghuni yang memiliki kamar aktif.\',\'warning\')"'
+                (isSignLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib tanda tangan E-Kontrak terlebih dahulu" onclick="GS.toast(\'Pelunasan Anda sudah diverifikasi Admin! Silakan tanda tangani E-Kontrak terlebih dahulu untuk membuka semua menu.\',\'warning\')"'
+                : isRoomLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Tersedia setelah Anda memiliki kamar aktif" onclick="GS.toast(\'Menu ' + m.label + ' hanya tersedia bagi penghuni yang memiliki kamar aktif.\',\'warning\')"'
                 : isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib verifikasi foto e-KTP terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda mengunggah foto e-KTP asli di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
                   : 'onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'"') + '>' +
                 '<span class="nav-item-left">' + GS.icon(isItemLocked ? 'lock' : m.icon, 16) + '<span>' + m.label + '</span></span>' +
@@ -101,7 +117,12 @@
   GS.renderResidentPortal = function (subTab) {
     const rd = getRes_();
     const locked = !isDocsComplete_(rd);
+    const mustSign = !locked && needsMandatorySign_(rd);
     const reqTab = subTab || (locked ? 'booking' : 'beranda');
+    if (mustSign && reqTab !== 'beranda') {
+      location.hash = '#/penghuni/beranda';
+      return renderResHome_(rd);
+    }
     const tab = (locked && reqTab !== 'booking' && reqTab !== 'profil') ? 'profil' : reqTab;
     if (tab === 'beranda') return renderResHome_(rd);
     if (tab === 'tagihan') return renderResBills_(rd);
@@ -193,6 +214,17 @@
           '</div>'
         : '') +
 
+      // Wajib Tanda Tangan E-Kontrak setelah Pelunasan Diverifikasi Admin
+      (needsMandatorySign_(rd)
+        ? '<div style="background:linear-gradient(135deg,#ECFDF5,#FEF9E7);border:2px solid var(--primary);border-radius:14px;padding:16px 18px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
+            '<div style="font-size:13.5px;color:#0D3B2E">' +
+              '<strong style="font-size:15px">' + GS.icon('check', 15) + ' Pelunasan Diverifikasi Admin — Wajib Tanda Tangan E-Kontrak</strong><br>' +
+              'Pembayaran pelunasan <strong>Kamar ' + GS.esc(k.no_kamar) + '</strong> telah disetujui. Silakan centang persetujuan tata tertib &amp; bubuhkan tanda tangan digital pada kotak <strong>E-Kontrak</strong> di bawah untuk membuka seluruh menu Portal Penghuni.' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="var el=document.getElementById(\'card-econtract\');if(el)el.scrollIntoView({behavior:\'smooth\',block:\'start\'})">Tanda Tangan Sekarang ↓</button>' +
+          '</div>'
+        : '') +
+
       // Pengumuman
       ((rd.pengumuman && rd.pengumuman.length)
         ? '<div class="notice-strip mt-md">' +
@@ -202,7 +234,7 @@
           '</div>' : '') +
 
       // E-Kontrak & Persetujuan Tata Tertib Digital
-      '<div class="card mt-lg"><div class="card-body">' +
+      '<div class="card mt-lg" id="card-econtract"' + (needsMandatorySign_(rd) ? ' style="border:2px solid var(--primary);box-shadow:0 8px 28px rgba(13,59,46,0.14)"' : '') + '><div class="card-body">' +
         '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
           '<div>' +
             '<h2 class="font-display" style="margin:0;font-size:22px">E-Kontrak &amp; Persetujuan Tata Tertib Digital</h2>' +
@@ -248,6 +280,13 @@
       '</div></div>';
 
     renderResidentShell_('beranda', body);
+
+    if (needsMandatorySign_(rd)) {
+      setTimeout(function () {
+        const ec = document.getElementById('card-econtract');
+        if (ec) ec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 180);
+    }
 
     if (k && !k.setuju_tatib_at) {
       const sigEl = document.getElementById('sig-pad');
