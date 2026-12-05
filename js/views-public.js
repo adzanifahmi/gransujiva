@@ -639,7 +639,15 @@
     const isOcc = room.status === 'Terisi';
     const hasPromo = !isOcc && room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
     const dpMinPct = Math.max(50, Number(s.DP_MIN_PERSEN) || 50);
-    const paketList = pub.paket || [];
+    const admPakets = (GS.state.adminData && Array.isArray(GS.state.adminData.packages))
+      ? GS.state.adminData.packages.filter(function (p) { return p.is_aktif !== false && String(p.is_aktif).toLowerCase() !== 'false'; })
+      : [];
+    const needPaketReload = !(pub.paket && pub.paket.length);
+    let paketList = (pub.paket && pub.paket.length)
+      ? pub.paket
+      : (admPakets.length ? admPakets : [
+          { id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: room.harga_asli, harga_promo: hasPromo ? room.harga_promo : room.harga_asli }
+        ]);
     const defaultStart = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
     const html = renderPublicHeader_('detail') +
@@ -783,6 +791,20 @@
     let ktpBase64 = '';
     const selPaket = document.getElementById('bk-paket');
     const dpPersen = dpMinPct;
+    if (needPaketReload && selPaket) {
+      GS.api('publicBootstrap', { force: true, _silent: true }).then(function (r) {
+        if (r && r.success && r.data && Array.isArray(r.data.paket) && r.data.paket.length) {
+          GS.state.publicData = r.data;
+          GS.Store.set('public_boot', r.data);
+          paketList = r.data.paket;
+          const elNow = document.getElementById('bk-paket');
+          if (elNow) {
+            elNow.innerHTML = paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('');
+            calcSummary_();
+          }
+        }
+      });
+    }
 
     function calcSummary_() {
       const pk = paketList.find(function (p) { return p.id_paket === selPaket.value; }) || paketList[0];
