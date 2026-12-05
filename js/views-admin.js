@@ -2235,6 +2235,21 @@
     const paidBills = (adm.bills || []).filter(function (b) { return b.status_bayar === 'Lunas'; });
     const expenses = adm.expenses || [];
 
+    const pemTot = Number(k.pemasukan) || 0;
+    const pengTot = Number(k.pengeluaran) || 0;
+    const labaTot = (k.labaBersih !== undefined && k.labaBersih !== null) ? Number(k.labaBersih) : (pemTot - pengTot);
+    const pctPeng = pemTot > 0 ? (pengTot / pemTot * 100) : 0;
+    const pctLaba = pemTot > 0 ? (labaTot / pemTot * 100) : 0;
+    function fmtPct_(v) {
+      const n = Number(v) || 0;
+      return (Math.round(n * 10) / 10).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 }) + '%';
+    }
+    const catMap = {};
+    expenses.forEach(function (e) { const nm = String(e.kategori || 'Lainnya'); catMap[nm] = (catMap[nm] || 0) + (Number(e.nominal) || 0); });
+    const catRows = Object.keys(catMap).map(function (nm) {
+      return { nama: nm, total: catMap[nm], pctPeng: pengTot > 0 ? (catMap[nm] / pengTot * 100) : 0, pctPem: pemTot > 0 ? (catMap[nm] / pemTot * 100) : 0 };
+    }).sort(function (a, b) { return b.total - a.total; });
+
     el.innerHTML =
       '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
         '<div><h3 style="margin:0">Rekap Keuangan &amp; Analitik Okupansi</h3><span class="text-muted" style="font-size:12.5px">Data real-time dari transaksi lunas dan pengeluaran operasional.</span></div>' +
@@ -2244,11 +2259,30 @@
         '</div>' +
       '</div>' +
       '<div class="kpi-grid mb-lg">' +
-        '<div class="kpi-card"><div class="kpi-label">TOTAL PEMASUKAN</div><div class="kpi-val tabular-nums" style="color:#166534">' + GS.rp(k.pemasukan) + '</div></div>' +
-        '<div class="kpi-card"><div class="kpi-label">TOTAL PENGELUARAN</div><div class="kpi-val tabular-nums" style="color:var(--error)">' + GS.rp(k.pengeluaran) + '</div></div>' +
-        '<div class="kpi-card kpi-emerald"><div class="kpi-label" style="color:var(--primary)">LABA BERSIH</div><div class="kpi-val tabular-nums" style="color:var(--primary)">' + GS.rp(k.labaBersih) + '</div></div>' +
-        '<div class="kpi-card kpi-navy"><div class="kpi-label">OKUPANSI 42 UNIT</div><div class="kpi-val tabular-nums">' + (k.okupansiPersen || 0) + '%</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">TOTAL PEMASUKAN</div><div class="kpi-val tabular-nums" style="color:#166534">' + GS.rp(k.pemasukan) + '</div><div class="kpi-sub"><strong style="color:#166534">' + (pemTot > 0 ? '100%' : '0%') + '</strong> basis perhitungan</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">TOTAL PENGELUARAN</div><div class="kpi-val tabular-nums" style="color:var(--error)">' + GS.rp(k.pengeluaran) + '</div><div class="kpi-sub"><strong style="color:var(--error)">' + fmtPct_(pctPeng) + '</strong> dari pemasukan</div></div>' +
+        '<div class="kpi-card kpi-emerald"><div class="kpi-label" style="color:var(--primary)">LABA BERSIH</div><div class="kpi-val tabular-nums" style="color:' + (labaTot < 0 ? 'var(--error)' : 'var(--primary)') + '">' + GS.rp(k.labaBersih) + '</div><div class="kpi-sub"><strong style="color:' + (labaTot < 0 ? 'var(--error)' : 'var(--primary)') + '">' + fmtPct_(pctLaba) + '</strong> margin laba</div></div>' +
+        '<div class="kpi-card kpi-navy"><div class="kpi-label">OKUPANSI 42 UNIT</div><div class="kpi-val tabular-nums">' + (k.okupansiPersen || 0) + '%</div><div class="kpi-sub">' + (k.terisi || 0) + ' dari ' + (k.totalUnit || 42) + ' unit terisi</div></div>' +
       '</div>' +
+      '<div class="card mb-lg"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm"><h4 style="margin:0">Komposisi Pemasukan: Pengeluaran vs Laba</h4><span class="text-muted" style="font-size:12px">Persentase terhadap total pemasukan</span></div>' +
+        '<div style="display:flex;height:26px;border-radius:999px;overflow:hidden;background:var(--surface);border:1px solid var(--outline)">' +
+          '<div title="Laba ' + fmtPct_(pctLaba) + '" style="width:' + Math.max(0, Math.min(100, pctLaba)) + '%;background:#16A34A;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap">' + (pctLaba >= 8 ? ('Laba ' + fmtPct_(pctLaba)) : '') + '</div>' +
+          '<div title="Pengeluaran ' + fmtPct_(pctPeng) + '" style="width:' + Math.max(0, Math.min(100, pctPeng)) + '%;background:#EF4444;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap">' + (pctPeng >= 8 ? ('Pengeluaran ' + fmtPct_(pctPeng)) : '') + '</div>' +
+        '</div>' +
+        '<div class="flex gap-md flex-wrap" style="margin-top:10px;font-size:12.5px">' +
+          '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#16A34A;margin-right:5px"></span>Laba Bersih <strong>' + fmtPct_(pctLaba) + '</strong></span>' +
+          '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#EF4444;margin-right:5px"></span>Pengeluaran <strong>' + fmtPct_(pctPeng) + '</strong></span>' +
+        '</div>' +
+        (catRows.length
+          ? '<div style="border-top:1px solid var(--outline);margin-top:14px;padding-top:12px"><div style="font-size:12px;font-weight:700;color:var(--secondary-text);text-transform:uppercase;margin-bottom:8px">Rincian Pengeluaran per Kategori</div>' +
+              catRows.map(function (c) {
+                return '<div style="margin-bottom:8px"><div class="flex justify-between" style="font-size:12.5px"><span>' + GS.esc(c.nama) + '</span><span class="tabular-nums"><strong>' + fmtPct_(c.pctPeng) + '</strong> dari pengeluaran • ' + fmtPct_(c.pctPem) + ' dari pemasukan • ' + GS.rp(c.total) + '</span></div>' +
+                  '<div style="height:6px;border-radius:999px;background:var(--surface);margin-top:3px;overflow:hidden"><div style="height:100%;width:' + Math.min(100, c.pctPeng) + '%;background:#EF4444"></div></div></div>';
+              }).join('') +
+            '</div>'
+          : '') +
+      '</div></div>' +
       '<div class="chart-grid">' +
         '<div class="chart-card"><h4 style="margin:0 0 10px">Pemasukan vs Pengeluaran Bulanan</h4><div class="chart-wrap"><canvas id="ch-cashflow"></canvas></div></div>' +
         '<div class="chart-card"><h4 style="margin:0 0 10px">Distribusi Status 42 Kamar per Lantai</h4><div class="chart-wrap"><canvas id="ch-occ"></canvas></div></div>' +
@@ -2271,7 +2305,7 @@
       const html =
         '<div style="padding:16px">' +
           '<div class="receipt-header"><div class="brand-lockup"><img src="assets/logo.png" class="brand-logo"><div><div class="brand-name">LAPORAN KEUANGAN GRAND SUJIVA</div><div class="brand-sub">Kos Putri Eksklusif Malang • Dicetak ' + GS.fmtDateTime(new Date()) + '</div></div></div></div>' +
-          '<div class="receipt-grid mb-md"><div><strong>Total Pemasukan:</strong> ' + GS.rp(k.pemasukan) + '</div><div><strong>Total Pengeluaran:</strong> ' + GS.rp(k.pengeluaran) + '</div><div><strong>Laba Bersih:</strong> ' + GS.rp(k.labaBersih) + '</div><div><strong>Okupansi:</strong> ' + k.okupansiPersen + '% (' + k.terisi + '/' + k.totalUnit + ')</div></div>' +
+          '<div class="receipt-grid mb-md"><div><strong>Total Pemasukan:</strong> ' + GS.rp(k.pemasukan) + '</div><div><strong>Total Pengeluaran:</strong> ' + GS.rp(k.pengeluaran) + ' (' + fmtPct_(pctPeng) + ' dari pemasukan)</div><div><strong>Laba Bersih:</strong> ' + GS.rp(k.labaBersih) + ' (margin ' + fmtPct_(pctLaba) + ')</div><div><strong>Okupansi:</strong> ' + k.okupansiPersen + '% (' + k.terisi + '/' + k.totalUnit + ')</div></div>' +
           el.querySelector('.table-wrap').innerHTML +
         '</div>';
       GS.printHtml(html);
@@ -2295,7 +2329,23 @@
               { label: 'Pengeluaran (Rp)', data: labels.map(function (m) { return byMonth[m].out; }), backgroundColor: '#EF4444', borderRadius: 6 }
             ]
           },
-          options: { responsive: true, maintainAspectRatio: false }
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              tooltip: {
+                callbacks: {
+                  label: function (c) { return c.dataset.label + ': Rp ' + Number(c.parsed.y || 0).toLocaleString('id-ID'); },
+                  afterBody: function (items) {
+                    const m = labels[items[0].dataIndex];
+                    const row = byMonth[m] || { in: 0, out: 0 };
+                    if (!(row.in > 0)) return row.out > 0 ? ['Pengeluaran tanpa pemasukan bulan ini'] : [];
+                    const po = (row.out / row.in * 100), pl = ((row.in - row.out) / row.in * 100);
+                    return ['Pengeluaran: ' + fmtPct_(po) + ' dari pemasukan', 'Margin laba: ' + fmtPct_(pl)];
+                  }
+                }
+              }
+            }
+          }
         }));
       }
       const rooms = adm.rooms || [];
