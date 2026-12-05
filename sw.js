@@ -1,11 +1,11 @@
 ﻿/**
- * GRAND SUJIVA â€” PWA SERVICE WORKER (sw.js)
+ * GRAND SUJIVA — PWA SERVICE WORKER (sw.js)
  * Strategi:
  * - API Google Apps Script / POST / domain eksternal: langsung ke jaringan (tidak di-cache SW)
  * - Aset statis gambar/ikon: Cache-First agar instan
  * - HTML/CSS/JS app shell: Network-First dengan fallback cache (update Vercel selalu langsung tampil!)
  */
-const CACHE_NAME = 'grand-sujiva-pwa-v2.65';
+const CACHE_NAME = 'grand-sujiva-pwa-v2.66';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -24,6 +24,23 @@
     return GS.state.publicData || { rooms: [], paket: [], vouchersTeaser: [], pengumuman: [], tempat: [], settings: {}, summary: { totalUnit: 42, kosong: 42 } };
   }
 
+  function getDefaultPakets_() {
+    return [
+      { id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: 1900000, harga_promo: 1700000, keterangan: 'Pembayaran fleksibel per bulan, sudah termasuk WiFi & kebersihan area umum.' },
+      { id_paket: 'PKT-3B', nama_paket: 'Paket 3 Bulan', durasi_bulan: 3, harga_asli: 5700000, harga_promo: 4950000, keterangan: 'Hemat hingga Rp 750.000 untuk sewa langsung 3 bulan.' },
+      { id_paket: 'PKT-6B', nama_paket: 'Paket 6 Bulan', durasi_bulan: 6, harga_asli: 11400000, harga_promo: 9600000, keterangan: 'Pilihan favorit mahasiswi per semester — hemat Rp 1.800.000.' },
+      { id_paket: 'PKT-12B', nama_paket: 'Paket Tahunan', durasi_bulan: 12, harga_asli: 22800000, harga_promo: 18600000, keterangan: 'Harga paling eksklusif — bebas kenaikan tarif selama 1 tahun penuh.' }
+    ];
+  }
+
+  function getActivePakets_(pub) {
+    if (pub && Array.isArray(pub.paket) && pub.paket.length) return pub.paket;
+    const admPk = (GS.state.adminData && Array.isArray(GS.state.adminData.packages))
+      ? GS.state.adminData.packages.filter(function (p) { return p.is_aktif !== false && String(p.is_aktif).toLowerCase() !== 'false'; })
+      : [];
+    return admPk.length ? admPk : getDefaultPakets_();
+  }
+
   function renderPublicHeader_(activeRoute) {
     const pub = getPub_();
     const s = pub.settings || {};
@@ -498,7 +515,7 @@
               '<p class="sec-desc">Nikmati tarif promo paket jangka panjang dan tambahkan kode voucher saat pengajuan booking.</p>' +
             '</div>' +
             '<div class="why-grid mb-lg">' +
-              (pub.paket || []).map(function (p) {
+              getActivePakets_(pub).map(function (p) {
                 const hasPromo = p.harga_promo > 0 && p.harga_promo < p.harga_asli;
                 return '<div class="card card-hover"><div class="card-body">' +
                   '<div class="flex items-center justify-between mb-sm">' +
@@ -639,15 +656,8 @@
     const isOcc = room.status === 'Terisi';
     const hasPromo = !isOcc && room.is_promo_aktif && room.harga_promo > 0 && room.harga_promo < room.harga_asli;
     const dpMinPct = Math.max(50, Number(s.DP_MIN_PERSEN) || 50);
-    const admPakets = (GS.state.adminData && Array.isArray(GS.state.adminData.packages))
-      ? GS.state.adminData.packages.filter(function (p) { return p.is_aktif !== false && String(p.is_aktif).toLowerCase() !== 'false'; })
-      : [];
     const needPaketReload = !(pub.paket && pub.paket.length);
-    let paketList = (pub.paket && pub.paket.length)
-      ? pub.paket
-      : (admPakets.length ? admPakets : [
-          { id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: room.harga_asli, harga_promo: hasPromo ? room.harga_promo : room.harga_asli }
-        ]);
+    let paketList = getActivePakets_(pub);
     const defaultStart = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
     const html = renderPublicHeader_('detail') +

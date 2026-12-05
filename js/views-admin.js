@@ -991,7 +991,10 @@
   function renderAdmPaket_(el, adm) {
     const list = adm.packages || [];
     el.innerHTML =
-      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Daftar Paket Sewa (Harga Asli &amp; Harga Promo)</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditPackage(\'\')">' + GS.icon('plus', 15) + ' Tambah Paket</button></div>' +
+      '<div class="flex justify-between items-center flex-wrap gap-sm mb-md"><h3 style="margin:0">Daftar Paket Sewa (Harga Asli &amp; Harga Promo)</h3><div class="flex gap-xs flex-wrap">' +
+        (!list.length ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admRestoreDefaultPackages()">Pulihkan 4 Paket Default</button>' : '') +
+        '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditPackage(\'\')">' + GS.icon('plus', 15) + ' Tambah Paket</button>' +
+      '</div></div>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Paket</th><th>Durasi</th><th>Harga Asli</th><th>Harga Promo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (p) {
         return '<tr><td><strong>' + GS.esc(p.nama_paket) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(p.keterangan) + '</span></td>' +
@@ -1002,6 +1005,20 @@
           '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditPackage(\'' + GS.esc(p.id_paket) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelPackage(\'' + GS.esc(p.id_paket) + '\')">Hapus</button></div></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
+  GS.admRestoreDefaultPackages = async function () {
+    const defs = [
+      { id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: 1900000, harga_promo: 1700000, is_aktif: true, keterangan: 'Pembayaran fleksibel per bulan, sudah termasuk WiFi & kebersihan area umum.' },
+      { id_paket: 'PKT-3B', nama_paket: 'Paket 3 Bulan', durasi_bulan: 3, harga_asli: 5700000, harga_promo: 4950000, is_aktif: true, keterangan: 'Hemat hingga Rp 750.000 untuk sewa langsung 3 bulan.' },
+      { id_paket: 'PKT-6B', nama_paket: 'Paket 6 Bulan', durasi_bulan: 6, harga_asli: 11400000, harga_promo: 9600000, is_aktif: true, keterangan: 'Pilihan favorit mahasiswi per semester — hemat Rp 1.800.000.' },
+      { id_paket: 'PKT-12B', nama_paket: 'Paket Tahunan', durasi_bulan: 12, harga_asli: 22800000, harga_promo: 18600000, is_aktif: true, keterangan: 'Harga paling eksklusif — bebas kenaikan tarif selama 1 tahun penuh.' }
+    ];
+    GS.toast('Memulihkan 4 paket sewa default...', 'info');
+    for (let i = 0; i < defs.length; i++) {
+      await GS.api('adminSavePackage', defs[i]);
+    }
+    await Promise.all([GS.refreshAdmin(true), GS.refreshPublic(false)]);
+    GS.renderAdminPanel('paket');
+  };
   GS.admEditPackage = function (id) {
     const p = (getAdm_().packages || []).find(function (x) { return x.id_paket === id; }) || { id_paket: '', nama_paket: '', durasi_bulan: 1, harga_asli: 1900000, harga_promo: 1700000, is_aktif: true, keterangan: '' };
     GS.openModal(id ? 'Edit Paket Sewa' : 'Tambah Paket Sewa',
