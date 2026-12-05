@@ -824,6 +824,7 @@
       if (nama.length < 2) return GS.toast('Nama wajib diisi.', 'warning');
       if (asal.length < 2) return GS.toast('Asal / kampus / kota wajib diisi.', 'warning');
       if (kesan.length < 8) return GS.toast('Kesan minimal 8 karakter.', 'warning');
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
       const btn = this;
       btn.disabled = true; btn.textContent = 'Mengirim...';
       const res = await GS.api('createReview', { nama: nama, asal: asal, rating: pickedRating, kesan: kesan });
@@ -832,23 +833,26 @@
         pub.reviews = [res.data || { id_ulasan: 'ULS-NEW', nama: nama, asal: asal, rating: pickedRating, kesan: kesan }].concat(pub.reviews || []);
         GS.Store.set('public_boot', pub);
         const mapsUrl = (pub.settings && pub.settings.MAPS_LINK_URL) || 'https://maps.google.com/?q=Jl.+Indah+Dieng+D+No.+6,+Malang';
-        GS.toast(res.message || 'Ulasan terkirim!', 'success');
+        GS.toast('Ulasan web tersimpan & teks disalin! Mengarahkan ke Google Maps...', 'success');
         if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
-        // Arahkan 1-klik salin & tempel ke Google Maps Review
+        let opened = null;
+        try { opened = window.open(mapsUrl, '_blank', 'noopener'); } catch (e) {}
         GS.openModal(
-          'Terima Kasih atas Ulasan Anda!',
-          '<p style="font-size:13.5px;margin:0 0 12px">Ulasan Anda sudah tampil di beranda Grand Sujiva. Mau bantu bagikan juga ke <strong>Google Maps Grand Sujiva</strong>?</p>' +
+          'Lanjut ke Ulasan Google Maps',
+          '<p style="font-size:13.5px;margin:0 0 12px">Ulasan Anda sudah tampil di web Grand Sujiva dan <strong>teks ulasan otomatis disalin</strong> ke clipboard.</p>' +
           '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:12px;font-size:13px;margin-bottom:12px">“' + GS.esc(kesan) + '”</div>' +
-          '<p class="text-muted" style="font-size:12px;margin:0">Klik tombol di bawah untuk otomatis <strong>menyalin teks ulasan</strong> &amp; membuka halaman Google Maps — tinggal tempel (Paste) &amp; kirim!</p>',
-          '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Nanti Saja</button>' +
-          '<button type="button" class="btn btn-gold" id="btn-rv-gmaps">★ Salin Teks &amp; Buka Google Maps</button>'
+          '<p class="text-muted" style="font-size:12px;margin:0">' + (opened ? 'Tab Google Maps sudah dibuka — tinggal pilih bintang &amp; <strong>Tempel (Paste)</strong> ulasan Anda!' : 'Klik tombol di bawah untuk membuka halaman ulasan Google Maps, lalu pilih bintang &amp; <strong>Tempel (Paste)</strong> ulasan Anda.') + '</p>',
+          '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Selesai</button>' +
+          '<a href="' + GS.esc(mapsUrl) + '" target="_blank" rel="noopener" class="btn btn-gold" id="btn-rv-gmaps">★ Buka Ulasan Google Maps</a>'
         );
-        document.getElementById('btn-rv-gmaps').onclick = function () {
-          try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
-          GS.toast('Teks ulasan disalin! Silakan tempel di Google Maps.', 'success');
-          window.open(mapsUrl, '_blank', 'noopener');
-          GS.closeModal();
-        };
+        const gBtn = document.getElementById('btn-rv-gmaps');
+        if (gBtn) {
+          gBtn.onclick = function () {
+            try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
+            GS.toast('Teks ulasan disalin! Tinggal tempel di Google Maps.', 'success');
+            setTimeout(function () { GS.closeModal(); }, 250);
+          };
+        }
       } else {
         GS.toast((res && res.message) || 'Gagal mengirim ulasan.', 'error');
         btn.disabled = false; btn.textContent = '★ Kirim Ulasan';
