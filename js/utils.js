@@ -54,6 +54,7 @@ window.GS = window.GS || {};
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
     mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    arrowUp: '<path d="m18 15-6-6-6 6"/>',
     fingerprint: '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>'
   };
@@ -1335,6 +1336,36 @@ window.GS = window.GS || {};
   if (isIosDevice_() && !GS.isStandaloneApp()) {
     window.addEventListener('load', function () { setTimeout(showPwaBanner_, 2500); });
   }
+
+  // ==========================================================================
+  // FLOATING SCROLL-TO-TOP BUTTON (Muncul otomatis saat scroll > 320px)
+  // ==========================================================================
+  (function initScrollTopBtn_() {
+    function mount_() {
+      if (document.getElementById('scroll-top-btn')) return;
+      const btn = document.createElement('button');
+      btn.id = 'scroll-top-btn';
+      btn.type = 'button';
+      btn.className = 'scroll-top-btn';
+      btn.setAttribute('aria-label', 'Kembali ke atas');
+      btn.setAttribute('title', 'Kembali ke atas');
+      btn.innerHTML = GS.icon('arrowUp', 22);
+      btn.onclick = function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      document.body.appendChild(btn);
+
+      function toggle_() {
+        const y = window.scrollY || document.documentElement.scrollTop || 0;
+        btn.classList.toggle('show', y > 320);
+      }
+      window.addEventListener('scroll', toggle_, { passive: true });
+      window.addEventListener('hashchange', toggle_);
+      toggle_();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount_);
+    else mount_();
+  })();
 
   // ==========================================================================
   // WEBAUTHN / PASSKEY — LOGIN BIOMETRIK (FACE ID / TOUCH ID / SIDIK JARI)

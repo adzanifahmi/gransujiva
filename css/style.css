@@ -1062,11 +1062,33 @@ body.has-mobile-bar .pwa-banner {
 }
 .pwa-banner-x:hover { background: rgba(255, 255, 255, 0.25); }
 
+/* Floating Scroll-to-Top Button (Pojok Kanan Bawah) */
+.scroll-top-btn {
+  position: fixed; right: 20px; bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 48; width: 46px; height: 46px; border-radius: 50%;
+  background: var(--primary); color: #F5E6C4;
+  border: 1.5px solid rgba(198, 164, 99, 0.8);
+  box-shadow: 0 10px 26px rgba(13, 59, 46, 0.32);
+  display: inline-flex; align-items: center; justify-content: center;
+  opacity: 0; visibility: hidden; transform: translateY(14px);
+  transition: opacity 200ms ease, transform 200ms ease, visibility 200ms ease, background 150ms ease;
+}
+.scroll-top-btn.show {
+  opacity: 1; visibility: visible; transform: translateY(0);
+}
+.scroll-top-btn:hover {
+  background: var(--primary-hover); transform: translateY(-2px);
+}
+@media (max-width: 768px) {
+  .scroll-top-btn { right: 14px; width: 42px; height: 42px; }
+  body.has-mobile-bar .scroll-top-btn { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* Print Only Rules (Kwitansi PDF, E-Kontrak PDF, Laporan PDF) */
 .print-only { display: none; }
 @media print {
   body { background: #fff !important; padding: 0 !important; }
-  #top-status-banner, #app-shell, #modal-root, #drawer-root, #camera-root, #pwa-install-root, #toast-root { display: none !important; }
+  #top-status-banner, #app-shell, #modal-root, #drawer-root, #camera-root, #pwa-install-root, #toast-root, #scroll-top-btn { display: none !important; }
   #print-root { display: block !important; padding: 0; }
   .receipt-card { box-shadow: none; max-width: 100%; border-width: 2px; }
 }
