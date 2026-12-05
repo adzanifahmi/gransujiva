@@ -1145,8 +1145,8 @@
     const sig = params.get('sig') || '';
 
     document.getElementById('app-shell').innerHTML = renderPublicHeader_('verify') +
-      '<main class="section"><div class="container" style="max-width:600px">' +
-        '<div class="card"><div class="card-body" id="qr-verify-box" style="text-align:center;padding:32px">' +
+      '<main class="section"><div class="container" style="max-width:640px">' +
+        '<div class="card"><div class="card-body" id="qr-verify-box" style="text-align:center;padding:28px 22px">' +
           '<h1 class="font-display" style="margin:0 0 8px">Verifikasi Dokumen Resmi</h1>' +
           '<p class="text-muted">Memeriksa tanda tangan digital HMAC-SHA256...</p>' +
         '</div></div>' +
@@ -1156,10 +1156,10 @@
     if (!id) {
       box.innerHTML =
         '<h1 class="font-display" style="margin:0 0 8px">Verifikasi Keaslian QR Grand Sujiva</h1>' +
-        '<p class="text-muted mb-md">Masukkan nomor Kwitansi / Kontrak beserta kode tanda tangan digital untuk verifikasi.</p>' +
+        '<p class="text-muted mb-md">Masukkan nomor Kartu Identitas, Kwitansi, atau Kontrak beserta kode tanda tangan digital untuk verifikasi.</p>' +
         '<form id="form-vqr" style="text-align:left">' +
-          '<div class="field"><label>Jenis Dokumen</label><select id="vq-t" class="select"><option value="KWITANSI">Kwitansi Pembayaran</option><option value="KONTRAK">E-Kontrak Digital</option></select></div>' +
-          '<div class="field"><label>Nomor Dokumen</label><input id="vq-id" class="input" required placeholder="Contoh: INV-261101"></div>' +
+          '<div class="field"><label>Jenis Dokumen</label><select id="vq-t" class="select"><option value="IDENTITAS">Kartu Identitas Penghuni</option><option value="KWITANSI">Kwitansi Pembayaran</option><option value="KONTRAK">E-Kontrak Digital</option></select></div>' +
+          '<div class="field"><label>Nomor Dokumen / ID Anggota</label><input id="vq-id" class="input" required placeholder="Contoh: USR-xxxx atau INV-261101"></div>' +
           '<div class="field"><label>Kode Signature HMAC</label><input id="vq-sig" class="input" required placeholder="Kode di bawah QR"></div>' +
           '<button type="submit" class="btn btn-primary w-full">Verifikasi Sekarang</button>' +
         '</form>';
@@ -1175,17 +1175,51 @@
     const res = await GS.api('verifyQr', { type: type, id: id, sig: sig });
     if (res.success && res.data && res.data.valid) {
       const d = res.data;
-      box.innerHTML =
-        '<div style="width:60px;height:60px;border-radius:50%;background:var(--st-avail-bg);color:var(--st-avail-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">' + GS.icon('check', 30) + '</div>' +
-        '<span class="badge badge-avail mb-sm">DOKUMEN ASLI &amp; TERVERIFIKASI</span>' +
-        '<h2 class="font-display" style="margin:6px 0 16px">' + GS.esc(d.docType) + '</h2>' +
-        '<div style="text-align:left;background:var(--surface);border-radius:12px;padding:16px;font-size:13.5px">' +
-          '<div><strong>Nomor:</strong> ' + GS.esc(d.docId) + '</div>' +
-          '<div><strong>Penghuni:</strong> ' + GS.esc(d.nama_penghuni) + ' (Kamar ' + GS.esc(d.no_kamar) + ')</div>' +
-          (d.nominal_tagihan ? '<div><strong>Nominal Lunas:</strong> ' + GS.rp(d.nominal_tagihan) + '</div>' : '') +
-          (d.tgl_lunas ? '<div><strong>Tanggal Lunas:</strong> ' + GS.fmtDateTime(d.tgl_lunas) + '</div>' : '') +
-          '<div><strong>Status:</strong> ' + GS.esc(d.status) + '</div>' +
-        '</div>';
+      if (d.isIdCard && d.card) {
+        const c = d.card;
+        const unitTxt = c.no_kamar
+          ? ('KAMAR ' + c.no_kamar)
+          : (c.role === 'Admin' ? 'PENGELOLA RESMI' : (c.verified_ai ? 'CALON TERVERIFIKASI' : 'AKUN TERDAFTAR'));
+        const validTxt = c.tgl_selesai
+          ? ('s/d ' + GS.fmtDate(c.tgl_selesai))
+          : (c.created_at ? ('Sejak ' + GS.fmtDate(c.created_at)) : 'Aktif');
+        const cardHtml = GS.renderLuxuryIdCardHtml({
+          qrSlotId: 'verify-id-qr-slot',
+          allowEye: false,
+          verified: !!c.verified_ai,
+          unitTxt: unitTxt,
+          idUser: c.id_user || d.docId,
+          nama: c.nama || d.nama_penghuni,
+          nikDisplay: c.nik_masked || 'TERVERIFIKASI',
+          ttl: c.ttl || '-',
+          validTxt: validTxt,
+          domisili: c.domisili || 'Terdaftar di Grand Sujiva',
+          plat: c.plat_nomor || 'Tidak ada'
+        });
+        box.innerHTML =
+          '<div style="width:54px;height:54px;border-radius:50%;background:var(--st-avail-bg);color:var(--st-avail-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 10px">' + GS.icon('check', 28) + '</div>' +
+          '<span class="badge badge-avail mb-sm">KARTU IDENTITAS ASLI &amp; TERVERIFIKASI</span>' +
+          '<h2 class="font-display" style="margin:6px 0 16px;font-size:22px">' + GS.esc(d.docType) + '</h2>' +
+          '<div style="text-align:left;max-width:480px;margin:0 auto 16px">' + cardHtml + '</div>' +
+          '<div style="text-align:left;max-width:480px;margin:0 auto;background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;font-size:12.5px">' +
+            '<div><strong>Status Terdaftar:</strong> ' + GS.esc(d.status) + '</div>' +
+            '<div><strong>Keamanan:</strong> Tanda tangan kriptografi HMAC-SHA256 valid • NIK disamarkan demi privasi penghuni.</div>' +
+          '</div>';
+        const curUrl = window.location.origin + window.location.pathname + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(id) + '&sig=' + encodeURIComponent(sig);
+        GS.renderQrInto(document.getElementById('verify-id-qr-slot'), curUrl, 76);
+      } else {
+        box.innerHTML =
+          '<div style="width:60px;height:60px;border-radius:50%;background:var(--st-avail-bg);color:var(--st-avail-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">' + GS.icon('check', 30) + '</div>' +
+          '<span class="badge badge-avail mb-sm">DOKUMEN ASLI &amp; TERVERIFIKASI</span>' +
+          '<h2 class="font-display" style="margin:6px 0 16px">' + GS.esc(d.docType) + '</h2>' +
+          '<div style="text-align:left;background:var(--surface);border-radius:12px;padding:16px;font-size:13.5px">' +
+            '<div><strong>Nomor:</strong> ' + GS.esc(d.docId) + '</div>' +
+            '<div><strong>Penghuni:</strong> ' + GS.esc(d.nama_penghuni) + (d.no_kamar ? ' (Kamar ' + GS.esc(d.no_kamar) + ')' : '') + '</div>' +
+            (d.nominal_tagihan ? '<div><strong>Nominal Lunas:</strong> ' + GS.rp(d.nominal_tagihan) + '</div>' : '') +
+            (d.tgl_lunas ? '<div><strong>Tanggal Lunas:</strong> ' + GS.fmtDateTime(d.tgl_lunas) + '</div>' : '') +
+            '<div><strong>Status:</strong> ' + GS.esc(d.status) + '</div>' +
+          '</div>';
+      }
     } else {
       box.innerHTML =
         '<div style="width:60px;height:60px;border-radius:50%;background:var(--st-over-bg);color:var(--st-over-tx);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">' + GS.icon('alert', 28) + '</div>' +

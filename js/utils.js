@@ -336,6 +336,77 @@ window.GS = window.GS || {};
     return _loadedScripts[url];
   };
 
+  // Helper Kartu Identitas Digital Premium (dipakai di Profil Penghuni & Halaman Scan QR Verifikasi)
+  GS.maskNik = function (nikStr) {
+    const s = String(nikStr || '').replace(/[^\d]/g, '');
+    if (!s) return 'BELUM TERPINDAI';
+    if (s.length < 10) return s;
+    return s.slice(0, 6) + ' •••••• ' + s.slice(-4);
+  };
+
+  GS.renderLuxuryIdCardHtml = function (opts) {
+    opts = opts || {};
+    const chipSvg =
+      '<svg width="36" height="26" viewBox="0 0 36 26" fill="none" aria-hidden="true">' +
+        '<rect x="0.75" y="0.75" width="34.5" height="24.5" rx="5" fill="url(#gsChipG)" stroke="#F5E6C4" stroke-width="1"/>' +
+        '<path d="M12 1V25M24 1V25M1 9H12M24 9H35M1 17H12M24 17H35M12 13H24" stroke="#7A5A1E" stroke-width="1" opacity="0.75"/>' +
+        '<defs><linearGradient id="gsChipG" x1="0" y1="0" x2="36" y2="26"><stop stop-color="#F7E6B7"/><stop offset="0.5" stop-color="#C6A463"/><stop offset="1" stop-color="#9A7835"/></linearGradient></defs>' +
+      '</svg>';
+    const verified = !!opts.verified;
+    const cardIdAttr = opts.cardId ? ' id="' + GS.esc(opts.cardId) + '"' : '';
+    const qrSlotId = opts.qrSlotId || 'idc-qr-slot';
+    const allowEye = !!opts.allowEye;
+    return '' +
+      '<div class="idcard"' + cardIdAttr + '>' +
+        '<div class="idcard-head">' +
+          '<div class="idcard-brand">' +
+            '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="idcard-logo">' +
+            '<div>' +
+              '<div class="idcard-bname">GRAND SUJIVA</div>' +
+              '<div class="idcard-bsub">KARTU IDENTITAS PENGHUNI</div>' +
+            '</div>' +
+          '</div>' +
+          '<span' + (allowEye ? ' id="idc-pill"' : '') + ' class="idcard-pill ' + (verified ? '' : 'pending') + '">' + (verified ? '✓ TERVERIFIKASI AI' : 'LENGKAPI DOKUMEN') + '</span>' +
+        '</div>' +
+        '<div class="idcard-chip-row">' +
+          '<div class="idcard-chip-left">' +
+            chipSvg +
+            '<span class="idcard-unit">' + GS.icon('key', 11) + ' ' + GS.esc(opts.unitTxt || 'AKUN TERDAFTAR') + '</span>' +
+          '</div>' +
+          '<span class="idcard-uid">' + GS.esc(opts.idUser || 'GS-MEMBER') + '</span>' +
+        '</div>' +
+        '<div class="idcard-body">' +
+          '<div class="idcard-info">' +
+            '<div>' +
+              '<div class="idcard-lbl">Nama Lengkap</div>' +
+              '<div class="idcard-name"' + (allowEye ? ' id="idc-nama"' : '') + '>' + GS.esc(opts.nama || 'PENGHUNI GRAND SUJIVA') + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="idcard-lbl">Nomor Induk Kependudukan (NIK)</div>' +
+              '<div class="idcard-nik-row">' +
+                '<span class="idcard-nik tabular-nums"' + (allowEye ? ' id="idc-nik"' : '') + '>' + GS.esc(opts.nikDisplay || 'BELUM TERPINDAI') + '</span>' +
+                (allowEye ? '<button type="button" class="idcard-eye" id="btn-idc-eye" title="Tampilkan / Samarkan NIK">' + GS.icon('eye', 13) + '</button>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="idcard-meta-grid">' +
+              '<div><div class="idcard-lbl">Tempat / Tgl Lahir</div><div class="idcard-val"' + (allowEye ? ' id="idc-ttl"' : '') + '>' + GS.esc(opts.ttl || '-') + '</div></div>' +
+              '<div><div class="idcard-lbl">Masa Keanggotaan</div><div class="idcard-val"' + (allowEye ? ' id="idc-valid"' : '') + '>' + GS.esc(opts.validTxt || 'Aktif') + '</div></div>' +
+              '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val"' + (allowEye ? ' id="idc-dom"' : '') + '>' + GS.esc(opts.domisili || 'Terdaftar di Grand Sujiva') + '</div></div>' +
+              '<div><div class="idcard-lbl">Kendaraan / Plat</div><div class="idcard-val"' + (allowEye ? ' id="idc-plat"' : '') + '>' + GS.esc(opts.plat || 'Tidak ada') + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="idcard-qr-col">' +
+            '<div class="idcard-qr-box" id="' + GS.esc(qrSlotId) + '"></div>' +
+            '<div class="idcard-qr-cap">VERIFIED QR</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="idcard-foot">' +
+          '<span>Jl. Indah Dieng D No. 6, Malang</span>' +
+          '<strong>Kos Putri Eksklusif • 42 Unit</strong>' +
+        '</div>' +
+      '</div>';
+  };
+
   // Render QR Code SVG Asli (via qrcode-generator lazy-load + fallback SVG matriks deterministik offline)
   GS.renderQrInto = function (containerEl, text, size) {
     size = size || 108;

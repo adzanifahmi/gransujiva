@@ -367,6 +367,18 @@
         }
 
         case 'verifyQr': {
+          if (String(data.type || '').toUpperCase() === 'IDENTITAS') {
+            const u = db.users.find(function (x) { return x.id_user === data.id; }) || db.users[1];
+            return {
+              success: true,
+              data: {
+                valid: true, isIdCard: true, docType: 'Kartu Identitas Penghuni Resmi',
+                docId: u.id_user, no_kamar: u.no_kamar_aktif || '', nama_penghuni: (u.nama_lengkap || '').toUpperCase(),
+                status: u.no_kamar_aktif ? ('Penghuni Aktif — Kamar ' + u.no_kamar_aktif) : 'Calon Penghuni Terverifikasi',
+                card: { id_user: u.id_user, nama: (u.nama_lengkap || '').toUpperCase(), nik_masked: '357301 •••••• 0001', ttl: 'MALANG, 17-08-2004', domisili: 'KABUPATEN MALANG, JAWA TIMUR', plat_nomor: u.plat_nomor || 'Tidak ada', no_kamar: u.no_kamar_aktif || '', role: u.role, verified_ai: true, tgl_selesai: '', created_at: u.created_at || '' }
+              }
+            };
+          }
           const b = db.bills.find(function (x) { return x.id_tagihan === data.id; });
           if (b) return { success: true, data: { valid: b.status_bayar === 'Lunas', docType: 'Kwitansi Pembayaran Resmi', docId: b.id_tagihan, no_kamar: b.no_kamar, nama_penghuni: b.nama_penghuni, periode_bulan: b.periode_bulan, nominal_tagihan: b.nominal_tagihan, tgl_lunas: b.tgl_lunas, status: b.status_bayar } };
           const k = db.contracts.find(function (x) { return x.id_kontrak === data.id; });
