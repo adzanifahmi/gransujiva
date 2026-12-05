@@ -1141,8 +1141,8 @@
                   '</div>' +
                 '</div>' +
                 '<div id="rn-switch-wrap" class="field" style="display:none">' +
-                  '<label>Pilih Kamar Kosong yang Tersedia</label>' +
-                  '<select id="rn-room-new" class="select"></select>' +
+                  '<label>Kamar Tujuan Pilihan Anda</label>' +
+                  '<div id="rn-room-picked" style="background:var(--surface);border:1.5px solid var(--primary);border-radius:10px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"></div>' +
                   '<span class="field-hint">Kamar lama akan otomatis dilepas dan dialihkan ke kamar baru setelah perpanjangan disetujui Admin.</span>' +
                 '</div>' +
                 '<div class="field"><label>Pilih Paket Perpanjangan</label><select id="rn-pkt" class="select">' +
@@ -1185,20 +1185,97 @@
       const btnSame = document.getElementById('btn-rm-same');
       const btnSwitch = document.getElementById('btn-rm-switch');
       const switchWrap = document.getElementById('rn-switch-wrap');
-      const roomNewEl = document.getElementById('rn-room-new');
+      const pickedBox = document.getElementById('rn-room-picked');
       let appliedVc = null;
+      let allPubRooms = pubRooms.slice();
 
-      function populateAvailRooms_() {
-        if (!roomNewEl) return;
-        if (!availRooms.length) {
-          roomNewEl.innerHTML = '<option value="">Tidak ada kamar kosong lain saat ini</option>';
-          targetRoomNo = '';
+      function renderPickedRoomCard_() {
+        if (!pickedBox) return;
+        const chosen = availRooms.find(function (r) { return String(r.no_kamar) === String(targetRoomNo); });
+        if (!chosen) {
+          pickedBox.innerHTML =
+            '<span class="text-muted" style="font-size:13px">Belum ada kamar tujuan yang dipilih.</span>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btn-rn-pick-map">' + GS.icon('grid', 14) + ' Buka Denah 42 Kamar</button>';
         } else {
-          roomNewEl.innerHTML = availRooms.map(function (r) {
-            const pNet = (r.is_promo_aktif && Number(r.harga_promo) > 0) ? Number(r.harga_promo) : Number(r.harga_asli);
-            return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' — Lt. ' + r.lantai + ' (' + GS.esc(r.ukuran || '3 × 4 m') + ') • ' + GS.rp(pNet) + '/bln</option>';
+          const pNet = (chosen.is_promo_aktif && Number(chosen.harga_promo) > 0) ? Number(chosen.harga_promo) : Number(chosen.harga_asli);
+          pickedBox.innerHTML =
+            '<div><strong style="color:var(--primary);font-size:14.5px">Kamar ' + GS.esc(chosen.no_kamar) + '</strong> <span class="badge badge-avail" style="margin-left:4px">Kosong</span>' +
+              '<div class="text-muted" style="font-size:12px;margin-top:2px">Lantai ' + chosen.lantai + ' • ' + GS.esc(chosen.ukuran || '3 × 4 m') + ' • <strong>' + GS.rp(pNet) + '/bln</strong></div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" id="btn-rn-pick-map">' + GS.icon('grid', 14) + ' Ganti Kamar</button>';
+        }
+        const bMap = document.getElementById('btn-rn-pick-map');
+        if (bMap) bMap.onclick = openSwitchRoomModal_;
+      }
+
+      function openSwitchRoomModal_() {
+        const showModal_ = function (roomsList) {
+          const mapHtml = [1, 2, 3].map(function (lt) {
+            const flRooms = roomsList.filter(function (r) { return Number(r.lantai) === lt; });
+            if (!flRooms.length) return '';
+            const rng = lt === 1 ? 'Kamar 101 s/d 108' : (lt === 2 ? 'Kamar 201 s/d 217' : 'Kamar 301 s/d 317');
+            const kosongCnt = flRooms.filter(function (r) { return r.status === 'Kosong' && String(r.no_kamar) !== String(k.no_kamar); }).length;
+            return '<div class="floor-section" style="margin-bottom:14px">' +
+              '<div class="flex items-center justify-between flex-wrap gap-xs" style="margin-bottom:8px">' +
+                '<strong style="font-size:14px">Lantai ' + lt + ' <span class="text-muted" style="font-weight:500">(' + rng + ')</span></strong>' +
+                '<span class="badge badge-avail">' + kosongCnt + ' Kosong</span>' +
+              '</div>' +
+              '<div class="floor-grid">' +
+                flRooms.map(function (r) {
+                  const isMine = String(r.no_kamar) === String(k.no_kamar);
+                  const isAvail = r.status === 'Kosong' && !isMine;
+                  const isSel = isAvail && String(r.no_kamar) === String(targetRoomNo);
+                  const hasPromo = isAvail && r.is_promo_aktif && Number(r.harga_promo) > 0 && Number(r.harga_promo) < Number(r.harga_asli);
+                  const sub = isMine ? 'Kamar Anda' : (isAvail ? GS.rp(hasPromo ? r.harga_promo : r.harga_asli) : (r.status === 'Terisi' ? 'Sedang Dihuni' : r.status));
+                  return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '"' +
+                    (isAvail ? (' data-pick-rm="' + GS.esc(r.no_kamar) + '"') : ' disabled') +
+                    ' style="' + (isSel ? 'outline:2.5px solid var(--primary);box-shadow:0 0 0 3px rgba(13,59,46,0.18);' : '') + (!isAvail ? 'opacity:0.55;cursor:not-allowed;' : '') + '">' +
+                    (hasPromo ? '<span class="room-tile-promo" title="Promo Aktif"></span>' : '') +
+                    '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
+                    '<div class="room-tile-st">' + (isSel ? '✓ Dipilih' : (isMine ? 'Saat Ini' : GS.esc(r.status))) + '</div>' +
+                    '<div class="room-tile-sub">' + GS.esc(sub) + '</div>' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>';
           }).join('');
-          targetRoomNo = roomNewEl.value;
+
+          GS.openModal(
+            'Pilih Kamar Tujuan Perpanjangan (Denah 42 Unit)',
+            '<div class="text-muted" style="font-size:12.5px;margin-bottom:12px">Klik salah satu kamar berstatus <strong style="color:#166534">Kosong (hijau)</strong> di bawah ini untuk pindah kamar saat perpanjangan.</div>' +
+            '<div style="max-height:66vh;overflow-y:auto;padding-right:2px">' + (mapHtml || '<p class="text-muted">Belum ada data kamar.</p>') + '</div>',
+            '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>',
+            true
+          );
+
+          document.querySelectorAll('[data-pick-rm]').forEach(function (btn) {
+            btn.onclick = function () {
+              targetRoomNo = btn.getAttribute('data-pick-rm');
+              roomMode = 'switch';
+              GS.closeModal();
+              btnSame.className = 'btn btn-sm btn-outline';
+              btnSwitch.className = 'btn btn-sm btn-primary';
+              switchWrap.style.display = 'block';
+              if (appliedVc) { appliedVc = null; vcMsgEl.textContent = 'Kamar tujuan berubah — klik Terapkan lagi bila ingin memakai voucher.'; }
+              renderPickedRoomCard_();
+              refreshPaketLabels_();
+              renderRenewSummary_();
+            };
+          });
+        };
+
+        if (allPubRooms.length) {
+          showModal_(allPubRooms);
+        } else {
+          GS.toast('Memuat denah 42 kamar...', 'info');
+          GS.api('publicBootstrap', { _silent: true }).then(function (r) {
+            if (r && r.success && r.data && Array.isArray(r.data.rooms)) {
+              GS.state.publicData = r.data;
+              allPubRooms = r.data.rooms.slice();
+              availRooms = allPubRooms.filter(function (x) { return x.status === 'Kosong' && String(x.no_kamar) !== String(k.no_kamar); });
+            }
+            showModal_(allPubRooms);
+          });
         }
       }
 
@@ -1216,20 +1293,8 @@
         btnSwitch.className = 'btn btn-sm ' + (mode === 'switch' ? 'btn-primary' : 'btn-outline');
         switchWrap.style.display = mode === 'switch' ? 'block' : 'none';
         if (mode === 'switch') {
-          if (!availRooms.length) {
-            roomNewEl.innerHTML = '<option value="">Memuat daftar kamar kosong...</option>';
-            GS.api('publicBootstrap', { _silent: true }).then(function (r) {
-              if (r && r.success && r.data && Array.isArray(r.data.rooms)) {
-                GS.state.publicData = r.data;
-                availRooms = r.data.rooms.filter(function (x) { return x.status === 'Kosong' && String(x.no_kamar) !== String(k.no_kamar); });
-              }
-              populateAvailRooms_();
-              refreshPaketLabels_();
-              renderRenewSummary_();
-            });
-          } else {
-            populateAvailRooms_();
-          }
+          renderPickedRoomCard_();
+          openSwitchRoomModal_();
         }
         if (appliedVc) { appliedVc = null; vcMsgEl.textContent = 'Pilihan kamar berubah — klik Terapkan lagi bila ingin memakai voucher.'; }
         refreshPaketLabels_();
@@ -1238,12 +1303,6 @@
 
       btnSame.onclick = function () { setRoomMode_('same'); };
       btnSwitch.onclick = function () { setRoomMode_('switch'); };
-      roomNewEl.onchange = function () {
-        targetRoomNo = roomNewEl.value;
-        if (appliedVc) { appliedVc = null; vcMsgEl.textContent = 'Kamar tujuan berubah — klik Terapkan lagi bila ingin memakai voucher.'; }
-        refreshPaketLabels_();
-        renderRenewSummary_();
-      };
 
       function getSelectedCalc_() {
         const p = pakets.find(function (x) { return String(x.id_paket) === String(pktEl.value); }) || pakets[0];
