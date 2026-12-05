@@ -759,7 +759,12 @@
             '<span id="rv-star-lbl" class="text-muted" style="font-size:12.5px;margin-left:6px">5 / 5 — Sangat Memuaskan</span>' +
           '</div>' +
         '</div>' +
-        '<div class="field"><label>Kesan Tinggal di Grand Sujiva</label><textarea id="rv-kesan" class="textarea" required minlength="8" maxlength="500" placeholder="Ceritakan pengalaman Anda sebagai warga Grand Sujiva..."></textarea></div>' +
+        '<div class="field"><label>Kesan Tinggal di Grand Sujiva</label>' +
+          '<div style="position:relative">' +
+            '<textarea id="rv-kesan" class="textarea" required minlength="8" maxlength="500" style="min-height:118px;padding-bottom:44px" placeholder="Ceritakan pengalaman Anda sebagai warga Grand Sujiva..."></textarea>' +
+            '<button type="button" id="btn-rv-ai" class="btn btn-gold btn-sm" style="position:absolute;right:10px;bottom:10px;height:30px;padding:0 11px;font-size:11.5px;border-radius:999px;box-shadow:0 2px 8px rgba(13,59,46,0.14)" title="Buat draf ulasan otomatis dengan AI">✨ Generate AI</button>' +
+          '</div>' +
+        '</div>' +
       '</form>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
       '<button type="button" class="btn btn-primary" id="btn-rv-send">★ Kirim Ulasan</button>'
@@ -778,6 +783,26 @@
     document.querySelectorAll('[data-rstar]').forEach(function (b) {
       b.onclick = function () { pickedRating = Number(b.getAttribute('data-rstar')) || 5; paintStars_(); };
     });
+
+    const btnAi = document.getElementById('btn-rv-ai');
+    if (btnAi) {
+      btnAi.onclick = async function () {
+        const asalVal = (document.getElementById('rv-asal') && document.getElementById('rv-asal').value.trim()) || '';
+        const draftVal = (document.getElementById('rv-kesan') && document.getElementById('rv-kesan').value.trim()) || '';
+        btnAi.disabled = true;
+        btnAi.textContent = '✨ Menyusun...';
+        const res = await GS.api('generateReviewAi', { rating: pickedRating, asal: asalVal, draft: draftVal });
+        btnAi.disabled = false;
+        btnAi.textContent = '✨ Generate AI';
+        if (res && res.success && res.data && res.data.text) {
+          const ta = document.getElementById('rv-kesan');
+          if (ta) { ta.value = res.data.text; ta.focus(); }
+          GS.toast('Draf ulasan berhasil dibuat! Anda bisa langsung kirim atau edit seperlunya.', 'success');
+        } else {
+          GS.toast((res && res.message) || 'Gagal membuat draf ulasan.', 'error');
+        }
+      };
+    }
 
     document.getElementById('btn-rv-send').onclick = async function () {
       const nama = document.getElementById('rv-nama').value.trim();

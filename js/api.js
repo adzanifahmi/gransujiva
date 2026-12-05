@@ -546,6 +546,14 @@
           return { success: true, message: 'Bukti pembayaran terkirim! Menunggu verifikasi Admin.' };
         }
 
+        case 'generateReviewAi':
+          return {
+            success: true,
+            data: {
+              text: 'Tinggal di Grand Sujiva benar-benar nyaman dan tenang. Kamarnya bersih, full furnished (AC, water heater, Smart TV lengkap), WiFi kencang, dan lingkungannya aman khusus putri. Pengelolanya juga ramah dan responsif!',
+              ai: false
+            }
+          };
         case 'createReview': {
           db.reviews = db.reviews || [];
           const rv = { id_ulasan: 'ULS-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'USR-001', nama: data.nama, asal: data.asal, rating: Number(data.rating) || 5, kesan: data.kesan, is_aktif: true, created_at: new Date().toISOString() };
