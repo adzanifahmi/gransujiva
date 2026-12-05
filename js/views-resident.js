@@ -538,9 +538,11 @@
           '<form id="form-profile">' +
             '<div class="form-grid-2">' +
               '<div class="field">' +
-                '<label>Nama Lengkap ' + (!isAdminUser ? '<span class="badge badge-sand">' + GS.icon('lock', 11) + ' Sesuai e-KTP</span>' : '') + '</label>' +
-                '<input id="pr-nama" class="input" required ' + (!isAdminUser ? 'readonly style="' + roStyle + '"' : '') + ' value="' + GS.esc(p.nama_lengkap || '') + '">' +
-                (!isAdminUser ? '<span class="field-hint">Terkunci agar wajib sama persis dengan e-KTP (anti penyalahgunaan akun). Hubungi Admin jika salah ketik saat daftar.</span>' : '') +
+                '<label>Nama Lengkap ' + ((!isAdminUser && (p.has_ktp || p.ktp_verified)) ? '<span class="badge badge-sand">' + GS.icon('lock', 11) + ' Terkunci e-KTP</span>' : '<span class="badge badge-avail">Bisa Diubah Sebelum Upload KTP</span>') + '</label>' +
+                '<input id="pr-nama" class="input" required ' + ((!isAdminUser && (p.has_ktp || p.ktp_verified)) ? 'readonly style="' + roStyle + '"' : '') + ' value="' + GS.esc(p.nama_lengkap || '') + '">' +
+                ((!isAdminUser && (p.has_ktp || p.ktp_verified))
+                  ? '<span class="field-hint">Terkunci sesuai e-KTP terverifikasi (anti penyalahgunaan akun). Hubungi Admin bila perlu koreksi.</span>'
+                  : '<span class="field-hint">Sesuaikan agar sama persis dengan nama di e-KTP Anda sebelum mengunggah foto e-KTP. Otomatis terkunci setelah e-KTP tersimpan.</span>') +
               '</div>' +
               '<div class="field"><label>Username (untuk Login)</label><input id="pr-username" class="input" placeholder="contoh: syifa101" value="' + GS.esc(p.username || '') + '"><span class="field-hint">Bisa dipakai masuk selain Email/WA (tanpa spasi).</span></div>' +
             '</div>' +
@@ -796,7 +798,8 @@
       maxW: 1100,
       quality: 0.82,
       onValidate: async function (dataUrl) {
-        const res = await GS.api('validateKtp', { ktp_base64: dataUrl });
+        const curNama = (document.getElementById('pr-nama') ? document.getElementById('pr-nama').value.trim() : '');
+        const res = await GS.api('validateKtp', { ktp_base64: dataUrl, nama_lengkap: curNama });
         if (res.success && res.data && res.data.valid) {
           if (res.data.ktp_data) {
             fillKtpFields_(res.data.ktp_data);
