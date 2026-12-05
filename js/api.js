@@ -426,6 +426,36 @@
           if (String(data.otp || '') !== '123456') return { success: false, message: 'Mode Pratinjau: Masukkan kode OTP 123456.' };
           return { success: true, message: 'Kata sandi berhasil direset (Mode Pratinjau)!', data: { reset: true } };
 
+        case 'passkeyList':
+          return { success: true, data: { enabled: true, list: (me && me.passkeys) || [] } };
+
+        case 'passkeyRegOptions':
+          return { success: true, data: { challengeId: 'DEMO_PKR', challenge: 'ZGVtb19jaGFsbGVuZ2VfMzJieXRlc19ncmFuZHN1aml2YQ', rp: { id: data.rpId || location.hostname, name: 'Grand Sujiva' }, user: { id: 'VVNSLTAwMg', name: (me && me.email) || 'demo', displayName: (me && me.nama_lengkap) || 'Demo User' }, excludeIds: [] } };
+
+        case 'passkeyRegFinish':
+          if (me) {
+            me.passkeys = (me.passkeys || []).concat([{ id: data.credentialId || ('DEMO_' + Date.now()), label: data.label || 'Perangkat Demo', rpId: location.hostname, created_at: new Date().toISOString(), last_used_at: '' }]);
+            me.passkey_count = me.passkeys.length;
+            saveDemo_(db);
+          }
+          return { success: true, message: 'Face ID / Sidik Jari aktif (Mode Pratinjau)!', data: { registered: true, list: (me && me.passkeys) || [] } };
+
+        case 'passkeyDelete':
+          if (me) {
+            me.passkeys = (me.passkeys || []).filter(function (k) { return k.id !== data.credentialId; });
+            me.passkey_count = me.passkeys.length;
+            saveDemo_(db);
+          }
+          return { success: true, message: 'Perangkat biometrik dihapus (Mode Pratinjau).', data: { deleted: true, list: (me && me.passkeys) || [] } };
+
+        case 'passkeyLoginOptions':
+          return { success: true, data: { challengeId: 'DEMO_PKA', challenge: 'ZGVtb19jaGFsbGVuZ2VfMzJieXRlc19ncmFuZHN1aml2YQ', rpId: data.rpId || location.hostname, allowIds: [] } };
+
+        case 'passkeyLoginVerify': {
+          const demoU = db.users[1] || db.users[0];
+          return { success: true, data: { token: 'DEMO_BIO_' + demoU.id_user, user: demoU, bootstrap: demoU.role === 'Admin' ? Object.assign({ kpi: computeAdminKpi_(db) }, db) : DemoEngine.buildRes(db, demoU) } };
+        }
+
         case 'residentBootstrap':
           return { success: true, data: DemoEngine.buildRes(db, me || db.users[1]) };
 

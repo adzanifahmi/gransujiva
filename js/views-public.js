@@ -888,6 +888,9 @@
   GS.renderAuthPage = function () {
     document.body.classList.remove('has-mobile-bar');
     const isDemo = GS.isDemoMode();
+    const bioSupported = !!(GS.Passkey && GS.Passkey.isSupported());
+    const localPasskeys = GS.Passkey ? GS.Passkey.getLocalCreds() : [];
+    const lastBioUser = localPasskeys.length && localPasskeys[0].username ? localPasskeys[0].username : '';
     const html =
       '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--surface)">' +
         '<div style="width:100%;max-width:440px">' +
@@ -911,6 +914,19 @@
                 '<button type="button" id="btn-forgot-open" style="background:none;border:none;padding:0;color:var(--primary);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline">Lupa Kata Sandi?</button>' +
               '</div>' +
               '<button type="submit" id="btn-lg" class="btn btn-primary btn-lg w-full">Masuk ke Akun</button>' +
+              ((bioSupported || isDemo)
+                ? '<div style="display:flex;align-items:center;gap:10px;margin:14px 0 12px">' +
+                    '<div style="flex:1;height:1px;background:var(--outline)"></div>' +
+                    '<span class="text-muted" style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">atau</span>' +
+                    '<div style="flex:1;height:1px;background:var(--outline)"></div>' +
+                  '</div>' +
+                  '<button type="button" id="btn-lg-bio" class="btn btn-outline-primary btn-lg w-full" style="border-color:var(--secondary);color:var(--primary);background:linear-gradient(135deg,#FBF8F1,#F4ECDA)">' +
+                    GS.icon('fingerprint', 18) + ' <span>Masuk dengan Face ID / Sidik Jari</span>' +
+                  '</button>' +
+                  (lastBioUser
+                    ? '<div class="text-muted" style="text-align:center;font-size:11.5px;margin-top:6px">Perangkat ini siap login 1-ketuk untuk <strong>@' + GS.esc(lastBioUser) + '</strong></div>'
+                    : '<div class="text-muted" style="text-align:center;font-size:11.5px;margin-top:6px">Aktifkan terlebih dahulu lewat tombol <strong>Face ID</strong> setelah masuk</div>')
+                : '') +
               (isDemo
                 ? '<div style="margin-top:16px;padding:12px;border-radius:10px;background:var(--secondary-tint);border:1px solid var(--secondary-border);font-size:12px">' +
                     '<strong style="color:var(--secondary-text)">Mode Pratinjau Lokal — Masuk Instan 1-Klik:</strong>' +
@@ -1077,24 +1093,28 @@
       btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Verifikasi &amp; Simpan Sandi Baru';
     };
 
+    function completeLoginSession_(data) {
+      GS.Store.setAuth({ token: data.token, user: data.user });
+      // Bootstrap langsung dari respons login (Prinsip 3: 1 Round-Trip!)
+      if (data.user.role === 'Admin') {
+        GS.state.adminData = data.bootstrap;
+        GS.Store.set('admin_boot', data.bootstrap);
+        GS.toast('Selamat datang di Dashboard Pengelola Grand Sujiva!', 'success');
+        location.hash = '#/admin';
+      } else {
+        GS.state.residentData = data.bootstrap;
+        GS.Store.set('res_boot_' + data.user.id_user, data.bootstrap);
+        GS.toast('Selamat datang, ' + data.user.nama_lengkap + '!', 'success');
+        location.hash = '#/penghuni';
+      }
+    }
+
     async function doLogin_(identifier, password) {
       const btn = document.getElementById('btn-lg');
       btn.disabled = true; btn.textContent = 'Memverifikasi...';
       const res = await GS.api('authLogin', { identifier: identifier, password: password });
       if (res.success && res.data) {
-        GS.Store.setAuth({ token: res.data.token, user: res.data.user });
-        // Bootstrap langsung dari respons login (Prinsip 3: 1 Round-Trip!)
-        if (res.data.user.role === 'Admin') {
-          GS.state.adminData = res.data.bootstrap;
-          GS.Store.set('admin_boot', res.data.bootstrap);
-          GS.toast('Selamat datang di Dashboard Pengelola Grand Sujiva!', 'success');
-          location.hash = '#/admin';
-        } else {
-          GS.state.residentData = res.data.bootstrap;
-          GS.Store.set('res_boot_' + res.data.user.id_user, res.data.bootstrap);
-          GS.toast('Selamat datang, ' + res.data.user.nama_lengkap + '!', 'success');
-          location.hash = '#/penghuni';
-        }
+        completeLoginSession_(res.data);
       } else {
         GS.toast(res.message || 'Gagal masuk.', 'error');
         btn.disabled = false; btn.textContent = 'Masuk ke Akun';
@@ -1105,6 +1125,34 @@
       e.preventDefault();
       doLogin_(document.getElementById('lg-id').value, document.getElementById('lg-pass').value);
     };
+
+    const btnBio = document.getElementById('btn-lg-bio');
+    if (btnBio) {
+      btnBio.onclick = async function () {
+        const origHtml = btnBio.innerHTML;
+        btnBio.disabled = true;
+        btnBio.innerHTML = GS.icon('fingerprint', 18) + ' <span>Memindai Face ID / Sidik Jari...</span>';
+        try {
+          if (isDemo && (!GS.Passkey || !GS.Passkey.isSupported())) {
+            const dr = await GS.api('passkeyLoginVerify', { demo: true });
+            if (dr && dr.success && dr.data) { completeLoginSession_(dr.data); return; }
+          }
+          const typedId = (document.getElementById('lg-id').value || '').trim();
+          const res = await GS.Passkey.login(typedId);
+          if (res && res.success && res.data) {
+            completeLoginSession_(res.data);
+          } else {
+            GS.toast((res && res.message) || 'Login biometrik gagal.', 'error');
+            btnBio.disabled = false;
+            btnBio.innerHTML = origHtml;
+          }
+        } catch (err) {
+          GS.toast('Login biometrik gagal: ' + (err && err.message ? err.message : String(err)), 'error');
+          btnBio.disabled = false;
+          btnBio.innerHTML = origHtml;
+        }
+      };
+    }
 
     const btnDA = document.getElementById('btn-demo-admin');
     const btnDR = document.getElementById('btn-demo-res');

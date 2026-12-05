@@ -78,6 +78,7 @@
             '</div>' +
             '<div class="topbar-actions">' +
               (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: 2 Dok)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
             '</div>' +
@@ -629,6 +630,15 @@
               '<button type="button" class="btn btn-outline btn-sm" id="btn-idc-toggle-nik">' + GS.icon('eye', 14) + ' Tampilkan NIK</button>' +
             '</div>' +
           '</div>' +
+          '<div class="card"><div class="card-body">' +
+            '<div class="flex items-center justify-between flex-wrap gap-sm">' +
+              '<div>' +
+                '<h3 style="margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:7px;color:var(--primary)">' + GS.icon('fingerprint', 17) + ' Login Face ID / Sidik Jari</h3>' +
+                '<div class="text-muted" style="font-size:12.5px">' + (p.passkey_count ? ('Aktif di <strong>' + p.passkey_count + ' perangkat</strong> — masuk 1-ketuk tanpa ketik sandi.') : 'Aktifkan login biometrik agar masuk ke Grand Sujiva cukup 1 ketuk.') + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Kelola Face ID</button>' +
+            '</div>' +
+          '</div></div>' +
           '<div class="card"><div class="card-body">' +
             '<h3 style="margin:0 0 10px;font-size:16px">Checklist Inventaris Serah Terima Kamar</h3>' +
             (!invItems.length ? '<p class="text-muted">Belum ada catatan serah terima inventaris kamar.</p>'

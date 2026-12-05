@@ -131,6 +131,7 @@
             '</div>' +
             '<div class="topbar-actions">' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data Server" onclick="GS.refreshAdmin(true)">' + GS.icon('refresh', 15) + '</button>' +
+              (!isDaruratAdmin_() ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' : '') +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Ubah Sandi</button>' +
               '<button type="button" class="btn btn-primary btn-sm" onclick="GS.logout()">' + GS.icon('logout', 14) + ' Keluar (Admin)</button>' +
             '</div>' +

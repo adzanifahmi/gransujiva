@@ -180,6 +180,100 @@
     };
   };
 
+  GS.openBiometricModal = async function () {
+    const auth = GS.Store.getAuth();
+    if (!auth || !auth.user) return;
+    if (auth.user.darurat || String(auth.user.id_user || '') === 'DARURAT') {
+      GS.toast('Akun admin.darurat khusus menggunakan kata sandi demi keamanan akses darurat.', 'warning');
+      return;
+    }
+    const supported = GS.Passkey && GS.Passkey.isSupported();
+    const defLabel = GS.Passkey ? GS.Passkey.getDeviceLabel() : 'Perangkat Biometrik';
+
+    GS.openModal(
+      'Login Biometrik (Face ID / Sidik Jari)',
+      '<div style="background:linear-gradient(135deg,#FBF7EE,#F4EBD4);border:1px solid #C6A463;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:#3E331A;display:flex;gap:10px;align-items:flex-start">' +
+        '<span style="color:#154233;margin-top:2px">' + GS.icon('fingerprint', 18) + '</span>' +
+        '<div><strong>Aman &amp; Tanpa Simpan Sandi:</strong> Kunci biometrik disimpan langsung di chip keamanan HP/laptop Anda (WebAuthn Passkey) dan diverifikasi secara kriptografi di server Grand Sujiva.</div>' +
+      '</div>' +
+      (!supported
+        ? '<div style="background:var(--st-over-bg);color:var(--st-over-tx);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">Browser atau konteks saat ini belum mendukung Face ID / Sidik Jari. Buka Grand Sujiva melalui HTTPS (Safari iPhone, Chrome Android, Edge/Chrome Laptop).</div>'
+        : '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:16px">' +
+            '<div class="field" style="margin-bottom:10px">' +
+              '<label>Nama Perangkat Ini</label>' +
+              '<input id="bio-label" class="input" maxlength="60" value="' + GS.esc(defLabel) + '" placeholder="Misal: iPhone 14 Pro / Laptop Kerja">' +
+            '</div>' +
+            '<button type="button" id="btn-bio-add" class="btn btn-primary w-full">' + GS.icon('fingerprint', 16) + ' Aktifkan Face ID / Sidik Jari di Perangkat Ini</button>' +
+          '</div>') +
+      '<div>' +
+        '<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Perangkat Terdaftar (Maks. 5)</div>' +
+        '<div id="bio-list-box" class="text-muted" style="font-size:13px;padding:8px 0">Memuat daftar perangkat...</div>' +
+      '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>'
+    );
+
+    function renderBioList_(list) {
+      const box = document.getElementById('bio-list-box');
+      if (!box) return;
+      if (!list || !list.length) {
+        box.innerHTML = '<div style="padding:12px;border:1px dashed var(--outline);border-radius:10px;text-align:center;font-size:12.5px;color:var(--muted)">Belum ada perangkat Face ID / Sidik Jari yang terdaftar pada akun ini.</div>';
+        return;
+      }
+      box.innerHTML = list.map(function (k) {
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--outline);border-radius:10px;margin-bottom:8px;background:#fff">' +
+          '<div style="min-width:0">' +
+            '<div style="font-weight:600;font-size:13px;color:var(--text);display:flex;align-items:center;gap:6px">' + GS.icon('fingerprint', 14) + ' <span>' + GS.esc(k.label) + '</span></div>' +
+            '<div class="text-muted" style="font-size:11.5px;margin-top:2px">Terdaftar: ' + GS.fmtDate(k.created_at) + (k.last_used_at ? (' • Dipakai: ' + GS.fmtDateTime(k.last_used_at)) : '') + '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-outline-danger btn-sm btn-bio-del" data-id="' + GS.esc(k.id) + '">' + GS.icon('trash', 13) + ' Hapus</button>' +
+        '</div>';
+      }).join('');
+
+      box.querySelectorAll('.btn-bio-del').forEach(function (btn) {
+        btn.onclick = async function () {
+          const cid = btn.getAttribute('data-id');
+          if (!confirm('Cabut akses login Face ID / Sidik Jari untuk perangkat ini?')) return;
+          btn.disabled = true; btn.textContent = 'Menghapus...';
+          const dr = await GS.api('passkeyDelete', { credentialId: cid });
+          if (dr && dr.success) {
+            if (GS.Passkey) GS.Passkey.forgetLocal(cid);
+            GS.toast(dr.message || 'Perangkat biometrik dicabut.', 'success');
+            renderBioList_((dr.data && dr.data.list) || []);
+          } else {
+            GS.toast((dr && dr.message) || 'Gagal menghapus perangkat.', 'error');
+            btn.disabled = false; btn.innerHTML = GS.icon('trash', 13) + ' Hapus';
+          }
+        };
+      });
+    }
+
+    const btnAdd = document.getElementById('btn-bio-add');
+    if (btnAdd) {
+      btnAdd.onclick = async function () {
+        btnAdd.disabled = true;
+        btnAdd.innerHTML = GS.icon('fingerprint', 16) + ' Meminta konfirmasi Face ID / Sidik Jari...';
+        const lblEl = document.getElementById('bio-label');
+        const res = await GS.Passkey.register(lblEl ? lblEl.value : defLabel);
+        btnAdd.disabled = false;
+        btnAdd.innerHTML = GS.icon('fingerprint', 16) + ' Aktifkan Face ID / Sidik Jari di Perangkat Ini';
+        if (res && res.success) {
+          GS.toast(res.message || 'Face ID / Sidik Jari aktif!', 'success');
+          renderBioList_((res.data && res.data.list) || []);
+        } else {
+          GS.toast((res && res.message) || 'Pendaftaran biometrik gagal.', 'error');
+        }
+      };
+    }
+
+    const lr = await GS.api('passkeyList', {});
+    if (lr && lr.success && lr.data) {
+      renderBioList_(lr.data.list || []);
+    } else {
+      const box = document.getElementById('bio-list-box');
+      if (box) box.textContent = (lr && lr.message) || 'Gagal memuat daftar perangkat.';
+    }
+  };
+
   GS.logout = async function () {
     GS.api('authLogout', {}).catch(function () {});
     GS.Store.setAuth(null);

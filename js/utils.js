@@ -54,6 +54,7 @@ window.GS = window.GS || {};
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
     mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    fingerprint: '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>'
   };
 
@@ -1331,4 +1332,258 @@ window.GS = window.GS || {};
   if (isIosDevice_() && !GS.isStandaloneApp()) {
     window.addEventListener('load', function () { setTimeout(showPwaBanner_, 2500); });
   }
+
+  // ==========================================================================
+  // WEBAUTHN / PASSKEY — LOGIN BIOMETRIK (FACE ID / TOUCH ID / SIDIK JARI)
+  // ==========================================================================
+  const PK_LOCAL_KEY = 'gs_passkey_local_v1';
+
+  function pkBufToB64u_(buf) {
+    const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function pkB64uToBuf_(b64u) {
+    const s = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+    const pad = s + '==='.slice(0, (4 - (s.length % 4)) % 4);
+    const bin = atob(pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function pkFindPattern_(bytes, pat, start) {
+    for (let i = start || 0; i <= bytes.length - pat.length; i++) {
+      let ok = true;
+      for (let j = 0; j < pat.length; j++) {
+        if (bytes[i + j] !== pat[j]) { ok = false; break; }
+      }
+      if (ok) return i;
+    }
+    return -1;
+  }
+
+  function pkExtractAuthData_(resp) {
+    if (typeof resp.getAuthenticatorData === 'function') {
+      const ad = resp.getAuthenticatorData();
+      if (ad && ad.byteLength >= 37) return new Uint8Array(ad);
+    }
+    // Fallback parsing dari attestationObject CBOR (cari key teks "authData" = 0x68 + ASCII)
+    if (resp.attestationObject) {
+      const raw = new Uint8Array(resp.attestationObject);
+      const key = [0x68, 0x61, 0x75, 0x74, 0x68, 0x44, 0x61, 0x74, 0x61];
+      const pos = pkFindPattern_(raw, key, 0);
+      if (pos !== -1) {
+        let p = pos + key.length;
+        const head = raw[p++];
+        const major = head >> 5;
+        const ai = head & 0x1F;
+        if (major === 2) {
+          let len = ai;
+          if (ai === 24) len = raw[p++];
+          else if (ai === 25) { len = (raw[p] << 8) | raw[p + 1]; p += 2; }
+          if (len >= 37 && p + len <= raw.length) return raw.slice(p, p + len);
+        }
+      }
+    }
+    return null;
+  }
+
+  function pkExtractP256Raw_(resp, authData) {
+    // Metode A: WebAuthn Level 2 getPublicKey() -> SPKI DER (91 byte untuk P-256, 65 byte terakhir = 0x04||X||Y)
+    if (typeof resp.getPublicKey === 'function') {
+      try {
+        const spkiBuf = resp.getPublicKey();
+        if (spkiBuf && spkiBuf.byteLength >= 65) {
+          const spki = new Uint8Array(spkiBuf);
+          const raw65 = spki.slice(spki.length - 65);
+          if (raw65[0] === 0x04) return raw65;
+        }
+      } catch (e) {}
+    }
+    // Metode B (Fallback): ekstrak X (-2: 0x21 0x58 0x20) & Y (-3: 0x22 0x58 0x20) dari COSE key dalam authData
+    if (authData && authData.length > 55 && (authData[32] & 0x40)) {
+      const credIdLen = (authData[53] << 8) | authData[54];
+      const coseStart = 55 + credIdLen;
+      const xPos = pkFindPattern_(authData, [0x21, 0x58, 0x20], coseStart);
+      const yPos = pkFindPattern_(authData, [0x22, 0x58, 0x20], coseStart);
+      if (xPos !== -1 && yPos !== -1 && xPos + 35 <= authData.length && yPos + 35 <= authData.length) {
+        const out = new Uint8Array(65);
+        out[0] = 0x04;
+        out.set(authData.slice(xPos + 3, xPos + 35), 1);
+        out.set(authData.slice(yPos + 3, yPos + 35), 33);
+        return out;
+      }
+    }
+    return null;
+  }
+
+  function pkGetLocal_() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(PK_LOCAL_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter(function (x) { return x && x.id; }) : [];
+    } catch (e) { return []; }
+  }
+
+  function pkSaveLocal_(arr) {
+    try { localStorage.setItem(PK_LOCAL_KEY, JSON.stringify((arr || []).slice(0, 8))); } catch (e) {}
+  }
+
+  GS.Passkey = {
+    isSupported: function () {
+      return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+    },
+    isPlatformAvailable: async function () {
+      if (!this.isSupported()) return false;
+      try {
+        if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+          return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        }
+      } catch (e) {}
+      return true;
+    },
+    getDeviceLabel: function () {
+      const ua = navigator.userAgent || '';
+      if (/iPhone/i.test(ua)) return 'iPhone (Face ID / Touch ID)';
+      if (/iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad (Face ID / Touch ID)';
+      if (/Android/i.test(ua)) return 'Android (Sidik Jari / Wajah)';
+      if (/Macintosh|Mac OS/i.test(ua)) return 'Mac (Touch ID)';
+      if (/Windows/i.test(ua)) return 'Windows (Windows Hello)';
+      return 'Perangkat Biometrik';
+    },
+    getLocalCreds: function () {
+      const host = location.hostname;
+      return pkGetLocal_().filter(function (c) { return !c.rpId || c.rpId === host; });
+    },
+    rememberLocal: function (id, label, username) {
+      if (!id) return;
+      const list = pkGetLocal_().filter(function (c) { return c.id !== id; });
+      list.unshift({ id: id, label: label || this.getDeviceLabel(), username: username || '', rpId: location.hostname, at: Date.now() });
+      pkSaveLocal_(list);
+    },
+    forgetLocal: function (id) {
+      pkSaveLocal_(pkGetLocal_().filter(function (c) { return c.id !== id; }));
+    },
+    register: async function (customLabel) {
+      if (!this.isSupported()) {
+        return { success: false, message: 'Browser/perangkat ini belum mendukung login Face ID / Sidik Jari (wajib HTTPS).' };
+      }
+      const rpId = location.hostname;
+      const origin = location.origin;
+      const optRes = await GS.api('passkeyRegOptions', { rpId: rpId, origin: origin });
+      if (!optRes || !optRes.success || !optRes.data) {
+        return { success: false, message: (optRes && optRes.message) || 'Gagal memulai pendaftaran biometrik.' };
+      }
+      const o = optRes.data;
+      const pubKeyOpt = {
+        challenge: pkB64uToBuf_(o.challenge),
+        rp: { id: o.rp.id, name: o.rp.name || 'Grand Sujiva' },
+        user: {
+          id: pkB64uToBuf_(o.user.id),
+          name: o.user.name,
+          displayName: o.user.displayName
+        },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          residentKey: 'preferred',
+          userVerification: 'required'
+        },
+        excludeCredentials: (o.excludeIds || []).map(function (id) {
+          return { type: 'public-key', id: pkB64uToBuf_(id) };
+        }),
+        timeout: 60000,
+        attestation: 'none'
+      };
+
+      let cred;
+      try {
+        cred = await navigator.credentials.create({ publicKey: pubKeyOpt });
+      } catch (err) {
+        if (err && err.name === 'NotAllowedError') return { success: false, message: 'Verifikasi Face ID / Sidik Jari dibatalkan atau waktu habis.' };
+        if (err && err.name === 'InvalidStateError') return { success: false, message: 'Perangkat ini sudah pernah didaftarkan untuk akun Anda.' };
+        return { success: false, message: 'Perangkat tidak mendukung Face ID / Sidik Jari: ' + (err && err.message ? err.message : String(err)) };
+      }
+      if (!cred || !cred.response) return { success: false, message: 'Gagal membuat kunci biometrik pada perangkat.' };
+
+      const authData = pkExtractAuthData_(cred.response);
+      const pubRaw = pkExtractP256Raw_(cred.response, authData);
+      if (!authData || !pubRaw) {
+        return { success: false, message: 'Gagal membaca kunci publik ES256 dari browser. Pastikan Safari/Chrome versi terbaru.' };
+      }
+
+      const credId = pkBufToB64u_(cred.rawId);
+      const label = String(customLabel || this.getDeviceLabel()).trim().slice(0, 60);
+      const finRes = await GS.api('passkeyRegFinish', {
+        challengeId: o.challengeId,
+        credentialId: credId,
+        clientDataJSON: pkBufToB64u_(cred.response.clientDataJSON),
+        authenticatorData: pkBufToB64u_(authData),
+        publicKeyRaw: pkBufToB64u_(pubRaw),
+        label: label
+      });
+      if (finRes && finRes.success) {
+        this.rememberLocal(credId, label, o.user.name);
+      }
+      return finRes;
+    },
+    login: async function (identifier) {
+      if (!this.isSupported()) {
+        return { success: false, message: 'Browser/perangkat ini belum mendukung login Face ID / Sidik Jari.' };
+      }
+      const rpId = location.hostname;
+      const origin = location.origin;
+      const localIds = this.getLocalCreds().map(function (c) { return c.id; });
+      const optRes = await GS.api('passkeyLoginOptions', {
+        rpId: rpId,
+        origin: origin,
+        identifier: String(identifier || '').trim(),
+        knownIds: localIds
+      });
+      if (!optRes || !optRes.success || !optRes.data) {
+        return { success: false, message: (optRes && optRes.message) || 'Gagal memulai login biometrik.' };
+      }
+      const o = optRes.data;
+      const getOpt = {
+        challenge: pkB64uToBuf_(o.challenge),
+        rpId: o.rpId || rpId,
+        userVerification: 'required',
+        timeout: 60000
+      };
+      if (Array.isArray(o.allowIds) && o.allowIds.length) {
+        getOpt.allowCredentials = o.allowIds.map(function (id) {
+          return { type: 'public-key', id: pkB64uToBuf_(id) };
+        });
+      }
+
+      let assertion;
+      try {
+        assertion = await navigator.credentials.get({ publicKey: getOpt });
+      } catch (err) {
+        if (err && err.name === 'NotAllowedError') {
+          return { success: false, message: localIds.length ? 'Verifikasi Face ID / Sidik Jari dibatalkan.' : 'Belum ada Face ID / Sidik Jari terdaftar di perangkat ini. Masuk dulu pakai sandi lalu aktifkan di tombol Face ID.' };
+        }
+        return { success: false, message: 'Login biometrik gagal: ' + (err && err.message ? err.message : String(err)) };
+      }
+      if (!assertion || !assertion.response) return { success: false, message: 'Respons biometrik tidak valid.' };
+
+      const credId = pkBufToB64u_(assertion.rawId);
+      const verRes = await GS.api('passkeyLoginVerify', {
+        challengeId: o.challengeId,
+        credentialId: credId,
+        clientDataJSON: pkBufToB64u_(assertion.response.clientDataJSON),
+        authenticatorData: pkBufToB64u_(assertion.response.authenticatorData),
+        signature: pkBufToB64u_(assertion.response.signature)
+      });
+      if (verRes && verRes.success && verRes.data && verRes.data.user) {
+        const u = verRes.data.user;
+        this.rememberLocal(credId, this.getDeviceLabel(), u.username || u.email || u.nama_lengkap);
+      } else if (verRes && verRes.code === 'NO_PASSKEY') {
+        this.forgetLocal(credId);
+      }
+      return verRes;
+    }
+  };
 })(window.GS);
