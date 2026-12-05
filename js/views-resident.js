@@ -19,12 +19,18 @@
     return !!(p.has_complete_docs || p.has_ktp);
   }
 
+  function hasActiveRoom_(rd) {
+    const k = rd && rd.contract;
+    return !!(k && k.status_kontrak !== 'Selesai');
+  }
+
   function renderResidentShell_(activeTab, contentHtml) {
     document.body.classList.remove('has-mobile-bar');
     const rd = getRes_();
     const u = rd.profile || (GS.Store.getAuth() ? GS.Store.getAuth().user : {});
     const locked = !isDocsComplete_(rd);
     const unpaidCnt = (rd.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length;
+    const noRoom = !hasActiveRoom_(rd);
 
     const menus = [
       { id: 'beranda', icon: 'home', label: 'Beranda & E-Kontrak' },
@@ -46,9 +52,11 @@
           '<div class="sidebar-menu-label">MENU PENGHUNI</div>' +
           '<nav class="sidebar-nav">' +
             menus.map(function (m) {
-              const isItemLocked = locked && m.id !== 'profil' && m.id !== 'booking';
+              const isRoomLocked = !locked && noRoom && m.id === 'keluhan';
+              const isItemLocked = (locked && m.id !== 'profil' && m.id !== 'booking') || isRoomLocked;
               return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
-                (isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib verifikasi foto e-KTP terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda mengunggah foto e-KTP asli di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
+                (isRoomLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Tersedia setelah Anda memiliki kamar aktif" onclick="GS.toast(\'Fitur Keluhan hanya tersedia bagi penghuni yang memiliki kamar aktif.\',\'warning\')"'
+                : isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib verifikasi foto e-KTP terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda mengunggah foto e-KTP asli di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
                   : 'onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'"') + '>' +
                 '<span class="nav-item-left">' + GS.icon(isItemLocked ? 'lock' : m.icon, 16) + '<span>' + m.label + '</span></span>' +
                 (!isItemLocked && m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
@@ -97,7 +105,18 @@
     if (tab === 'beranda') return renderResHome_(rd);
     if (tab === 'tagihan') return renderResBills_(rd);
     if (tab === 'booking') return renderResBookings_(rd);
-    if (tab === 'keluhan') return renderResComplaints_(rd);
+    if (tab === 'keluhan') {
+      if (!hasActiveRoom_(rd)) {
+        return renderResidentShell_('keluhan',
+          '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Keluhan &amp; Perbaikan Fasilitas</h2>' +
+          '<div class="card"><div class="card-body"><div class="empty-state">' +
+            '<div class="empty-icon">' + GS.icon('lock', 24) + '</div>' +
+            '<p class="text-muted" style="max-width:420px;margin:0 auto 14px">Fitur Keluhan hanya tersedia bagi penghuni yang memiliki <strong>kamar aktif</strong>. Silakan booking kamar terlebih dahulu.</p>' +
+            '<a href="#/" class="btn btn-primary btn-sm">Jelajahi 42 Kamar</a>' +
+          '</div></div></div>');
+      }
+      return renderResComplaints_(rd);
+    }
     if (tab === 'profil') return renderResProfile_(rd);
     if (tab === 'perpanjangan') return renderResRenewal_(rd);
     return renderResHome_(rd);
