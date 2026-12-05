@@ -542,7 +542,7 @@
     pubState.photoIdx = 0;
     pubState.appliedVoucher = null;
     const auth = GS.Store.getAuth();
-    const docsOk = !!(auth && auth.user && (auth.user.role === 'Admin' || auth.user.has_complete_docs || (auth.user.has_ktp && auth.user.has_doc2)));
+    const docsOk = !!(auth && auth.user && (auth.user.role === 'Admin' || auth.user.has_complete_docs || auth.user.has_ktp));
     const s = pub.settings || {};
     const fotos = (room.fotos && room.fotos.length) ? room.fotos : (window.GRAND_SUJIVA_CONFIG.DEFAULT_ROOM_IMGS || []);
     const isOcc = room.status === 'Terisi';
@@ -619,19 +619,18 @@
                 ? '<div class="empty-state" style="padding:24px"><p style="margin:0 0 12px">Kamar ' + GS.esc(room.no_kamar) + ' saat ini berstatus <strong>' + GS.esc(room.status) + '</strong>.</p><a href="#/" class="btn btn-primary btn-sm">Pilih Kamar Kosong Lain</a></div>'
                 : (!auth
                   ? '<div style="padding:18px;border-radius:12px;background:var(--secondary-tint);border:1px solid var(--secondary-border);text-align:center">' +
-                      '<p style="margin:0 0 12px;font-size:13.5px"><strong>Masuk / Daftar Terlebih Dahulu</strong><br>Demi keamanan hunian putri, calon penghuni wajib memiliki akun dan mengunggah 2 dokumen identitas sebelum mengunci kamar.</p>' +
+                      '<p style="margin:0 0 12px;font-size:13.5px"><strong>Masuk / Daftar Terlebih Dahulu</strong><br>Demi keamanan hunian putri, calon penghuni wajib memiliki akun dan memverifikasi e-KTP asli sebelum mengunci kamar.</p>' +
                       '<a href="#/masuk" class="btn btn-primary w-full">Masuk / Daftar Sekarang</a>' +
                     '</div>'
                   : (!docsOk
                     ? '<div style="padding:18px;border-radius:12px;background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr);text-align:center">' +
                         '<div style="color:var(--error);margin-bottom:8px">' + GS.icon('lock', 26) + '</div>' +
-                        '<strong style="color:#991B1B;font-size:14.5px">Booking Terkunci — 2 Dokumen Identitas Wajib</strong>' +
-                        '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Ingin lihat lokasi dulu? Anda bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700">Jadwalkan Survey tanpa KTP</a>. Untuk mengunci / Booking kamar, lengkapi <strong>Dokumen 1 (KTP Asli)</strong> &amp; <strong>Dokumen 2 (KTM/Kartu Kerja/Selfie KTP)</strong> terlebih dahulu.</p>' +
+                        '<strong style="color:#991B1B;font-size:14.5px">Booking Terkunci — Verifikasi e-KTP Wajib</strong>' +
+                        '<p style="margin:6px 0 12px;font-size:13px;color:#7F1D1D">Ingin lihat lokasi dulu? Anda bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700">Jadwalkan Survey tanpa KTP</a>. Untuk mengunci / Booking kamar, unggah <strong>Dokumen 1 (Foto e-KTP Asli)</strong> &amp; isi kontak darurat wali terlebih dahulu.</p>' +
                         '<div class="flex gap-xs mb-md" style="justify-content:center;flex-wrap:wrap">' +
-                          '<span class="badge ' + (auth.user.has_ktp ? 'badge-avail' : 'badge-over') + '">Dok 1 (KTP): ' + (auth.user.has_ktp ? 'Lengkap' : 'Belum') + '</span>' +
-                          '<span class="badge ' + (auth.user.has_doc2 ? 'badge-avail' : 'badge-over') + '">Dok 2 (Pendukung): ' + (auth.user.has_doc2 ? 'Lengkap' : 'Belum') + '</span>' +
+                          '<span class="badge ' + (auth.user.has_ktp ? 'badge-avail' : 'badge-over') + '">Dok 1 (e-KTP): ' + (auth.user.has_ktp ? 'Lengkap' : 'Belum') + '</span>' +
                         '</div>' +
-                        '<a href="#/penghuni/profil" class="btn btn-primary w-full">' + GS.icon('shield', 15) + ' Unggah 2 Dokumen Sekarang →</a>' +
+                        '<a href="#/penghuni/profil" class="btn btn-primary w-full">' + GS.icon('shield', 15) + ' Unggah e-KTP Sekarang →</a>' +
                       '</div>'
                     : '<form id="form-booking">' +
                       '<div class="field"><label for="bk-paket">Pilih Paket Sewa</label>' +
@@ -651,13 +650,13 @@
                       '</div>' +
 
                       '<div style="border-top:1px solid var(--outline);padding-top:14px;margin-top:12px">' +
-                        '<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase">' + GS.icon('shield', 13) + ' Identitas &amp; Kontak Darurat (2/2 Dokumen Terverifikasi)</div>' +
-                        '<div class="badge badge-avail mb-sm">' + GS.icon('check', 12) + ' Dokumen 1 (KTP) &amp; Dokumen 2 Tersimpan Aman</div>' +
+                        '<div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase">' + GS.icon('shield', 13) + ' Identitas &amp; Kontak Darurat (e-KTP Terverifikasi)</div>' +
+                        '<div class="badge badge-avail mb-sm">' + GS.icon('check', 12) + ' Dokumen 1 (e-KTP) Tersimpan Aman</div>' +
                         '<div class="form-grid-2">' +
-                          '<div class="field"><label for="bk-wali">Nama Orang Tua / Wali</label><input id="bk-wali" class="input" required placeholder="Nama Ayah/Ibu" value="' + GS.esc(auth.user.nama_wali || '') + '"></div>' +
+                          '<div class="field"><label for="bk-wali">Nama Orang Tua / Wali <span style="color:var(--error)">*Wajib</span></label><input id="bk-wali" class="input" required placeholder="Nama Ayah/Ibu" value="' + GS.esc(auth.user.nama_wali || '') + '"></div>' +
                           '<div class="field"><label for="bk-hub">Hubungan</label><select id="bk-hub" class="select"><option>Ayah</option><option>Ibu</option><option>Wali</option></select></div>' +
                         '</div>' +
-                        '<div class="field"><label for="bk-wa-wali">No. WhatsApp Darurat Wali</label><input id="bk-wa-wali" class="input" required placeholder="08xxxxxxxxxx" value="' + GS.esc(auth.user.no_wa_wali || '') + '"></div>' +
+                        '<div class="field"><label for="bk-wa-wali">No. WhatsApp Darurat Wali <span style="color:var(--error)">*Wajib Lengkap</span></label><input id="bk-wa-wali" type="tel" inputmode="numeric" class="input" required minlength="10" maxlength="16" placeholder="08xxxxxxxxxx (10–14 digit aktif)" value="' + GS.esc(auth.user.no_wa_wali || '') + '"></div>' +
                       '</div>' +
 
                       '<div id="bk-summary" style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin:14px 0;font-size:13px"></div>' +
@@ -764,6 +763,12 @@
 
     form.onsubmit = async function (e) {
       e.preventDefault();
+      const bkWaliWaEl = document.getElementById('bk-wa-wali');
+      if (!GS.isValidWa(bkWaliWaEl.value)) {
+        GS.toast('Nomor WA Darurat Orang Tua / Wali tidak valid! Wajib nomor HP/WA Indonesia lengkap (diawali 08 atau 628, 10–14 digit).', 'error');
+        bkWaliWaEl.focus();
+        return;
+      }
       const btn = document.getElementById('btn-submit-bk');
       btn.disabled = true; btn.textContent = 'Memproses bukti DP...';
       await dpMedia.waitReady();
@@ -877,9 +882,10 @@
       }
       form.onsubmit = async function (e) {
         e.preventDefault();
-        const waVal = GS.normalizeWa(document.getElementById('sv-wa').value);
-        if (!waVal || waVal.length < 9) {
-          GS.toast('Wajib isi Nomor WhatsApp aktif (minimal 9 digit, misal 08xxxxxxxxxx) agar Admin dapat langsung menghubungi Anda.', 'error');
+        const waRaw = document.getElementById('sv-wa').value;
+        const waVal = GS.normalizeWa(waRaw);
+        if (!GS.isValidWa(waRaw)) {
+          GS.toast('Nomor WhatsApp tidak valid! Wajib isi nomor HP/WA Indonesia lengkap (diawali 08 atau 628, 10–14 digit, misal 081234567890).', 'error');
           if (svWaEl) svWaEl.focus();
           return;
         }

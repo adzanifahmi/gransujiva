@@ -16,7 +16,7 @@
     const auth = GS.Store.getAuth();
     const p = (rd && rd.profile) || (auth && auth.user) || {};
     if (p.role === 'Admin') return true;
-    return !!(p.has_complete_docs || (p.has_ktp && p.has_doc2));
+    return !!(p.has_complete_docs || p.has_ktp);
   }
 
   function renderResidentShell_(activeTab, contentHtml) {
@@ -31,7 +31,7 @@
       { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Kwitansi QR', badge: unpaidCnt },
       { id: 'booking', icon: 'calendar', label: 'Booking & Survey Saya', badge: (rd.bookings || []).filter(function (b) { return b.status_booking === 'Menunggu Bayar'; }).length },
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Fasilitas' },
-      { id: 'profil', icon: 'users', label: 'Profil & 2 Dokumen Wajib' },
+      { id: 'profil', icon: 'users', label: 'Profil & Verifikasi e-KTP' },
       { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Pindah' }
     ];
 
@@ -48,7 +48,7 @@
             menus.map(function (m) {
               const isItemLocked = locked && m.id !== 'profil' && m.id !== 'booking';
               return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
-                (isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib unggah 2 dokumen identitas terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda melengkapi 2 dokumen identitas di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
+                (isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib verifikasi foto e-KTP terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda mengunggah foto e-KTP asli di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
                   : 'onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'"') + '>' +
                 '<span class="nav-item-left">' + GS.icon(isItemLocked ? 'lock' : m.icon, 16) + '<span>' + m.label + '</span></span>' +
                 (!isItemLocked && m.badge ? '<span class="nav-badge">' + m.badge + '</span>' : '') +
@@ -73,11 +73,11 @@
               '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
               '<div class="topbar-title-wrap">' +
                 '<div class="topbar-title">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
-                '<div class="topbar-sub">' + (locked ? 'Siap Survey • Lengkapi 2 dokumen untuk Booking' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
+                '<div class="topbar-sub">' + (locked ? 'Siap Survey • Unggah e-KTP untuk Booking' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="topbar-actions">' +
-              (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: 2 Dok)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' 2/2 Dokumen Lengkap</span>')) +
+              (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: e-KTP)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' e-KTP Terverifikasi</span>')) +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Sandi</button>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan" onclick="GS.refreshResident(true)">' + GS.icon('refresh', 15) + '</button>' +
@@ -524,13 +524,13 @@
     });
 
     const body =
-      '<h2 class="font-display mb-md" style="margin:0 0 14px;font-size:24px">Profil Identitas (2 Dokumen Wajib) &amp; Kontak Darurat Wali</h2>' +
+      '<h2 class="font-display mb-md" style="margin:0 0 14px;font-size:24px">Profil Identitas (e-KTP Wajib) &amp; Kontak Darurat Wali</h2>' +
       (locked
         ? '<div style="background:var(--st-over-surf);border:1.5px solid var(--st-over-bdr);border-radius:14px;padding:16px 18px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start">' +
             '<div style="color:var(--error);margin-top:2px">' + GS.icon('lock', 22) + '</div>' +
             '<div>' +
-              '<strong style="color:#991B1B;font-size:14.5px">Lengkapi 2 Dokumen Identitas untuk Booking &amp; Fitur Penghuni</strong>' +
-              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Anda sudah bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700;color:#991B1B">Jadwalkan Survey lokasi</a> tanpa KTP. Untuk <strong>Booking Kamar</strong>, <strong>E-Kontrak</strong>, <strong>Tagihan</strong>, dan <strong>Keluhan</strong>, wajib unggah <strong>Dokumen 1 (Foto e-KTP Asli — nama wajib sama dengan nama akun)</strong> &amp; <strong>Dokumen 2 (KTM / Kartu Kerja / Selfie Pegang KTP)</strong> di bawah ini.</div>' +
+              '<strong style="color:#991B1B;font-size:14.5px">Verifikasi e-KTP untuk Booking &amp; Fitur Penghuni</strong>' +
+              '<div style="font-size:13px;color:#7F1D1D;margin-top:3px">Anda sudah bisa langsung <a href="#/survey" style="text-decoration:underline;font-weight:700;color:#991B1B">Jadwalkan Survey lokasi</a> tanpa KTP. Untuk <strong>Booking Kamar</strong>, <strong>E-Kontrak</strong>, <strong>Tagihan</strong>, dan <strong>Keluhan</strong>, cukup unggah <strong>Dokumen 1 (Foto e-KTP Asli — nama sama dengan nama akun)</strong> dan isi <strong>Kontak Darurat Orang Tua/Wali</strong> lengkap. Dokumen 2 bersifat <strong>opsional</strong>.</div>' +
             '</div>' +
           '</div>' : '') +
       '<div class="split-50-50">' +
@@ -551,7 +551,7 @@
               '<div class="field"><label>Nomor WhatsApp</label><input id="pr-wa" class="input" required placeholder="08xxxxxxxxxx" value="' + GS.esc(p.no_wa || '') + '"></div>' +
             '</div>' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:14px">' +
-              '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' 2 Dokumen Identitas Wajib (Privat — Hanya Admin)</div>' +
+              '<div style="font-size:12px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:10px">' + GS.icon('shield', 13) + ' Dokumen Identitas Penghuni (Privat — Hanya Admin)</div>' +
               '<div class="field">' +
                 '<label>Dokumen 1 (Wajib): Foto e-KTP Asli <span class="badge badge-sand">Scan AI &amp; Isi Otomatis</span> ' + (p.has_ktp ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
                 GS.mediaInputHtml({
@@ -591,10 +591,10 @@
                 '</div>' +
               '</div>' +
               '<div class="field" style="margin-bottom:0">' +
-                '<label>Dokumen 2 (Wajib): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-over">Wajib Diunggah</span>') + '</label>' +
+                '<label>Dokumen 2 (Opsional): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-draft">Opsional</span>') + '</label>' +
                 GS.mediaInputHtml({
                   id: 'pr-doc2', accept: 'image/*,.pdf',
-                  hint: p.has_doc2 ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Wajib unggah/foto dokumen pendukung kedua untuk membuka seluruh fitur.'
+                  hint: p.has_doc2 ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Opsional — boleh dikosongkan. Unggah KTM/kartu kerja/selfie KTP bila ingin melengkapi berkas pendukung.'
                 }) +
               '</div>' +
             '</div>' +
@@ -613,10 +613,10 @@
               '</div>' +
             '</div>' +
             '<div class="form-grid-2">' +
-              '<div class="field"><label>Nama Orang Tua / Wali</label><input id="pr-wali" class="input" required value="' + GS.esc(p.nama_wali || '') + '"></div>' +
+              '<div class="field"><label>Nama Orang Tua / Wali <span style="color:var(--error)">*Wajib</span></label><input id="pr-wali" class="input" required placeholder="Nama lengkap Ayah / Ibu / Wali" value="' + GS.esc(p.nama_wali || '') + '"></div>' +
               '<div class="field"><label>Hubungan</label><input id="pr-hub" class="input" required value="' + GS.esc(p.hubungan_wali || 'Orang Tua') + '"></div>' +
             '</div>' +
-            '<div class="field"><label>No. WA Darurat Orang Tua / Wali</label><input id="pr-wa-wali" class="input" required value="' + GS.esc(p.no_wa_wali || '') + '"></div>' +
+            '<div class="field"><label>No. WA Darurat Orang Tua / Wali <span style="color:var(--error)">*Wajib Lengkap</span></label><input id="pr-wa-wali" type="tel" inputmode="numeric" class="input" required minlength="10" maxlength="16" placeholder="08xxxxxxxxxx (10–14 digit aktif)" value="' + GS.esc(p.no_wa_wali || '') + '"><span class="field-hint">Wajib nomor HP/WA Indonesia aktif &amp; lengkap (diawali 08 atau 628, 10–14 digit). Tidak boleh angka singkat/asal.</span></div>' +
             '<button type="submit" id="btn-pr-save" class="btn btn-primary btn-lg w-full">' + GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan</button>' +
           '</form>' +
         '</div></div>' +
@@ -810,11 +810,32 @@
         return { valid: false, message: (res && res.message) || 'Foto Dokumen 1 ditolak: Wajib unggah foto kartu e-KTP Indonesia asli.' };
       }
     });
-    const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', maxW: 1000, quality: 0.76 });
-    const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', maxW: 1000, quality: 0.76 });
+    const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', guideFrame: 'doc', maxW: 1000, quality: 0.76 });
+    const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', guideFrame: 'vehicle', maxW: 1000, quality: 0.76 });
 
     document.getElementById('form-profile').onsubmit = async function (e) {
       e.preventDefault();
+      const waSelfEl = document.getElementById('pr-wa');
+      const waliNamaEl = document.getElementById('pr-wali');
+      const waWaliEl = document.getElementById('pr-wa-wali');
+      if (!isAdminUser) {
+        if (!GS.isValidWa(waSelfEl.value)) {
+          GS.toast('Nomor WhatsApp Anda tidak valid! Wajib nomor HP/WA Indonesia lengkap (diawali 08 atau 628, 10–14 digit).', 'error');
+          waSelfEl.focus();
+          return;
+        }
+        if (String(waliNamaEl.value || '').trim().length < 2) {
+          GS.toast('Nama Orang Tua / Wali wajib diisi lengkap.', 'error');
+          waliNamaEl.focus();
+          return;
+        }
+        if (!GS.isValidWa(waWaliEl.value)) {
+          GS.toast('Nomor WA Darurat Orang Tua / Wali tidak valid! Wajib nomor HP/WA lengkap (diawali 08 atau 628, 10–14 digit, contoh: 081234567890).', 'error');
+          waWaliEl.focus();
+          return;
+        }
+      }
+
       const btn = document.getElementById('btn-pr-save');
       btn.disabled = true; btn.textContent = 'Memproses file...';
       await Promise.all([ktpMedia.waitReady(), doc2Media.waitReady(), kendMedia.waitReady()]);
@@ -825,11 +846,7 @@
 
       if (!p.has_ktp && !ktpB64) {
         btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
-        return GS.toast('Dokumen 1 (Foto KTP Asli) wajib diunggah!', 'error');
-      }
-      if (!p.has_doc2 && !doc2B64) {
-        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
-        return GS.toast('Dokumen 2 (KTM / Kartu Kerja / Selfie KTP) wajib diunggah!', 'error');
+        return GS.toast('Dokumen 1 (Foto e-KTP Asli) wajib diunggah!', 'error');
       }
 
       btn.textContent = 'Mengunggah ke Drive Privat...';

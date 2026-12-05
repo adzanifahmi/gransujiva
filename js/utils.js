@@ -128,6 +128,13 @@ window.GS = window.GS || {};
     return s;
   };
 
+  GS.isValidWa = function (raw) {
+    const w = GS.normalizeWa(raw);
+    if (!/^628\d{8,12}$/.test(w)) return false;
+    if (/^628(\d)\1{7,}$/.test(w)) return false;
+    return true;
+  };
+
   GS.waLink = function (phone, message) {
     const num = GS.normalizeWa(phone || '6281234567890');
     return 'https://wa.me/' + num + '?text=' + encodeURIComponent(message || 'Halo Admin Grand Sujiva Malang, saya ingin bertanya.');
@@ -879,11 +886,19 @@ window.GS = window.GS || {};
     const maxW = opts.maxW || 1000;
     const quality = opts.quality || 0.78;
     const title = opts.title || 'Ambil Foto dari Kamera';
-    const guideFrame = opts.guideFrame || '';
+    const guideFrame = opts.guideFrame || 'general';
     let capturedDataUrl = '';
 
     const root = document.getElementById('camera-root');
     if (!root) return;
+
+    const guideCfg = guideFrame === 'ktp'
+      ? { cls: 'cam-guide-ktp', txt: 'Posisikan kartu e-KTP penuh di dalam bingkai • Pastikan terang &amp; jelas' }
+      : (guideFrame === 'doc'
+        ? { cls: 'cam-guide-doc', txt: 'Posisikan dokumen / kartu / selfie di dalam bingkai • Pastikan jelas' }
+        : (guideFrame === 'vehicle'
+          ? { cls: 'cam-guide-wide', txt: 'Posisikan kendaraan &amp; plat nomor terlihat jelas di dalam bingkai' }
+          : { cls: 'cam-guide-wide', txt: 'Posisikan objek / bukti transfer jelas di dalam bingkai' }));
 
     root.innerHTML =
       '<div class="cam-backdrop" id="gs-cam-bg">' +
@@ -894,8 +909,8 @@ window.GS = window.GS || {};
           '</div>' +
           '<div class="cam-stage">' +
             '<video id="gs-cam-video" class="cam-video" autoplay playsinline muted></video>' +
-            (guideFrame === 'ktp'
-              ? '<div id="gs-cam-guide" class="cam-guide-wrap"><div class="cam-guide-ktp"></div><div class="cam-guide-label">Posisikan kartu e-KTP di dalam bingkai • Pastikan terang &amp; jelas</div></div>'
+            (guideFrame !== 'none'
+              ? '<div id="gs-cam-guide" class="cam-guide-wrap"><div class="' + guideCfg.cls + '"></div><div class="cam-guide-label">' + guideCfg.txt + '</div></div>'
               : '') +
             '<img id="gs-cam-prev" class="cam-preview hidden" alt="Hasil foto">' +
             '<div id="gs-cam-msg" class="cam-status">Mengaktifkan kamera perangkat...</div>' +

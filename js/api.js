@@ -556,7 +556,7 @@
             if (data.ktp_base64) { me.has_ktp = true; me.url_ktp_ktm = data.ktp_base64; }
             if (data.doc2_base64) { me.has_doc2 = true; me.url_doc2 = data.doc2_base64; }
             if (data.kendaraan_base64) { me.has_kendaraan = true; me.url_foto_kendaraan = data.kendaraan_base64; }
-            me.has_complete_docs = !!(me.has_ktp && me.has_doc2);
+            me.has_complete_docs = !!me.has_ktp;
             saveDemo_(db);
           }
           return { success: true, data: { updated: true, profile: me }, message: 'Profil, dokumen & info kendaraan tersimpan!' };

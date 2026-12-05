@@ -1359,12 +1359,13 @@
       permBanner +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
-        const docCount = (u.has_ktp ? 1 : 0) + (u.has_doc2 ? 1 : 0);
         const docBadge = u.role === 'Admin'
           ? (u.can_delete_user
               ? '<span class="badge badge-avail">✓ Admin • Boleh Hapus Akun</span>'
               : '<span class="badge badge-draft">Admin Standar (Tanpa Hapus)</span>')
-          : (docCount === 2 ? '<span class="badge badge-avail">✓ 2/2 Dokumen</span>' : (docCount === 1 ? '<span class="badge badge-hold">1/2 Kurang 1 Dok</span>' : '<span class="badge badge-over">0/2 Belum Upload</span>'));
+          : (u.has_ktp
+              ? '<span class="badge badge-avail">✓ e-KTP Terverifikasi</span>' + (u.has_doc2 ? ' <span class="badge badge-sand">+Dok 2</span>' : '')
+              : '<span class="badge badge-over">Belum Upload e-KTP</span>');
         const vehInfo = u.role !== 'Admin' && (u.plat_nomor || u.has_kendaraan)
           ? '<div style="margin-top:4px">' +
               (u.plat_nomor ? '<span class="badge badge-sand" style="font-family:monospace">Plat: ' + GS.esc(u.plat_nomor) + '</span> ' : '') +
