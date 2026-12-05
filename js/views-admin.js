@@ -183,12 +183,21 @@
     (map[menu] || renderAdmPantauan_)(container, adm);
   };
 
+  function getExpiringContractsH7_(adm) {
+    return (adm.contracts || []).filter(function (c) {
+      if (c.status_kontrak === 'Selesai') return false;
+      const d = GS.calendarDayDiff(c.tgl_selesai);
+      return d !== null && d <= 7;
+    });
+  }
+
   // ==========================================================================
   // MENU 1: PANTAUAN (KPI + 1-KLIK LUNAS)
   // ==========================================================================
   function renderAdmPantauan_(el, adm) {
     const k = adm.kpi || {};
     const unpaid = (adm.bills || []).filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; });
+    const expH7 = getExpiringContractsH7_(adm);
     el.innerHTML =
       '<div class="kpi-grid">' +
         '<div class="kpi-card kpi-navy">' +
@@ -217,6 +226,25 @@
           '</div>' +
         '</div>' +
       '</div>' +
+
+      (expH7.length
+        ? '<div style="background:linear-gradient(135deg,#FBF7EE,#F5EEDB);border:1.5px solid #C6A463;border-radius:14px;padding:14px 18px;margin-top:16px">' +
+            '<div class="flex items-center justify-between flex-wrap gap-sm">' +
+              '<strong style="color:#8B6B2B;font-size:15px">' + GS.icon('clock', 15) + ' Konfirmasi H-7 Berakhir Masa Sewa (' + expH7.length + ' Penghuni)</strong>' +
+              '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admSetBillTab(\'due\');location.hash=\'#/admin/tagihan\'">Buka Tab H-7 / H-0 →</button>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-xs" style="margin-top:10px">' +
+              expH7.map(function (c) {
+                const d = GS.calendarDayDiff(c.tgl_selesai);
+                const tag = d <= 0 ? 'H-0 / Lewat' : ('H-' + d);
+                return '<div style="background:#fff;border:1px solid var(--outline);border-radius:10px;padding:8px 12px;font-size:12.5px;display:flex;align-items:center;gap:8px">' +
+                  '<span><strong>Kmr ' + GS.esc(c.no_kamar) + '</strong> • ' + GS.esc(c.nama_penghuni) + ' <span class="badge ' + (d <= 0 ? 'badge-over' : 'badge-hold') + '">' + tag + '</span></span>' +
+                  '<button type="button" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A;height:26px;padding:0 9px;font-size:11.5px" onclick="GS.admWaConfirmRenew(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('phone', 12) + ' WA</button>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+          '</div>'
+        : '') +
 
       '<div class="unpaid-panel">' +
         '<div class="flex items-center justify-between flex-wrap gap-sm">' +
@@ -1256,6 +1284,13 @@
   function renderAdmTagihan_(el, adm) {
     const bills = adm.bills || [];
     const isDueSoon = function (b) { if (b.status_bayar === 'Lunas' || b.status_bayar === 'Dibatalkan') return false; const d = GS.daysUntil(b.jatuh_tempo); return d !== null && d <= 7; };
+    const allExpH7 = getExpiringContractsH7_(adm);
+    const filteredExpH7 = allExpH7.filter(function (c) {
+      if (!admState.billSearch) return true;
+      const hay = (c.id_kontrak + ' ' + c.no_kamar + ' ' + c.nama_penghuni + ' ' + c.nama_paket).toLowerCase();
+      return hay.indexOf(admState.billSearch.toLowerCase()) !== -1;
+    });
+    const dueBillsCnt = bills.filter(isDueSoon).length;
     const filtered = bills.filter(function (b) {
       if (admState.billTab === 'due' && !isDueSoon(b)) return false;
       if (admState.billTab === 'verify' && b.status_bayar !== 'Menunggu Verifikasi') return false;
@@ -1269,6 +1304,36 @@
       return true;
     });
 
+    const expH7PanelHtml = ((admState.billTab === 'due' || admState.billTab === 'all') && filteredExpH7.length)
+      ? '<div class="card mb-md" style="border:1.5px solid #C6A463;overflow:hidden">' +
+          '<div style="padding:11px 16px;background:linear-gradient(135deg,#FBF7EE,#F5EEDB);border-bottom:1px solid #E5D4A8;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">' +
+            '<div style="font-weight:700;font-size:13.5px;color:#7C5D22">' + GS.icon('clock', 14) + ' Konfirmasi Perpanjangan — Masa Sewa Berakhir H-7 / H-0 (' + filteredExpH7.length + ' Penghuni)</div>' +
+            '<span class="text-muted" style="font-size:11.5px">Muncul otomatis walau tagihan bulan ini Rp 0 agar Admin dapat menanyakan perpanjangan via WA.</span>' +
+          '</div>' +
+          '<div class="table-wrap" style="border:none;border-radius:0;box-shadow:none"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Paket &amp; Tarif Flat</th><th>Berakhir</th><th>Status</th><th>Aksi Konfirmasi</th></tr></thead><tbody>' +
+            filteredExpH7.map(function (c) {
+              const d = GS.calendarDayDiff(c.tgl_selesai);
+              const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
+              const rate = Number(c.harga_flat_bulanan) || (rm ? (rm.is_promo_aktif && rm.harga_promo > 0 ? rm.harga_promo : rm.harga_asli) : 0);
+              const pill = d <= 0
+                ? ' <span class="badge badge-over">' + (d === 0 ? 'Hari Terakhir (H-0)' : ('Lewat ' + Math.abs(d) + ' hari')) + '</span>'
+                : ' <span class="badge badge-hold">H-' + d + ' (' + d + ' hari lagi)</span>';
+              return '<tr>' +
+                '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong> — ' + GS.esc(c.nama_penghuni) + '<br><span class="text-muted" style="font-size:11px">' + GS.esc(c.id_kontrak) + '</span></td>' +
+                '<td>' + GS.esc(c.nama_paket) + (rate > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(rate) + '/bln</span>' : '') + '</td>' +
+                '<td><strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + pill + '</td>' +
+                '<td>' + GS.statusBadge(c.status_kontrak) + '</td>' +
+                '<td><div class="flex gap-xs flex-wrap">' +
+                  '<button type="button" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A" onclick="GS.admWaConfirmRenew(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('phone', 13) + ' WA Tanya Perpanjang</button>' +
+                  '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admQuickRenewPrompt(\'' + GS.esc(c.id_kontrak) + '\')">+ Perpanjang &amp; Tagih</button>' +
+                  '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'COMPLETE_MOVEOUT\')">Check-out</button>' +
+                '</div></td>' +
+              '</tr>';
+            }).join('') +
+          '</tbody></table></div>' +
+        '</div>'
+      : '';
+
     el.innerHTML =
       '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
         '<div class="flex gap-xs flex-wrap">' +
@@ -1280,7 +1345,7 @@
       '<div class="tabs">' +
         [
           ['all', 'Semua', bills.length],
-          ['due', 'Jatuh Tempo H-7 / H-0', bills.filter(isDueSoon).length],
+          ['due', 'Jatuh Tempo H-7 / H-0', dueBillsCnt + allExpH7.length],
           ['verify', 'Verifikasi Bukti', bills.filter(function (b) { return b.status_bayar === 'Menunggu Verifikasi'; }).length],
           ['unpaid', 'Belum Lunas', bills.filter(function (b) { return b.status_bayar === 'Belum Lunas'; }).length],
           ['paid', 'Lunas', bills.filter(function (b) { return b.status_bayar === 'Lunas'; }).length],
@@ -1289,7 +1354,10 @@
           return '<button type="button" class="tab-btn ' + (admState.billTab === t[0] ? 'active' : '') + '" onclick="GS.admSetBillTab(\'' + t[0] + '\')">' + t[1] + ' <span class="tab-count">' + t[2] + '</span></button>';
         }).join('') +
       '</div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Periode &amp; Jenis</th><th>Nominal</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      expH7PanelHtml +
+      (!filtered.length && admState.billTab === 'due' && filteredExpH7.length
+        ? ''
+        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Periode &amp; Jenis</th><th>Nominal</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       filtered.map(function (b) {
         const isCanc = b.status_bayar === 'Dibatalkan';
         const isPaid = b.status_bayar === 'Lunas';
@@ -1311,10 +1379,67 @@
               ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('close', 13) + ' Batal</button>'
               : '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\', true)">' + GS.icon('trash', 13) + ' Hapus</button>') +
           '</div></td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div>');
 
-    document.getElementById('adm-bill-q').oninput = function (e) { admState.billSearch = e.target.value; GS.renderAdminPanel('tagihan'); };
+    const qEl = document.getElementById('adm-bill-q');
+    if (qEl) {
+      qEl.oninput = function (e) {
+        const pos = qEl.selectionStart;
+        admState.billSearch = e.target.value;
+        GS.renderAdminPanel('tagihan');
+        const nextEl = document.getElementById('adm-bill-q');
+        if (nextEl) { nextEl.focus(); try { nextEl.setSelectionRange(pos, pos); } catch (er) {} }
+      };
+    }
   }
+  GS.admWaConfirmRenew = function (idKontrak) {
+    const adm = getAdm_();
+    const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (!c) return;
+    const u = (adm.users || []).find(function (x) { return x.id_user === c.id_user || String(x.no_kamar_aktif) === String(c.no_kamar); }) || {};
+    const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
+    const rate = Number(c.harga_flat_bulanan) || (rm ? (rm.is_promo_aktif && rm.harga_promo > 0 ? rm.harga_promo : rm.harga_asli) : 0);
+    const d = GS.calendarDayDiff(c.tgl_selesai);
+    const waktuTxt = d > 0 ? (d + ' hari lagi (' + GS.fmtDate(c.tgl_selesai) + ')') : (d === 0 ? ('hari ini (' + GS.fmtDate(c.tgl_selesai) + ')') : ('pada ' + GS.fmtDate(c.tgl_selesai)));
+    const msg = 'Halo Kak ' + c.nama_penghuni + ', pengingat ramah dari Manajemen Grand Sujiva. Masa sewa Kamar ' + c.no_kamar + ' akan berakhir ' + waktuTxt + '. Apakah berencana diperpanjang' + (rate > 0 ? (' (tarif flat tetap ' + GS.rp(rate) + '/bulan)') : '') + ' atau check-out ya Kak? Mohon konfirmasinya agar kami bisa bantu siapkan. Terima kasih!';
+    window.open(GS.waLink(u.no_wa || adm.settings.WA_ADMIN, msg), '_blank');
+  };
+  GS.admQuickRenewPrompt = function (idKontrak) {
+    const adm = getAdm_();
+    const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (!c) return;
+    const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
+    const rate = Number(c.harga_flat_bulanan) || (rm ? (rm.is_promo_aktif && rm.harga_promo > 0 ? rm.harga_promo : rm.harga_asli) : 1500000);
+    GS.openModal(
+      'Perpanjang & Terbitkan Tagihan — Kamar ' + c.no_kamar,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>' + GS.esc(c.nama_penghuni) + '</strong> • Kamar ' + GS.esc(c.no_kamar) + '</div>' +
+        '<div class="text-muted">Kontrak saat ini berakhir: <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong> • Tarif Flat: <strong>' + GS.rp(rate) + '/bln</strong></div>' +
+      '</div>' +
+      '<div class="field"><label>Durasi Perpanjangan</label><select id="qr-dur" class="select">' +
+        [1, 3, 6, 12].map(function (m) {
+          return '<option value="' + m + '">' + m + ' Bulan — Total ' + GS.rp(rate * m) + ' (Harga Flat)</option>';
+        }).join('') +
+      '</select></div>' +
+      '<div class="field-hint">Sistem akan langsung memperpanjang tanggal kontrak dan menerbitkan tagihan perpanjangan otomatis di Portal Penghuni.</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-qr-go">' + GS.icon('check', 15) + ' Perpanjang &amp; Terbitkan Tagihan</button>'
+    );
+    document.getElementById('btn-qr-go').onclick = async function () {
+      const dur = Number(document.getElementById('qr-dur').value) || 1;
+      const btn = this;
+      btn.disabled = true; btn.textContent = 'Memproses...';
+      const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'APPROVE_RENEWAL', durasi_bulan: dur });
+      GS.closeModal();
+      if (res.success) {
+        GS.toast(res.message || 'Perpanjangan & tagihan berhasil diterbitkan!', 'success');
+        await GS.refreshAdmin(true);
+        GS.renderAdminPanel('tagihan');
+      } else {
+        GS.toast(res.message || 'Gagal memperpanjang kontrak.', 'error');
+      }
+    };
+  };
   GS.admSetBillTab = function (t) { admState.billTab = t; GS.renderAdminPanel('tagihan'); };
   GS.admOpenReceipt = function (id) { const b = (getAdm_().bills || []).find(function (x) { return x.id_tagihan === id; }); if (b) GS.openReceiptModal(b); };
   GS.admCancelBill = function (idTagihan, forcePermanent) {

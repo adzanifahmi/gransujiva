@@ -142,6 +142,23 @@
         '</div>' +
       '</div>' +
 
+      // Pengingat H-7 Masa Sewa Berakhir (Konfirmasi Perpanjangan / Pindah)
+      ((k && !notStartedYet && daysLeft !== null && daysLeft <= 7)
+        ? '<div style="background:linear-gradient(135deg,#FBF7EE,#F5EEDB);border:1.5px solid #C6A463;border-radius:14px;padding:14px 16px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
+            '<div style="font-size:13px;color:#3E331A">' +
+              '<strong style="color:#8B6B2B;font-size:14px">' + GS.icon('clock', 14) + ' Pengingat Masa Sewa Kamar ' + GS.esc(k.no_kamar) + '</strong><br>' +
+              (daysLeft > 0
+                ? ('Masa sewa Anda akan berakhir <strong>' + daysLeft + ' hari lagi (' + GS.fmtDate(k.tgl_selesai) + ')</strong>. ')
+                : ('Masa sewa Anda telah jatuh tempo pada <strong>' + GS.fmtDate(k.tgl_selesai) + '</strong>. ')) +
+              'Silakan konfirmasi apakah ingin memperpanjang hunian' + (Number(k.harga_flat_bulanan || rd.profile.harga_flat_bulanan) > 0 ? (' (tarif flat tetap <strong>' + GS.rp(k.harga_flat_bulanan || rd.profile.harga_flat_bulanan) + '/bln</strong>)') : '') + ' atau check-out.' +
+            '</div>' +
+            '<div class="flex gap-xs flex-wrap">' +
+              '<a href="#/penghuni/perpanjangan" class="btn btn-primary btn-sm">Ajukan Perpanjang / Pindah</a>' +
+              '<a href="https://wa.me/6281333665524?text=' + encodeURIComponent('Halo Bu Ella, saya ' + (rd.profile.nama_lengkap || '') + ' (Kamar ' + k.no_kamar + ') ingin konfirmasi terkait perpanjangan masa sewa.') + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A">' + GS.icon('phone', 13) + ' WA Bu Ella</a>' +
+            '</div>' +
+          '</div>'
+        : '') +
+
       // Pengumuman
       ((rd.pengumuman && rd.pengumuman.length)
         ? '<div class="notice-strip mt-md">' +
