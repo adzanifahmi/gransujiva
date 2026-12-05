@@ -214,7 +214,7 @@
               '<span class="badge ' + (String(r.ukuran).indexOf('3,5') > -1 ? 'badge-promo' : 'badge-sand') + '">' + GS.esc(r.ukuran) + '</span>' +
             '</div>' +
           '</div>' +
-          '<div class="room-fas">' + GS.esc(r.fasilitas) + '</div>' +
+          '<div class="room-fas">' + GS.esc(GS.roomFacilitySummary(r.fasilitas)) + '</div>' +
           '<div class="room-price-row">' +
             (isOcc
               ? '<div class="text-muted" style="font-size:12.5px;font-weight:600">Unit Sedang Dihuni</div>'
@@ -747,12 +747,9 @@
       return list;
     }
     let paketList = ensureMonthlyPaket_(getActivePakets_(pub));
-    const fasKamarList = (Array.isArray(s.FASILITAS_KAMAR) && s.FASILITAS_KAMAR.length)
-      ? s.FASILITAS_KAMAR
-      : ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
-    const fasBersamaList = (Array.isArray(s.FASILITAS_BERSAMA) && s.FASILITAS_BERSAMA.length)
-      ? s.FASILITAS_BERSAMA
-      : ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
+    const parsedFas = GS.parseRoomFacilities(room.fasilitas);
+    const fasKamarList = parsedFas.kamar;
+    const fasBersamaList = parsedFas.publik;
     const defaultStart = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
     const html = renderPublicHeader_('detail') +

@@ -217,6 +217,40 @@ window.GS = window.GS || {};
     });
   };
 
+  GS.DEFAULT_FAS_KAMAR = ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
+  GS.DEFAULT_FAS_PUBLIK = ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
+
+  GS.parseRoomFacilities = function (raw) {
+    const s = String(raw || '');
+    const idx = s.indexOf('||FAS:');
+    if (idx > -1) {
+      try {
+        const obj = JSON.parse(s.slice(idx + 6));
+        return {
+          kamar: Array.isArray(obj.kamar) ? obj.kamar : GS.DEFAULT_FAS_KAMAR.slice(),
+          publik: Array.isArray(obj.publik) ? obj.publik : GS.DEFAULT_FAS_PUBLIK.slice()
+        };
+      } catch (e) {}
+    }
+    return {
+      kamar: GS.DEFAULT_FAS_KAMAR.slice(),
+      publik: GS.DEFAULT_FAS_PUBLIK.slice()
+    };
+  };
+
+  GS.encodeRoomFacilities = function (kamarArr, publikArr) {
+    const k = Array.isArray(kamarArr) ? kamarArr.filter(Boolean) : [];
+    const p = Array.isArray(publikArr) ? publikArr.filter(Boolean) : [];
+    const summary = k.length ? ('Full Fasilitas (' + k.join(', ') + ')') : 'Fasilitas Standar';
+    return summary + ' ||FAS:' + JSON.stringify({ kamar: k, publik: p });
+  };
+
+  GS.roomFacilitySummary = function (raw) {
+    const s = String(raw || '');
+    const idx = s.indexOf('||FAS:');
+    return (idx > -1 ? s.slice(0, idx) : s).trim();
+  };
+
   GS.formatPaketAuto = function (p) {
     const dur = Math.max(1, Number(p && p.durasi_bulan) || 1);
     const asli = Math.max(0, Number(p && p.harga_asli) || 0);

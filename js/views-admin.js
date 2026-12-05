@@ -593,6 +593,108 @@
 
   GS.admSetRoomView = function (v) { admState.roomView = v; GS.renderAdminPanel('kamar'); };
 
+  // Picker Tombol Toggle Fasilitas Kamar & Fasilitas Publik (Klik Aktif / Nonaktif + Tambah Custom)
+  function bindFacilityPicker_(containerId, initialRaw) {
+    let parsed = GS.parseRoomFacilities(initialRaw);
+    let selKamar = parsed.kamar.slice();
+    let selPublik = parsed.publik.slice();
+    const extraKamar = selKamar.filter(function (x) { return GS.DEFAULT_FAS_KAMAR.indexOf(x) === -1; });
+    const extraPublik = selPublik.filter(function (x) { return GS.DEFAULT_FAS_PUBLIK.indexOf(x) === -1; });
+
+    function allKamar_() { return GS.DEFAULT_FAS_KAMAR.concat(extraKamar); }
+    function allPublik_() { return GS.DEFAULT_FAS_PUBLIK.concat(extraPublik); }
+
+    function render_() {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      const chipStyle = function (on, isPub) {
+        if (on) {
+          return isPub
+            ? 'background:#DCFCE7;color:#166534;border:1.5px solid #16A34A;font-weight:700'
+            : 'background:var(--primary);color:#fff;border:1.5px solid var(--primary);font-weight:700';
+        }
+        return 'background:#fff;color:var(--muted);border:1px dashed var(--outline-input);font-weight:500;opacity:0.78';
+      };
+      wrap.innerHTML =
+        '<div class="field" style="margin-bottom:12px">' +
+          '<label>Fasilitas Kamar <span class="text-muted" style="font-weight:400">(klik tombol untuk aktif/nonaktif)</span></label>' +
+          '<div class="flex flex-wrap gap-xs" style="margin-bottom:8px">' +
+            allKamar_().map(function (name) {
+              const on = selKamar.indexOf(name) > -1;
+              return '<button type="button" data-fk="' + GS.esc(name) + '" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;' + chipStyle(on, false) + '">' +
+                (on ? '✓ ' : '+ ') + GS.esc(name) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="flex gap-xs">' +
+            '<input type="text" id="' + containerId + '-addk" class="input" style="height:34px;font-size:12.5px" placeholder="Tambah fasilitas kamar lain (misal: Balkon)...">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="' + containerId + '-btnk">+ Tambah</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field" style="margin-bottom:12px">' +
+          '<label>Fasilitas Bersama / Publik <span class="text-muted" style="font-weight:400">(klik tombol untuk aktif/nonaktif)</span></label>' +
+          '<div class="flex flex-wrap gap-xs" style="margin-bottom:8px">' +
+            allPublik_().map(function (name) {
+              const on = selPublik.indexOf(name) > -1;
+              return '<button type="button" data-fp="' + GS.esc(name) + '" style="padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;' + chipStyle(on, true) + '">' +
+                (on ? '✓ ' : '+ ') + GS.esc(name) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="flex gap-xs">' +
+            '<input type="text" id="' + containerId + '-addp" class="input" style="height:34px;font-size:12.5px" placeholder="Tambah fasilitas publik lain (misal: Rooftop)...">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="' + containerId + '-btnp">+ Tambah</button>' +
+          '</div>' +
+        '</div>';
+
+      wrap.querySelectorAll('[data-fk]').forEach(function (b) {
+        b.onclick = function () {
+          const v = b.getAttribute('data-fk');
+          const i = selKamar.indexOf(v);
+          if (i > -1) selKamar.splice(i, 1); else selKamar.push(v);
+          render_();
+        };
+      });
+      wrap.querySelectorAll('[data-fp]').forEach(function (b) {
+        b.onclick = function () {
+          const v = b.getAttribute('data-fp');
+          const i = selPublik.indexOf(v);
+          if (i > -1) selPublik.splice(i, 1); else selPublik.push(v);
+          render_();
+        };
+      });
+      const btnK = document.getElementById(containerId + '-btnk');
+      if (btnK) btnK.onclick = function () {
+        const inp = document.getElementById(containerId + '-addk');
+        const v = String((inp && inp.value) || '').trim();
+        if (!v) return;
+        if (allKamar_().indexOf(v) === -1) extraKamar.push(v);
+        if (selKamar.indexOf(v) === -1) selKamar.push(v);
+        render_();
+      };
+      const btnP = document.getElementById(containerId + '-btnp');
+      if (btnP) btnP.onclick = function () {
+        const inp = document.getElementById(containerId + '-addp');
+        const v = String((inp && inp.value) || '').trim();
+        if (!v) return;
+        if (allPublik_().indexOf(v) === -1) extraPublik.push(v);
+        if (selPublik.indexOf(v) === -1) selPublik.push(v);
+        render_();
+      };
+    }
+
+    render_();
+    return {
+      setFromRaw: function (raw) {
+        parsed = GS.parseRoomFacilities(raw);
+        selKamar = parsed.kamar.slice();
+        selPublik = parsed.publik.slice();
+        selKamar.forEach(function (x) { if (allKamar_().indexOf(x) === -1) extraKamar.push(x); });
+        selPublik.forEach(function (x) { if (allPublik_().indexOf(x) === -1) extraPublik.push(x); });
+        render_();
+      },
+      getEncoded: function () { return GS.encodeRoomFacilities(selKamar, selPublik); }
+    };
+  }
+
   // Pengaturan Massal per Lantai (1-Klik Terapkan Harga, Ukuran, Fasilitas, Deskripsi & Foto ke Seluruh Lantai)
   GS.admBulkFloor = function (defaultLantai) {
     const adm = getAdm_();
@@ -636,8 +738,8 @@
         '</div>' +
 
         '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
-          '<label class="flex items-center gap-sm mb-sm" style="cursor:pointer"><input id="bf-chk-desc" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary)"> <strong>3. Terapkan Fasilitas &amp; Deskripsi Kamar</strong></label>' +
-          '<div class="field"><label>Fasilitas</label><textarea id="bf-fas" class="textarea">' + GS.esc(sample.fasilitas || '') + '</textarea></div>' +
+          '<label class="flex items-center gap-sm mb-sm" style="cursor:pointer"><input id="bf-chk-desc" type="checkbox" checked style="width:17px;height:17px;accent-color:var(--primary)"> <strong>3. Terapkan Fasilitas Kamar, Fasilitas Publik &amp; Deskripsi</strong></label>' +
+          '<div id="bf-fas-picker"></div>' +
           '<div class="field" style="margin-bottom:0"><label>Deskripsi Kamar</label><textarea id="bf-desk" class="textarea">' + GS.esc(sample.deskripsi || '') + '</textarea></div>' +
         '</div>' +
 
@@ -692,6 +794,7 @@
       });
     }
     renderBfPhotos_();
+    const bfFasPicker = bindFacilityPicker_('bf-fas-picker', sample.fasilitas || '');
 
     // Saat pindah pilihan lantai, muat nilai awal dari kamar pertama di lantai tersebut
     document.getElementById('bf-lt').onchange = function () {
@@ -701,7 +804,7 @@
       document.getElementById('bf-promo').value = sm.harga_promo || 1700000;
       document.getElementById('bf-ispromo').checked = !!sm.is_promo_aktif;
       document.getElementById('bf-uk').value = sm.ukuran || '3 x 4 m';
-      document.getElementById('bf-fas').value = sm.fasilitas || '';
+      bfFasPicker.setFromRaw(sm.fasilitas || '');
       document.getElementById('bf-desk').value = sm.deskripsi || '';
       currentFotos.length = 0;
       if (Array.isArray(sm.fotos)) sm.fotos.forEach(function (u) { currentFotos.push(u); });
@@ -741,7 +844,7 @@
         harga_promo: Number(document.getElementById('bf-promo').value),
         is_promo_aktif: document.getElementById('bf-ispromo').checked,
         ukuran: document.getElementById('bf-uk').value.trim(),
-        fasilitas: document.getElementById('bf-fas').value,
+        fasilitas: bfFasPicker.getEncoded(),
         deskripsi: document.getElementById('bf-desk').value,
         fotos: currentFotos.slice(),
         new_photos_base64: newPhotos.slice()
@@ -807,7 +910,7 @@
           '<div class="field"><label>Harga Promo (/bln)</label><input id="er-promo" type="number" class="input" value="' + r.harga_promo + '"></div>' +
         '</div>' +
         '<label class="flex items-center gap-sm mb-md" style="cursor:pointer"><input id="er-ispromo" type="checkbox" ' + (r.is_promo_aktif ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:var(--primary)"> <strong>Aktifkan Tampilan Harga Promo (Coret Harga Asli)</strong></label>' +
-        '<div class="field"><label>Fasilitas</label><textarea id="er-fas" class="textarea">' + GS.esc(r.fasilitas) + '</textarea></div>' +
+        '<div id="er-fas-picker"></div>' +
         '<div class="field"><label>Deskripsi Kamar</label><textarea id="er-desk" class="textarea">' + GS.esc(r.deskripsi) + '</textarea></div>' +
         '<div class="field">' +
           '<label>Galeri Foto Kamar <span id="er-p-cnt" class="text-muted" style="font-weight:500"></span></label>' +
@@ -879,6 +982,7 @@
       });
     }
     renderRoomPhotos_();
+    const erFasPicker = bindFacilityPicker_('er-fas-picker', r.fasilitas || '');
 
     document.getElementById('er-btn-file').onclick = function () { document.getElementById('er-photos').click(); };
     document.getElementById('er-btn-cam').onclick = function () {
@@ -909,7 +1013,7 @@
         harga_asli: Number(document.getElementById('er-asli').value),
         harga_promo: Number(document.getElementById('er-promo').value),
         is_promo_aktif: document.getElementById('er-ispromo').checked,
-        fasilitas: document.getElementById('er-fas').value,
+        fasilitas: erFasPicker.getEncoded(),
         deskripsi: document.getElementById('er-desk').value,
         fotos: currentFotos.slice(),
         new_photos_base64: newPhotos.slice()
@@ -2343,33 +2447,18 @@
   function renderAdmTatib_(el, adm) {
     const s = adm.settings || {};
     const rules = Array.isArray(s.TATA_TERTIB) ? s.TATA_TERTIB.join('\n') : '';
-    const defFasKamar = ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
-    const defFasBersama = ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
-    const fasKamarTxt = (Array.isArray(s.FASILITAS_KAMAR) && s.FASILITAS_KAMAR.length ? s.FASILITAS_KAMAR : defFasKamar).join('\n');
-    const fasBersamaTxt = (Array.isArray(s.FASILITAS_BERSAMA) && s.FASILITAS_BERSAMA.length ? s.FASILITAS_BERSAMA : defFasBersama).join('\n');
     el.innerHTML = '<div class="card"><div class="card-body"><form id="form-tatib">' +
-      '<h3 style="margin:0 0 12px">Tata Tertib, Lokasi &amp; Fasilitas Kamar (Sinkron ke Situs &amp; E-Kontrak)</h3>' +
+      '<h3 style="margin:0 0 12px">Tata Tertib &amp; Lokasi (Sinkron ke Landing Page &amp; E-Kontrak)</h3>' +
       '<div class="field"><label>Alamat Lengkap Properti</label><input id="tt-al" class="input" value="' + GS.esc(s.ALAMAT || '') + '"></div>' +
       '<div class="form-grid-2"><div class="field"><label>URL Google Maps Embed (iframe)</label><input id="tt-em" class="input" placeholder="Kosongkan agar otomatis dari alamat, atau tempel kode Embed Google Maps" value="' + GS.esc(s.MAPS_EMBED_URL || '') + '"><span class="field-hint">Bisa kosong (otomatis pakai alamat) atau tempel URL/kode <code>&lt;iframe&gt;</code> dari menu Bagikan → Sematkan peta.</span></div><div class="field"><label>Link Google Maps (Tombol Buka di App)</label><input id="tt-lk" class="input" placeholder="https://maps.app.goo.gl/..." value="' + GS.esc(s.MAPS_LINK_URL || '') + '"></div></div>' +
-      '<div class="form-grid-2">' +
-        '<div class="field"><label>Fasilitas Lengkap Kamar <span class="text-muted" style="font-weight:400">(1 baris = 1 label)</span></label><textarea id="tt-fk" class="textarea" style="min-height:170px">' + GS.esc(fasKamarTxt) + '</textarea></div>' +
-        '<div class="field"><label>Fasilitas Bersama &amp; Keamanan <span class="text-muted" style="font-weight:400">(1 baris = 1 label)</span></label><textarea id="tt-fb" class="textarea" style="min-height:170px">' + GS.esc(fasBersamaTxt) + '</textarea></div>' +
-      '</div>' +
       '<div class="field"><label>Daftar Butir Tata Tertib (1 baris = 1 poin peraturan)</label><textarea id="tt-ru" class="textarea" style="min-height:180px">' + GS.esc(rules) + '</textarea></div>' +
-      '<button type="submit" class="btn btn-primary">Simpan Tata Tertib, Lokasi &amp; Fasilitas</button></form></div></div>';
+      '<button type="submit" class="btn btn-primary">Simpan Tata Tertib &amp; Lokasi</button></form></div></div>';
     document.getElementById('form-tatib').onsubmit = async function (e) {
       e.preventDefault();
-      const splitLines_ = function (id) { return document.getElementById(id).value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); };
-      const payload = {
-        ALAMAT: document.getElementById('tt-al').value,
-        MAPS_EMBED_URL: document.getElementById('tt-em').value,
-        MAPS_LINK_URL: document.getElementById('tt-lk').value,
-        FASILITAS_KAMAR: splitLines_('tt-fk'),
-        FASILITAS_BERSAMA: splitLines_('tt-fb'),
-        TATA_TERTIB: splitLines_('tt-ru')
-      };
+      const list = document.getElementById('tt-ru').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+      const payload = { ALAMAT: document.getElementById('tt-al').value, MAPS_EMBED_URL: document.getElementById('tt-em').value, MAPS_LINK_URL: document.getElementById('tt-lk').value, TATA_TERTIB: list };
       Object.assign(adm.settings, payload);
-      GS.toast('Menyimpan tata tertib, lokasi & fasilitas...', 'info');
+      GS.toast('Menyimpan tata tertib & lokasi...', 'info');
       const res = await GS.api('adminSaveSettings', payload);
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
