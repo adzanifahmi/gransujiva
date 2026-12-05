@@ -382,7 +382,7 @@ window.GS = window.GS || {};
               '</div>' +
               '<div class="idcard-meta-grid">' +
                 '<div><div class="idcard-lbl">Tempat / Tgl Lahir</div><div class="idcard-val"' + (allowEye ? ' id="idc-ttl"' : '') + '>' + GS.esc(opts.ttl || '-') + '</div></div>' +
-                '<div><div class="idcard-lbl">Masa Keanggotaan</div><div class="idcard-val"' + (allowEye ? ' id="idc-valid"' : '') + '>' + GS.esc(opts.validTxt || 'Aktif') + '</div></div>' +
+                '<div><div class="idcard-lbl">Keanggotaan</div><div class="idcard-val"' + (allowEye ? ' id="idc-valid"' : '') + '>' + GS.esc(opts.validTxt || 'Aktif') + '</div></div>' +
                 '<div><div class="idcard-lbl">Domisili e-KTP</div><div class="idcard-val"' + (allowEye ? ' id="idc-dom"' : '') + '>' + GS.esc(opts.domisili || 'Terdaftar di Grand Sujiva') + '</div></div>' +
                 '<div><div class="idcard-lbl">Kendaraan / Plat</div><div class="idcard-val"' + (allowEye ? ' id="idc-plat"' : '') + '>' + GS.esc(opts.plat || 'Tidak ada') + '</div></div>' +
               '</div>' +
@@ -551,19 +551,19 @@ window.GS = window.GS || {};
     fitText_('NOMOR INDUK KEPENDUDUKAN (NIK)', 46, 294, leftMax, '700 16px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.88)');
     fitText_(opts.nikDisplay || 'BELUM TERPINDAI', 46, 318, leftMax, '700 29px Consolas, "Courier New", monospace', '#F5E6C4');
 
-    // Grid 2x2 info detail
-    const col2X = 415;
-    fitText_('TEMPAT / TGL LAHIR', 46, 376, 350, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
-    fitText_(opts.ttl || '-', 46, 398, 350, '600 22px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+    // Grid 2x2 info detail (jarak aman di kiri QR)
+    const col2X = 432;
+    fitText_('TEMPAT / TGL LAHIR', 46, 376, 368, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.ttl || '-', 46, 398, 368, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
-    fitText_('MASA KEANGGOTAAN', col2X, 376, 315, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
-    fitText_(opts.validTxt || 'Aktif', col2X, 398, 315, '600 22px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+    fitText_('KEANGGOTAAN', col2X, 376, 305, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.validTxt || 'Aktif', col2X, 398, 305, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
-    fitText_('DOMISILI E-KTP', 46, 448, 350, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
-    fitText_(opts.domisili || 'Terdaftar di Grand Sujiva', 46, 470, 350, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+    fitText_('DOMISILI E-KTP', 46, 448, 368, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.domisili || 'Terdaftar di Grand Sujiva', 46, 470, 368, '600 20px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
-    fitText_('KENDARAAN / PLAT', col2X, 448, 315, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
-    fitText_(opts.plat || 'Tidak ada', col2X, 470, 315, '600 21px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
+    fitText_('KENDARAAN / PLAT', col2X, 448, 305, '700 15px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(235, 210, 155, 0.86)');
+    fitText_(opts.plat || 'Tidak ada', col2X, 470, 305, '600 20px "Plus Jakarta Sans", Arial, sans-serif', 'rgba(248, 245, 238, 0.95)');
 
     // 5. QR Code Asli Tajam (Kanan)
     const qrBoxSize = 204;

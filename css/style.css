@@ -964,20 +964,21 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   position: relative; z-index: 2; display: flex; align-items: flex-end;
   justify-content: space-between; gap: 2.8cqw; flex: 1; min-height: 0;
 }
-.idcard-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.4cqw; }
+.idcard-info { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 1.4cqw; }
 .idcard-lbl {
-  font-size: 1.75cqw; font-weight: 700; letter-spacing: 0.18cqw; text-transform: uppercase;
-  color: rgba(235, 210, 155, 0.86); line-height: 1.1; white-space: nowrap;
+  font-size: 1.65cqw; font-weight: 700; letter-spacing: 0.14cqw; text-transform: uppercase;
+  color: rgba(235, 210, 155, 0.86); line-height: 1.1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .idcard-name {
-  font-family: var(--font-display); font-size: 3.6cqw; font-weight: 700;
-  color: #FFFFFF; line-height: 1.15; letter-spacing: 0.06cqw;
+  font-family: var(--font-display); font-size: 3.5cqw; font-weight: 700;
+  color: #FFFFFF; line-height: 1.15; letter-spacing: 0.05cqw;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .idcard-nik-row { display: flex; align-items: center; gap: 1.4cqw; margin-top: 0.3cqw; }
 .idcard-nik {
-  font-family: Consolas, 'Courier New', monospace; font-size: 2.8cqw; font-weight: 700;
-  letter-spacing: 0.24cqw; color: #F5E6C4; white-space: nowrap;
+  font-family: Consolas, 'Courier New', monospace; font-size: 2.75cqw; font-weight: 700;
+  letter-spacing: 0.22cqw; color: #F5E6C4; white-space: nowrap;
 }
 .idcard-eye {
   width: 4.8cqw; height: 4.8cqw; border: 1px solid rgba(245,230,196,0.32); border-radius: 1.2cqw;
@@ -987,10 +988,12 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 .idcard-eye svg { width: 2.7cqw; height: 2.7cqw; }
 .idcard-eye:hover { background: rgba(198,164,99,0.28); }
 .idcard-meta-grid {
-  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1.2cqw 2.2cqw; margin-top: 0.3cqw;
+  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 1.2cqw 2cqw; margin-top: 0.3cqw;
 }
+.idcard-meta-grid > div { min-width: 0; overflow: hidden; }
 .idcard-val {
-  font-size: 2.2cqw; font-weight: 600; color: rgba(248, 245, 238, 0.94);
+  font-size: 2.15cqw; font-weight: 600; color: rgba(248, 245, 238, 0.94);
   line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .idcard-qr-col {
