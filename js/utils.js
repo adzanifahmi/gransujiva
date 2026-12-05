@@ -217,6 +217,11 @@ window.GS = window.GS || {};
     });
   };
 
+  GS.tipeLantai = function (lt) {
+    const n = Number(lt);
+    return n === 1 ? 'Tipe A' : (n === 2 ? 'Tipe B' : (n === 3 ? 'Tipe C' : ('Tipe ' + lt)));
+  };
+
   GS.DEFAULT_FAS_KAMAR = ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
   GS.DEFAULT_FAS_PUBLIK = ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
 

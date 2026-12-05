@@ -547,9 +547,9 @@
         const rng = lt === 1 ? '101 s/d 108 (8 Unit)' : (lt === 2 ? '201 s/d 217 (17 Unit)' : '301 s/d 317 (17 Unit)');
         return '<div class="floor-section">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm">' +
-            '<h3 style="margin:0;font-size:16px">Lantai ' + lt + ' <span class="text-muted" style="font-weight:500">— Kamar ' + rng + '</span></h3>' +
+            '<h3 style="margin:0;font-size:16px">' + GS.tipeLantai(lt) + ' <span class="text-muted" style="font-weight:500">— Kamar ' + rng + '</span></h3>' +
             '<div class="flex items-center gap-xs">' +
-              '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admBulkFloor(' + lt + ')">' + GS.icon('zap', 13) + ' Atur Massal Lt. ' + lt + '</button>' +
+              '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admBulkFloor(' + lt + ')">' + GS.icon('zap', 13) + ' Atur Massal ' + GS.tipeLantai(lt) + '</button>' +
               '<span class="badge badge-avail">' + flRooms.filter(function (r) { return r.status === 'Kosong'; }).length + ' Kosong</span>' +
             '</div>' +
           '</div>' +
@@ -572,7 +572,7 @@
         rooms.map(function (r) {
           return '<tr>' +
             '<td><strong>Kamar ' + GS.esc(r.no_kamar) + '</strong></td>' +
-            '<td>Lt. ' + r.lantai + ' • ' + GS.esc(r.ukuran) + '</td>' +
+            '<td>' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + '</td>' +
             '<td class="tabular-nums">' + GS.rp(r.harga_asli) + '</td>' +
             '<td class="tabular-nums">' + (r.is_promo_aktif ? ('<strong style="color:var(--primary)">' + GS.rp(r.harga_promo) + '</strong> <span class="badge badge-promo">Aktif</span>') : '<span class="text-muted">Nonaktif</span>') + '</td>' +
             '<td>' + GS.statusBadge(r.status) + '</td>' +
@@ -720,12 +720,12 @@
         '<div style="background:var(--secondary-tint);border:1px solid var(--secondary-border);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">' +
           'Terapkan pengaturan ke <strong>seluruh kamar di lantai pilihan sekaligus</strong> (status Kosong/Terisi tidak ikut berubah). Anda tetap bisa mengedit kamar tertentu secara manual kapan saja.' +
         '</div>' +
-        '<div class="field"><label>Target Lantai</label>' +
+        '<div class="field"><label>Target Tipe Kamar</label>' +
           '<select id="bf-lt" class="select">' +
-            '<option value="1" ' + (selectedLt === '1' ? 'selected' : '') + '>Lantai 1 — Kamar 101 s/d 108 (8 Unit)</option>' +
-            '<option value="2" ' + (selectedLt === '2' ? 'selected' : '') + '>Lantai 2 — Kamar 201 s/d 217 (17 Unit)</option>' +
-            '<option value="3" ' + (selectedLt === '3' ? 'selected' : '') + '>Lantai 3 — Kamar 301 s/d 317 (17 Unit)</option>' +
-            '<option value="all" ' + (selectedLt === 'all' ? 'selected' : '') + '>Semua Lantai — Seluruh 42 Unit</option>' +
+            '<option value="1" ' + (selectedLt === '1' ? 'selected' : '') + '>Tipe A — Kamar 101 s/d 108 (8 Unit)</option>' +
+            '<option value="2" ' + (selectedLt === '2' ? 'selected' : '') + '>Tipe B — Kamar 201 s/d 217 (17 Unit)</option>' +
+            '<option value="3" ' + (selectedLt === '3' ? 'selected' : '') + '>Tipe C — Kamar 301 s/d 317 (17 Unit)</option>' +
+            '<option value="all" ' + (selectedLt === 'all' ? 'selected' : '') + '>Semua Tipe — Seluruh 42 Unit</option>' +
           '</select>' +
         '</div>' +
 
@@ -903,7 +903,7 @@
     let pendingUploadJob = Promise.resolve();
 
     GS.openDrawer(
-      'Kelola Kamar ' + r.no_kamar + ' (Lt. ' + r.lantai + ')',
+      'Kelola Kamar ' + r.no_kamar + ' (' + GS.tipeLantai(r.lantai) + ')',
       '<form id="form-edit-room">' +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Status Kamar</label><select id="er-st" class="select">' +
@@ -2614,7 +2614,7 @@
 
     const floorsHtml = c.floors.map(function (f) {
       const pct = f.total > 0 ? (f.terisi / f.total * 100) : 0;
-      return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>Lantai ' + f.lt + '</span><span><strong>' + lapFmtPct_(pct) + '</strong> · ' + f.terisi + ' terisi, ' + f.dipesan + ' dipesan, ' + f.kosong + ' kosong (dari ' + f.total + ')</span></div>' +
+      return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:11px"><span>' + GS.tipeLantai(f.lt) + '</span><span><strong>' + lapFmtPct_(pct) + '</strong> · ' + f.terisi + ' terisi, ' + f.dipesan + ' dipesan, ' + f.kosong + ' kosong (dari ' + f.total + ')</span></div>' +
         '<div style="height:8px;background:#E2E8F0;border-radius:99px;overflow:hidden;margin-top:2px"><div style="height:100%;width:' + pct.toFixed(1) + '%;background:#0F2942"></div></div></div>';
     }).join('');
 
@@ -2848,7 +2848,7 @@
         admState.chartInstances.push(new Chart(ctx2, {
           type: 'bar',
           data: {
-            labels: ['Lantai 1 (8)', 'Lantai 2 (17)', 'Lantai 3 (17)'],
+            labels: ['Tipe A (8)', 'Tipe B (17)', 'Tipe C (17)'],
             datasets: [
               { label: 'Terisi', data: flData('terisi'), backgroundColor: '#0F2942', borderRadius: 4 },
               { label: 'Dipesan', data: flData('dipesan'), backgroundColor: '#C6A463', borderRadius: 4 },

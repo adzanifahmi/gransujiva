@@ -183,7 +183,7 @@
         '<div class="kpi-card kpi-navy">' +
           '<div class="kpi-label">UNIT KAMAR AKTIF</div>' +
           '<div class="kpi-val">' + (rd.profile.no_kamar_aktif ? ('Kamar ' + GS.esc(rd.profile.no_kamar_aktif)) : 'Belum Ada') + '</div>' +
-          '<div class="kpi-sub">' + (rd.room ? ('Lantai ' + rd.room.lantai + ' • ' + GS.esc(rd.room.ukuran)) : 'Pilih kamar di Katalog 42 Kamar') + '</div>' +
+          '<div class="kpi-sub">' + (rd.room ? (GS.tipeLantai(rd.room.lantai) + ' • ' + GS.esc(rd.room.ukuran)) : 'Pilih kamar di Katalog 42 Kamar') + '</div>' +
         '</div>' +
         '<div class="kpi-card"' + (isNearEnd ? ' style="background:linear-gradient(135deg,#FEF2F2,#FEE2E2);border:1.5px solid #EF4444"' : '') + '>' +
           '<div class="kpi-label"' + (isNearEnd ? ' style="color:#B91C1C;display:flex;align-items:center;justify-content:space-between;gap:6px"' : '') + '><span>MASA SEWA &amp; KONTRAK</span>' + (isNearEnd ? '<span style="background:#DC2626;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700;letter-spacing:.3px">H-' + Math.max(0, daysLeft) + '</span>' : '') + '</div>' +
@@ -1200,7 +1200,7 @@
           const pNet = (chosen.is_promo_aktif && Number(chosen.harga_promo) > 0) ? Number(chosen.harga_promo) : Number(chosen.harga_asli);
           pickedBox.innerHTML =
             '<div><strong style="color:var(--primary);font-size:14.5px">Kamar ' + GS.esc(chosen.no_kamar) + '</strong> <span class="badge badge-avail" style="margin-left:4px">Kosong</span>' +
-              '<div class="text-muted" style="font-size:12px;margin-top:2px">Lantai ' + chosen.lantai + ' • ' + GS.esc(chosen.ukuran || '3 × 4 m') + ' • <strong>' + GS.rp(pNet) + '/bln</strong></div>' +
+              '<div class="text-muted" style="font-size:12px;margin-top:2px">' + GS.tipeLantai(chosen.lantai) + ' • ' + GS.esc(chosen.ukuran || '3 × 4 m') + ' • <strong>' + GS.rp(pNet) + '/bln</strong></div>' +
             '</div>' +
             '<button type="button" class="btn btn-outline-primary btn-sm" id="btn-rn-pick-map">' + GS.icon('grid', 14) + ' Ganti Kamar</button>';
         }
@@ -1217,7 +1217,7 @@
             const kosongCnt = flRooms.filter(function (r) { return r.status === 'Kosong' && String(r.no_kamar) !== String(k.no_kamar); }).length;
             return '<div class="floor-section" style="margin-bottom:14px">' +
               '<div class="flex items-center justify-between flex-wrap gap-xs" style="margin-bottom:8px">' +
-                '<strong style="font-size:14px">Lantai ' + lt + ' <span class="text-muted" style="font-weight:500">(' + rng + ')</span></strong>' +
+                '<strong style="font-size:14px">' + GS.tipeLantai(lt) + ' <span class="text-muted" style="font-weight:500">(' + rng + ')</span></strong>' +
                 '<span class="badge badge-avail">' + kosongCnt + ' Kosong</span>' +
               '</div>' +
               '<div class="floor-grid">' +

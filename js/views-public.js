@@ -112,9 +112,9 @@
             '<div>' +
               '<div class="footer-h">Distribusi 42 Kamar</div>' +
               '<ul class="footer-links">' +
-                '<li>Lantai 1: Kamar 101 – 108 (8 Unit)</li>' +
-                '<li>Lantai 2: Kamar 201 – 217 (17 Unit)</li>' +
-                '<li>Lantai 3: Kamar 301 – 317 (17 Unit)</li>' +
+                '<li>Tipe A: Kamar 101 – 108 (8 Unit)</li>' +
+                '<li>Tipe B: Kamar 201 – 217 (17 Unit)</li>' +
+                '<li>Tipe C: Kamar 301 – 317 (17 Unit)</li>' +
               '</ul>' +
             '</div>' +
             '<div>' +
@@ -171,7 +171,7 @@
         const range = lt === 1 ? '101 s/d 108' : (lt === 2 ? '201 s/d 217' : '301 s/d 317');
         return '<div class="floor-section">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm">' +
-            '<strong>Lantai ' + lt + ' <span class="text-muted">(Kamar ' + range + ')</span></strong>' +
+            '<strong>' + GS.tipeLantai(lt) + ' <span class="text-muted">(Kamar ' + range + ')</span></strong>' +
             '<span class="badge badge-avail">' + list.filter(function (x) { return x.status === 'Kosong'; }).length + ' Kosong</span>' +
           '</div>' +
           '<div class="floor-grid">' +
@@ -210,7 +210,7 @@
           '<div class="room-title-row">' +
             '<h3 class="room-name">Kamar ' + GS.esc(r.no_kamar) + '</h3>' +
             '<div class="flex gap-xs">' +
-              '<span class="badge badge-sand">Lt. ' + r.lantai + '</span>' +
+              '<span class="badge badge-sand">' + GS.tipeLantai(r.lantai) + '</span>' +
               '<span class="badge ' + (String(r.ukuran).indexOf('3,5') > -1 ? 'badge-promo' : 'badge-sand') + '">' + GS.esc(r.ukuran) + '</span>' +
             '</div>' +
           '</div>' +
@@ -423,12 +423,12 @@
           // Floating Glassmorphic Search & Filter Bar
           '<div class="container floating-search-wrap">' +
             '<div class="floating-search">' +
-              '<div class="fs-col"><label for="fs-lantai">Pilih Lantai</label>' +
+              '<div class="fs-col"><label for="fs-lantai">Pilih Tipe Kamar</label>' +
                 '<select id="fs-lantai" class="select">' +
-                  '<option value="all">Semua Lantai (42 Unit)</option>' +
-                  '<option value="1">Lantai 1 (101 – 108)</option>' +
-                  '<option value="2">Lantai 2 (201 – 217)</option>' +
-                  '<option value="3">Lantai 3 (301 – 317)</option>' +
+                  '<option value="all">Semua Tipe (42 Unit)</option>' +
+                  '<option value="1">Tipe A (101 – 108)</option>' +
+                  '<option value="2">Tipe B (201 – 217)</option>' +
+                  '<option value="3">Tipe C (301 – 317)</option>' +
                 '</select>' +
               '</div>' +
               '<div class="fs-col"><label for="fs-status">Status Kamar</label>' +
@@ -489,9 +489,9 @@
             '</div>' +
 
             '<div class="cat-grid mb-lg">' +
-              '<button type="button" class="cat-pill" data-cat="lt1" onclick="GS.applyPubCategory(\'lt1\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 1</div><div class="cat-pill-sub">Kamar 101–108</div></button>' +
-              '<button type="button" class="cat-pill" data-cat="lt2" onclick="GS.applyPubCategory(\'lt2\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 2</div><div class="cat-pill-sub">Kamar 201–217</div></button>' +
-              '<button type="button" class="cat-pill" data-cat="lt3" onclick="GS.applyPubCategory(\'lt3\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Lantai 3</div><div class="cat-pill-sub">Kamar 301–317</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="lt1" onclick="GS.applyPubCategory(\'lt1\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Tipe A</div><div class="cat-pill-sub">Kamar 101–108</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="lt2" onclick="GS.applyPubCategory(\'lt2\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Tipe B</div><div class="cat-pill-sub">Kamar 201–217</div></button>' +
+              '<button type="button" class="cat-pill" data-cat="lt3" onclick="GS.applyPubCategory(\'lt3\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Tipe C</div><div class="cat-pill-sub">Kamar 301–317</div></button>' +
               '<button type="button" class="cat-pill" data-cat="promo" onclick="GS.applyPubCategory(\'promo\')"><div class="cat-pill-icon">' + GS.icon('tag', 18) + '</div><div class="cat-pill-title">Kamar Promo</div><div class="cat-pill-sub">Harga Spesial</div></button>' +
               '<button type="button" class="cat-pill" data-cat="galeri" onclick="GS.scrollToSection(event,\'sec-galeri\')"><div class="cat-pill-icon">' + GS.icon('camera', 18) + '</div><div class="cat-pill-title">Galeri Sujiva</div><div class="cat-pill-sub">Foto Hunian &amp; Area</div></button>' +
               '<button type="button" class="cat-pill" data-cat="map" onclick="GS.applyPubCategory(\'map\')"><div class="cat-pill-icon">' + GS.icon('grid', 18) + '</div><div class="cat-pill-title">Denah 42 Unit</div><div class="cat-pill-sub">Mode Peta Lantai</div></button>' +
@@ -667,7 +667,7 @@
               '<strong style="font-size:15px;color:var(--primary)">Kamar ' + GS.esc(r.no_kamar) + '</strong>' +
               '<span class="badge badge-avail" style="font-size:10px;padding:2px 6px">Kosong</span>' +
             '</div>' +
-            '<div class="text-muted" style="font-size:11.5px;margin-top:4px">Lantai ' + r.lantai + ' • ' + GS.esc(r.ukuran || '3 × 4 m') + '</div>' +
+            '<div class="text-muted" style="font-size:11.5px;margin-top:4px">' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran || '3 × 4 m') + '</div>' +
             '<div style="font-size:12px;font-weight:700;color:var(--secondary-text);margin-top:8px">Booking →</div>' +
           '</button>';
         }).join('') +
@@ -689,7 +689,7 @@
             '<span style="font-size:12.5px;font-weight:700;color:var(--dark)">Pilih Kamar Tersedia (' + availRooms.length + ' Unit Kosong):</span>' +
             '<div class="flex gap-xs" id="pk-fl-tabs">' +
               ['all', '1', '2', '3'].map(function (fl) {
-                return '<button type="button" class="btn btn-sm ' + (fl === 'all' ? 'btn-primary' : 'btn-outline') + '" data-pkfl="' + fl + '">' + (fl === 'all' ? 'Semua' : ('Lt ' + fl)) + '</button>';
+                return '<button type="button" class="btn btn-sm ' + (fl === 'all' ? 'btn-primary' : 'btn-outline') + '" data-pkfl="' + fl + '">' + (fl === 'all' ? 'Semua' : GS.tipeLantai(fl)) + '</button>';
               }).join('') +
             '</div>' +
           '</div>' +
@@ -774,7 +774,7 @@
             '<div class="card mt-md"><div class="card-body">' +
               '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
                 '<h1 class="font-display" style="margin:0;font-size:30px">Kamar ' + GS.esc(room.no_kamar) + '</h1>' +
-                '<div class="flex gap-xs"><span class="badge badge-sand">Lantai ' + room.lantai + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
+                  '<div class="flex gap-xs"><span class="badge badge-sand">' + GS.tipeLantai(room.lantai) + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
               '</div>' +
               '<p class="text-muted" style="margin:0 0 16px">' + GS.esc(room.deskripsi) + '</p>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Lengkap Kamar</h3>' +
@@ -1053,7 +1053,7 @@
                   '</div>' +
                   '<div class="field"><label>Kamar yang Diminati (Opsional)</label>' +
                     '<select id="sv-kamar" class="select"><option value="Rekomendasi Admin">Bebas / Rekomendasi Admin</option>' +
-                      emptyRooms.map(function (r) { return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' (Lt. ' + r.lantai + ' • ' + GS.esc(r.ukuran) + ')</option>'; }).join('') +
+                      emptyRooms.map(function (r) { return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' (' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + ')</option>'; }).join('') +
                     '</select>' +
                   '</div>' +
                   '<div class="form-grid-2">' +
