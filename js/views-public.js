@@ -17,7 +17,8 @@
     activeTab: 'beranda',
     photoIdx: 0,
     galeriCat: 'all',
-    appliedVoucher: null
+    appliedVoucher: null,
+    selectedPaketId: ''
   };
 
   function getPub_() {
@@ -517,7 +518,7 @@
             '<div class="why-grid mb-lg">' +
               getActivePakets_(pub).map(function (p) {
                 const pk = GS.formatPaketAuto(p);
-                return '<div class="card card-hover"><div class="card-body">' +
+                return '<div class="card card-hover" style="cursor:pointer;display:flex;flex-direction:column" onclick="GS.openChooseRoomForPaket(\'' + GS.esc(p.id_paket) + '\')"><div class="card-body" style="display:flex;flex-direction:column;flex:1">' +
                   '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
                     '<span class="badge badge-sand">' + pk.dur + ' Bulan</span>' +
                     (pk.hasPromo ? '<span class="badge badge-promo">' + GS.esc(pk.badgeText) + '</span>' : '') +
@@ -525,7 +526,8 @@
                   '<h3 style="margin:0 0 6px;font-size:18px">' + GS.esc(p.nama_paket) + '</h3>' +
                   (pk.hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(pk.asli) + '</div>' : '') +
                   '<div class="price-final tabular-nums" style="font-size:22px;margin-bottom:8px">' + GS.rp(pk.finalPrice) + '</div>' +
-                  '<p class="text-muted" style="font-size:12.5px;margin:0;line-height:1.5">' + GS.esc(pk.desc) + '</p>' +
+                  '<p class="text-muted" style="font-size:12.5px;margin:0 0 14px;line-height:1.5;flex:1">' + GS.esc(pk.desc) + '</p>' +
+                  '<button type="button" class="btn btn-outline-primary btn-sm w-full" style="margin-top:auto">Pilih Paket &amp; Kamar →</button>' +
                 '</div></div>';
               }).join('') +
             '</div>' +
@@ -637,6 +639,85 @@
   // ==========================================================================
   // HALAMAN 2: DETAIL KAMAR, BOOKING AUTO-LOCK 24 JAM & CHECKOUT VOUCHER
   // ==========================================================================
+  GS.openChooseRoomForPaket = function (idPaket) {
+    const pub = getPub_();
+    const pakets = getActivePakets_(pub);
+    const chosen = pakets.find(function (p) { return String(p.id_paket) === String(idPaket); }) || pakets[0];
+    if (!chosen) return;
+    pubState.selectedPaketId = chosen.id_paket;
+    const pk = GS.formatPaketAuto(chosen);
+    const availRooms = (pub.rooms || []).filter(function (r) { return r.status === 'Kosong'; });
+    let curFloor = 'all';
+
+    function renderModalList_() {
+      const list = curFloor === 'all'
+        ? availRooms
+        : availRooms.filter(function (r) { return String(r.lantai) === String(curFloor); });
+      const listEl = document.getElementById('pk-room-list');
+      if (!listEl) return;
+      if (!list.length) {
+        listEl.innerHTML = '<div class="empty-state" style="padding:24px"><p class="text-muted" style="margin:0 0 10px">Belum ada kamar kosong pada lantai ini.</p></div>';
+        return;
+      }
+      listEl.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;max-height:50vh;overflow-y:auto;padding-right:2px">' +
+        list.map(function (r) {
+          return '<button type="button" class="card card-hover" style="text-align:left;padding:12px;cursor:pointer;border:1px solid var(--outline)" onclick="GS.pickRoomWithPaket(\'' + GS.esc(r.no_kamar) + '\',\'' + GS.esc(chosen.id_paket) + '\')">' +
+            '<div class="flex items-center justify-between gap-xs">' +
+              '<strong style="font-size:15px;color:var(--primary)">Kamar ' + GS.esc(r.no_kamar) + '</strong>' +
+              '<span class="badge badge-avail" style="font-size:10px;padding:2px 6px">Kosong</span>' +
+            '</div>' +
+            '<div class="text-muted" style="font-size:11.5px;margin-top:4px">Lantai ' + r.lantai + ' • ' + GS.esc(r.ukuran || '3 × 4 m') + '</div>' +
+            '<div style="font-size:12px;font-weight:700;color:var(--secondary-text);margin-top:8px">Booking →</div>' +
+          '</button>';
+        }).join('') +
+      '</div>';
+    }
+
+    GS.openModal(
+      'Pilih Kamar — ' + chosen.nama_paket,
+      '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
+        '<div class="flex items-center justify-between flex-wrap gap-xs">' +
+          '<strong style="color:var(--primary);font-size:15px">' + GS.esc(chosen.nama_paket) + ' — ' + GS.rp(pk.finalPrice) + '</strong>' +
+          (pk.hasPromo ? '<span class="badge badge-promo">' + GS.esc(pk.badgeText) + '</span>' : '<span class="badge badge-sand">' + pk.dur + ' Bulan</span>') +
+        '</div>' +
+        '<div class="text-muted" style="font-size:12px;margin-top:4px">' + GS.esc(pk.desc) + '</div>' +
+      '</div>' +
+      (!availRooms.length
+        ? '<div class="empty-state" style="padding:20px"><p class="text-muted">Saat ini seluruh 42 unit sedang terisi/dipesan. Silakan jadwalkan survey atau hubungi Admin untuk waiting list.</p><a href="#/survey" onclick="GS.closeModal()" class="btn btn-primary btn-sm">Jadwalkan Survey</a></div>'
+        : '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+            '<span style="font-size:12.5px;font-weight:700;color:var(--dark)">Pilih Kamar Tersedia (' + availRooms.length + ' Unit Kosong):</span>' +
+            '<div class="flex gap-xs" id="pk-fl-tabs">' +
+              ['all', '1', '2', '3'].map(function (fl) {
+                return '<button type="button" class="btn btn-sm ' + (fl === 'all' ? 'btn-primary' : 'btn-outline') + '" data-pkfl="' + fl + '">' + (fl === 'all' ? 'Semua' : ('Lt ' + fl)) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div id="pk-room-list"></div>'),
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>',
+      true
+    );
+
+    if (availRooms.length) {
+      renderModalList_();
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pkfl]'), function (btn) {
+        btn.onclick = function () {
+          curFloor = btn.getAttribute('data-pkfl');
+          Array.prototype.forEach.call(document.querySelectorAll('[data-pkfl]'), function (b2) {
+            b2.classList.toggle('btn-primary', b2 === btn);
+            b2.classList.toggle('btn-outline', b2 !== btn);
+          });
+          renderModalList_();
+        };
+      });
+    }
+  };
+
+  GS.pickRoomWithPaket = function (noKamar, idPaket) {
+    pubState.selectedPaketId = idPaket || '';
+    GS.closeModal();
+    location.hash = '#/kamar/' + encodeURIComponent(noKamar);
+  };
+
   GS.renderRoomDetail = function (noKamar) {
     document.body.classList.add('has-mobile-bar');
     const pub = getPub_();
@@ -744,7 +825,7 @@
                     : '<form id="form-booking">' +
                       '<div class="field"><label for="bk-paket">Pilih Paket Sewa</label>' +
                         '<select id="bk-paket" class="select">' +
-                          paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('') +
+                          paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '"' + (pubState.selectedPaketId === p.id_paket ? ' selected' : '') + '>' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('') +
                         '</select>' +
                       '</div>' +
                       '<div class="field"><label for="bk-tgl">Tanggal Rencana Mulai Huni</label>' +
@@ -809,7 +890,7 @@
           paketList = r.data.paket;
           const elNow = document.getElementById('bk-paket');
           if (elNow) {
-            elNow.innerHTML = paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('');
+            elNow.innerHTML = paketList.map(function (p) { return '<option value="' + GS.esc(p.id_paket) + '"' + (pubState.selectedPaketId === p.id_paket ? ' selected' : '') + '>' + GS.esc(p.nama_paket) + ' (' + p.durasi_bulan + ' bln)</option>'; }).join('');
             calcSummary_();
           }
         }
