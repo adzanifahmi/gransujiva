@@ -396,9 +396,10 @@
             '<div class="hero-overlay"></div>' +
             '<div class="container hero-content">' +
               '<div>' +
-                '<div class="hero-kicker">' + GS.icon('shield', 14) + ' KOS PUTRI EKSKLUSIF MALANG • 42 UNIT</div>' +
+                '<div class="hero-kicker">' + GS.icon('shield', 14) + ' KOS PUTRI EKSKLUSIF MALANG</div>' +
                 '<h1 class="hero-h1">' + GS.esc(s.HERO_HEADLINE || 'Hunian Putri Eksklusif di Jantung Kota Malang') + '</h1>' +
-                '<p class="hero-sub">' + GS.esc(s.HERO_SUBTITLE || 'Jl. Indah Dieng D No. 6, Malang • Full Furnished • Aman, Tenang & Strategis') + '</p>' +
+                '<div style="display:inline-flex;align-items:center;gap:7px;background:rgba(198,164,99,0.22);border:1px solid rgba(245,223,166,0.55);color:#F5DFA6;padding:6px 13px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:12px">' + GS.icon('check', 15) + ' Nikmati jaminan biaya sewa flat tetap sampai check-out</div>' +
+                '<p class="hero-sub">' + GS.esc(String(s.HERO_SUBTITLE || '42 Unit Full Furnished • Aman, Tenang & Strategis').replace(/^Jl\.[^•|]+?[•|]\s*/i, '')) + '</p>' +
                 '<div class="hero-meta-row">' +
                   '<span class="hero-meta-item">' + GS.icon('home', 15) + ' Full Furnished (AC, Water Heater, Smart TV)</span>' +
                   '<span class="hero-meta-item">' + GS.icon('mapPin', 15) + ' Jl. Indah Dieng D No. 6, Malang</span>' +
