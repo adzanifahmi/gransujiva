@@ -516,16 +516,16 @@
             '</div>' +
             '<div class="why-grid mb-lg">' +
               getActivePakets_(pub).map(function (p) {
-                const hasPromo = p.harga_promo > 0 && p.harga_promo < p.harga_asli;
+                const pk = GS.formatPaketAuto(p);
                 return '<div class="card card-hover"><div class="card-body">' +
-                  '<div class="flex items-center justify-between mb-sm">' +
-                    '<span class="badge badge-sand">' + p.durasi_bulan + ' Bulan</span>' +
-                    (hasPromo ? '<span class="badge badge-promo">HEMAT ' + GS.rp(p.harga_asli - p.harga_promo) + '</span>' : '') +
+                  '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+                    '<span class="badge badge-sand">' + pk.dur + ' Bulan</span>' +
+                    (pk.hasPromo ? '<span class="badge badge-promo">' + GS.esc(pk.badgeText) + '</span>' : '') +
                   '</div>' +
                   '<h3 style="margin:0 0 6px;font-size:18px">' + GS.esc(p.nama_paket) + '</h3>' +
-                  (hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(p.harga_asli) + '</div>' : '') +
-                  '<div class="price-final tabular-nums" style="font-size:22px;margin-bottom:8px">' + GS.rp(hasPromo ? p.harga_promo : p.harga_asli) + '</div>' +
-                  '<p class="text-muted" style="font-size:12.5px;margin:0">' + GS.esc(p.keterangan) + '</p>' +
+                  (pk.hasPromo ? '<div class="price-orig tabular-nums">' + GS.rp(pk.asli) + '</div>' : '') +
+                  '<div class="price-final tabular-nums" style="font-size:22px;margin-bottom:8px">' + GS.rp(pk.finalPrice) + '</div>' +
+                  '<p class="text-muted" style="font-size:12.5px;margin:0;line-height:1.5">' + GS.esc(pk.desc) + '</p>' +
                 '</div></div>';
               }).join('') +
             '</div>' +

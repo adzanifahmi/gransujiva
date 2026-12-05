@@ -997,10 +997,11 @@
       '</div></div>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Paket</th><th>Durasi</th><th>Harga Asli</th><th>Harga Promo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (p) {
-        return '<tr><td><strong>' + GS.esc(p.nama_paket) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(p.keterangan) + '</span></td>' +
-          '<td>' + p.durasi_bulan + ' Bulan</td>' +
-          '<td class="tabular-nums">' + GS.rp(p.harga_asli) + '</td>' +
-          '<td class="tabular-nums"><strong style="color:var(--primary)">' + GS.rp(p.harga_promo) + '</strong></td>' +
+        const pk = GS.formatPaketAuto(p);
+        return '<tr><td><strong>' + GS.esc(p.nama_paket) + '</strong><br><span class="text-muted" style="font-size:11.5px">' + GS.esc(pk.desc) + '</span></td>' +
+          '<td>' + pk.dur + ' Bulan</td>' +
+          '<td class="tabular-nums">' + GS.rp(pk.asli) + '</td>' +
+          '<td class="tabular-nums"><strong style="color:var(--primary)">' + GS.rp(pk.finalPrice) + '</strong>' + (pk.hasPromo ? ' <span class="badge badge-promo" style="margin-left:4px">-' + pk.pct + '%</span>' : '') + '</td>' +
           '<td>' + (p.is_aktif ? '<span class="badge badge-avail">Aktif</span>' : '<span class="badge badge-draft">Nonaktif</span>') + '</td>' +
           '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditPackage(\'' + GS.esc(p.id_paket) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelPackage(\'' + GS.esc(p.id_paket) + '\')">Hapus</button></div></td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -1020,17 +1021,40 @@
     GS.renderAdminPanel('paket');
   };
   GS.admEditPackage = function (id) {
-    const p = (getAdm_().packages || []).find(function (x) { return x.id_paket === id; }) || { id_paket: '', nama_paket: '', durasi_bulan: 1, harga_asli: 1900000, harga_promo: 1700000, is_aktif: true, keterangan: '' };
+    const p = (getAdm_().packages || []).find(function (x) { return x.id_paket === id; }) || { id_paket: '', nama_paket: '', durasi_bulan: 1, harga_asli: 1700000, harga_promo: 1500000, is_aktif: true, keterangan: '' };
     GS.openModal(id ? 'Edit Paket Sewa' : 'Tambah Paket Sewa',
-      '<div class="form-grid-2"><div class="field"><label>Nama Paket</label><input id="pk-n" class="input" value="' + GS.esc(p.nama_paket) + '"></div><div class="field"><label>Durasi (Bulan)</label><input id="pk-d" type="number" class="input" value="' + p.durasi_bulan + '"></div></div>' +
-      '<div class="form-grid-2"><div class="field"><label>Harga Asli (Rp)</label><input id="pk-a" type="number" class="input" value="' + p.harga_asli + '"></div><div class="field"><label>Harga Promo (Rp)</label><input id="pk-p" type="number" class="input" value="' + p.harga_promo + '"></div></div>' +
-      '<div class="field"><label>Keterangan</label><textarea id="pk-k" class="textarea">' + GS.esc(p.keterangan) + '</textarea></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Nama Paket</label><input id="pk-n" class="input" value="' + GS.esc(p.nama_paket) + '"></div><div class="field"><label>Durasi (Bulan)</label><input id="pk-d" type="number" min="1" class="input" value="' + p.durasi_bulan + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Harga Asli (Rp)</label><input id="pk-a" type="number" min="0" class="input" value="' + p.harga_asli + '"></div><div class="field"><label>Harga Promo (Rp) <span class="text-muted" style="font-weight:400">(0 = tanpa promo)</span></label><input id="pk-p" type="number" min="0" class="input" value="' + p.harga_promo + '"></div></div>' +
+      '<div id="pk-preview" style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12.5px"></div>' +
       '<label class="flex items-center gap-sm"><input id="pk-act" type="checkbox" ' + (p.is_aktif !== false ? 'checked' : '') + '> Aktif ditampilkan di situs</label>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-pk-sv">Simpan Paket</button>'
     );
+    function updatePkPreview_() {
+      const pk = GS.formatPaketAuto({
+        durasi_bulan: Number(document.getElementById('pk-d').value),
+        harga_asli: Number(document.getElementById('pk-a').value),
+        harga_promo: Number(document.getElementById('pk-p').value)
+      });
+      const box = document.getElementById('pk-preview');
+      if (!box) return pk;
+      box.innerHTML =
+        '<div class="flex items-center justify-between flex-wrap gap-xs" style="margin-bottom:6px">' +
+          '<span style="font-weight:700;color:var(--primary)">Pratinjau Tampilan Otomatis</span>' +
+          (pk.hasPromo ? '<span class="badge badge-promo">' + GS.esc(pk.badgeText) + '</span>' : '<span class="badge badge-draft">Harga Normal</span>') +
+        '</div>' +
+        '<div class="text-muted" style="line-height:1.5">' + GS.esc(pk.desc) + '</div>';
+      return pk;
+    }
+    ['pk-d', 'pk-a', 'pk-p'].forEach(function (fid) {
+      const el = document.getElementById(fid);
+      if (el) el.oninput = updatePkPreview_;
+    });
+    updatePkPreview_();
+
     document.getElementById('btn-pk-sv').onclick = async function () {
       const adm = getAdm_();
-      const payload = { id_paket: p.id_paket, nama_paket: document.getElementById('pk-n').value, durasi_bulan: Number(document.getElementById('pk-d').value), harga_asli: Number(document.getElementById('pk-a').value), harga_promo: Number(document.getElementById('pk-p').value), keterangan: document.getElementById('pk-k').value, is_aktif: document.getElementById('pk-act').checked };
+      const auto = updatePkPreview_();
+      const payload = { id_paket: p.id_paket, nama_paket: document.getElementById('pk-n').value, durasi_bulan: auto.dur, harga_asli: auto.asli, harga_promo: auto.promo, keterangan: auto.desc, is_aktif: document.getElementById('pk-act').checked };
       if (id) Object.assign(p, payload);
       else adm.packages = (adm.packages || []).concat([Object.assign({ id_paket: 'TMP-' + Date.now() }, payload)]);
       GS.closeModal();

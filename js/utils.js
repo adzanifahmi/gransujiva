@@ -217,6 +217,33 @@ window.GS = window.GS || {};
     });
   };
 
+  GS.formatPaketAuto = function (p) {
+    const dur = Math.max(1, Number(p && p.durasi_bulan) || 1);
+    const asli = Math.max(0, Number(p && p.harga_asli) || 0);
+    const promo = Math.max(0, Number(p && p.harga_promo) || 0);
+    const hasPromo = promo > 0 && promo < asli;
+    const finalPrice = hasPromo ? promo : asli;
+    const hemat = hasPromo ? (asli - promo) : 0;
+    const pct = (hasPromo && asli > 0) ? Math.round((hemat / asli) * 100) : 0;
+    const perBulan = Math.round(finalPrice / dur);
+    let desc = '';
+    if (hasPromo) {
+      desc = dur === 1
+        ? ('Hemat ' + GS.rp(hemat) + ' (' + pct + '%) dari tarif normal — sudah termasuk WiFi & kebersihan area umum.')
+        : ('Setara ' + GS.rp(perBulan) + '/bln • Hemat ' + GS.rp(hemat) + ' (' + pct + '%) untuk sewa langsung ' + dur + ' bulan.');
+    } else {
+      desc = dur === 1
+        ? 'Pembayaran fleksibel per bulan, sudah termasuk WiFi & kebersihan area umum.'
+        : ('Setara ' + GS.rp(perBulan) + '/bln untuk sewa langsung ' + dur + ' bulan, sudah termasuk WiFi & kebersihan area umum.');
+    }
+    return {
+      dur: dur, asli: asli, promo: promo, hasPromo: hasPromo,
+      finalPrice: finalPrice, hemat: hemat, pct: pct, perBulan: perBulan,
+      badgeText: hasPromo ? ('HEMAT ' + pct + '% • ' + GS.rp(hemat)) : '',
+      desc: desc
+    };
+  };
+
   // Branded Floating Loader Pill (Logo Grand Sujiva + Ring Emas Berputar)
   let _loaderCount = 0;
   let _loaderTimer = null;
