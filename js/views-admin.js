@@ -279,7 +279,15 @@
               '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
               '<td>' + GS.esc(c.nama_paket) + (Number(c.harga_flat_bulanan) > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(c.harga_flat_bulanan) + '/bln</span>' : '') + '</td>' +
               '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
-              '<td>' + (c.setuju_tatib_at ? '<span class="badge badge-avail">✓ Ditandatangani</span>' : '<span class="badge badge-hold">Belum TTD</span>') + '</td>' +
+              '<td>' +
+                (c.setuju_tatib_at
+                  ? '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px">' +
+                      '<span class="badge badge-avail">✓ Ditandatangani</span>' +
+                      '<span class="text-muted" style="font-size:11px">' + GS.fmtDateTime(c.setuju_tatib_at) + '</span>' +
+                      '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admViewContract(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('file', 13) + ' Lihat E-Kontrak</button>' +
+                    '</div>'
+                  : '<span class="badge badge-hold">Belum TTD</span>') +
+              '</td>' +
               '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) + '</td>' +
               '<td><div class="flex gap-xs flex-wrap">' +
                 (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
@@ -292,6 +300,83 @@
           }).join('') + '</tbody></table></div>');
   }
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
+  GS.admViewContract = async function (idKontrak) {
+    const adm = getAdm_();
+    const k = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (!k) return;
+    const rules = (adm.settings && Array.isArray(adm.settings.TATA_TERTIB)) ? adm.settings.TATA_TERTIB : [];
+    const baseUrl = window.location.origin + window.location.pathname;
+    const vUrl = baseUrl + '#/verifikasi?type=KONTRAK&id=' + encodeURIComponent(k.id_kontrak) + '&sig=' + encodeURIComponent(k.qr_sig || 'VALID');
+    const stampTxt = k.status_kontrak === 'Selesai' ? 'SELESAI' : 'AKTIF';
+
+    function buildDocHtml_(ttdImgSrc) {
+      const ttdHtml = ttdImgSrc
+        ? '<img src="' + ttdImgSrc + '" alt="Tanda Tangan Penghuni" style="max-height:92px;max-width:240px;object-fit:contain;display:block;margin:6px auto 4px;border-bottom:1.5px solid #0D3B2E;padding-bottom:4px">'
+        : '<div id="adm-ec-ttd-slot" style="padding:14px 10px;font-size:12px;color:#5C646D">' + (k.ttd_digital_url ? 'Memuat gambar tanda tangan digital dari Drive privat...' : 'Tanda tangan tersimpan secara elektronik.') + '</div>';
+      return '<div class="receipt-card" style="max-width:680px">' +
+        '<div class="receipt-header">' +
+          '<div class="brand-lockup"><img src="assets/logo.png" class="brand-logo" alt="Grand Sujiva"><div><div class="brand-name">GRAND SUJIVA</div><div class="brand-sub">Perjanjian Sewa Hunian Putri Eksklusif Malang</div></div></div>' +
+          '<div class="receipt-stamp">' + GS.esc(stampTxt) + '</div>' +
+        '</div>' +
+        '<h2 class="font-display" style="text-align:center;margin:0 0 14px">E-KONTRAK HUNIAN (' + GS.esc(k.id_kontrak) + ')</h2>' +
+        '<div class="receipt-grid mb-md">' +
+          '<div><strong>Penghuni:</strong> ' + GS.esc(k.nama_penghuni) + '</div>' +
+          '<div><strong>Unit Kamar:</strong> Kamar ' + GS.esc(k.no_kamar) + '</div>' +
+          '<div><strong>Paket Sewa:</strong> ' + GS.esc(k.nama_paket) + (Number(k.harga_flat_bulanan) > 0 ? (' (Flat ' + GS.rp(k.harga_flat_bulanan) + '/bln)') : '') + '</div>' +
+          '<div><strong>Masa Berlaku:</strong> ' + GS.fmtDate(k.tgl_mulai) + ' – ' + GS.fmtDate(k.tgl_selesai) + '</div>' +
+        '</div>' +
+        '<strong>Tata Tertib yang Disetujui:</strong>' +
+        '<ol style="font-size:12px;line-height:1.55;margin:6px 0 14px;padding-left:18px">' +
+          rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') +
+        '</ol>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;border-top:1px solid #EAE3D2;padding-top:12px;margin-bottom:12px">' +
+          '<div style="text-align:center;background:#F8F5EE;border:1px solid #EAE3D2;border-radius:10px;padding:10px">' +
+            '<div style="font-size:11px;font-weight:700;color:#8B6B2B;text-transform:uppercase">Tanda Tangan Digital Penghuni</div>' +
+            ttdHtml +
+            '<div style="font-size:12px;font-weight:700;color:#0D3B2E">' + GS.esc(k.nama_penghuni) + '</div>' +
+            '<div style="font-size:11px;color:#5C646D">Disetujui: ' + GS.fmtDateTime(k.setuju_tatib_at) + '</div>' +
+          '</div>' +
+          '<div class="receipt-qr-box" style="margin:0;border-top:none;padding:10px;background:#F8F5EE;border:1px solid #EAE3D2;border-radius:10px">' +
+            '<div class="gs-qr-slot" style="flex-shrink:0"></div>' +
+            '<div style="font-size:11.5px;color:#5C646D"><strong style="color:#0D3B2E">Verifikasi QR Resmi</strong><br>Pindai QR untuk cek keaslian E-Kontrak (HMAC-SHA256).</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    let resolvedTtd = (k.ttd_digital_url && !String(k.ttd_digital_url).startsWith('drive://')) ? k.ttd_digital_url : '';
+    GS.openModal(
+      'Dokumen E-Kontrak — Kamar ' + k.no_kamar,
+      '<div id="adm-ec-doc-wrap">' + buildDocHtml_(resolvedTtd) + '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-adm-ec-print">' + GS.icon('printer', 15) + ' Unduh PDF / Cetak E-Kontrak</button>',
+      true
+    );
+
+    const slot = document.querySelector('#adm-ec-doc-wrap .gs-qr-slot');
+    if (slot) GS.renderQrInto(slot, vUrl, 86);
+
+    document.getElementById('btn-adm-ec-print').onclick = function () {
+      GS.printHtml(buildDocHtml_(resolvedTtd), [{ sel: '.gs-qr-slot', text: vUrl, size: 86 }]);
+    };
+
+    // Muat gambar tanda tangan asli penghuni dari Google Drive Privat secara otomatis
+    if (k.ttd_digital_url && String(k.ttd_digital_url).startsWith('drive://')) {
+      const res = await GS.api('getPrivateFile', { ref: k.ttd_digital_url });
+      if (res && res.success && res.data && res.data.dataUrl) {
+        resolvedTtd = res.data.dataUrl;
+        const wrap = document.getElementById('adm-ec-doc-wrap');
+        if (wrap) {
+          wrap.innerHTML = buildDocHtml_(resolvedTtd);
+          const s2 = wrap.querySelector('.gs-qr-slot');
+          if (s2) GS.renderQrInto(s2, vUrl, 86);
+        }
+      } else {
+        const ttdSlot = document.getElementById('adm-ec-ttd-slot');
+        if (ttdSlot) ttdSlot.textContent = 'Gambar tanda tangan tidak dapat dimuat (persetujuan tercatat: ' + GS.fmtDateTime(k.setuju_tatib_at) + ').';
+      }
+    }
+  };
   GS.admDelContract = async function (idKontrak) {
     const adm = getAdm_();
     const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
