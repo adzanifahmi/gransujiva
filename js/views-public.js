@@ -663,32 +663,37 @@
       };
     }
 
-    // 1) Auto-Rotate Pengumuman bila > 1 pengumuman aktif
+    // 1) Auto-Rotate Pengumuman bila > 1 pengumuman aktif (Fade 5.5 detik)
     if (GS._pubAnnTimer) { clearInterval(GS._pubAnnTimer); GS._pubAnnTimer = null; }
     if (annList.length > 1) {
       let annIdx = 0;
       const showAnn_ = function (idx) {
         annIdx = ((idx % annList.length) + annList.length) % annList.length;
         const item = annList[annIdx];
+        const boxEl = document.getElementById('pub-ann-box');
         const tEl = document.getElementById('pub-ann-title');
         const sEl = document.getElementById('pub-ann-sub');
         if (!tEl || !sEl) { clearInterval(GS._pubAnnTimer); GS._pubAnnTimer = null; return; }
-        tEl.textContent = item.judul || 'Pengumuman GRAND SUJIVA';
-        sEl.textContent = item.isi || '';
-        document.querySelectorAll('#pub-ann-dots .notice-dot').forEach(function (d, i) {
-          d.classList.toggle('active', i === annIdx);
-        });
+        if (boxEl) boxEl.classList.add('notice-fade-out');
+        setTimeout(function () {
+          tEl.textContent = item.judul || 'Pengumuman GRAND SUJIVA';
+          sEl.textContent = item.isi || '';
+          document.querySelectorAll('#pub-ann-dots .notice-dot').forEach(function (d, i) {
+            d.classList.toggle('active', i === annIdx);
+          });
+          if (boxEl) boxEl.classList.remove('notice-fade-out');
+        }, 220);
       };
       document.querySelectorAll('#pub-ann-dots .notice-dot').forEach(function (d) {
         d.onclick = function () { showAnn_(Number(d.getAttribute('data-ann-idx')) || 0); };
       });
-      GS._pubAnnTimer = setInterval(function () { showAnn_(annIdx + 1); }, 5000);
+      GS._pubAnnTimer = setInterval(function () { showAnn_(annIdx + 1); }, 5500);
     }
 
-    // 2) Render 5 Kotak Ulasan Warga Sujiva + Auto-Looping bila > 5 ulasan
+    // 2) Render 5 Kotak Ulasan Warga Sujiva + Auto-Looping Slide-Left Merge (7.3 detik)
     if (GS._pubRevTimer) { clearInterval(GS._pubRevTimer); GS._pubRevTimer = null; }
     let revOffset = 0;
-    const renderReviewsWindow_ = function () {
+    const renderReviewsWindow_ = function (animate) {
       const wrap = document.getElementById('pub-reviews-wrap');
       if (!wrap) { if (GS._pubRevTimer) { clearInterval(GS._pubRevTimer); GS._pubRevTimer = null; } return; }
       if (!revList.length) {
@@ -704,7 +709,7 @@
       for (let i = 0; i < count; i++) {
         shown.push(revList[(revOffset + i) % revList.length]);
       }
-      wrap.innerHTML = '<div class="review-grid-5">' +
+      wrap.innerHTML = '<div class="review-grid-5' + (animate ? ' is-sliding' : '') + '">' +
         shown.map(function (r) {
           const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
           const stars = '★'.repeat(st) + '☆'.repeat(5 - st);
@@ -719,16 +724,16 @@
         }).join('') +
       '</div>';
     };
-    renderReviewsWindow_();
+    renderReviewsWindow_(false);
     if (revList.length > 5) {
       const bPrev = document.getElementById('btn-rev-prev');
       const bNext = document.getElementById('btn-rev-next');
-      if (bPrev) bPrev.onclick = function () { revOffset = (revOffset - 1 + revList.length) % revList.length; renderReviewsWindow_(); };
-      if (bNext) bNext.onclick = function () { revOffset = (revOffset + 1) % revList.length; renderReviewsWindow_(); };
+      if (bPrev) bPrev.onclick = function () { revOffset = (revOffset - 1 + revList.length) % revList.length; renderReviewsWindow_(true); };
+      if (bNext) bNext.onclick = function () { revOffset = (revOffset + 1) % revList.length; renderReviewsWindow_(true); };
       GS._pubRevTimer = setInterval(function () {
         revOffset = (revOffset + 1) % revList.length;
-        renderReviewsWindow_();
-      }, 5000);
+        renderReviewsWindow_(true);
+      }, 7300);
     }
   };
 
@@ -825,6 +830,9 @@
       if (asal.length < 2) return GS.toast('Asal / kampus / kota wajib diisi.', 'warning');
       if (kesan.length < 8) return GS.toast('Kesan minimal 8 karakter.', 'warning');
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
+      // Buka tab Google Maps secara sinkron saat klik agar tidak diblokir popup-blocker laptop/desktop
+      let mapsTab = null;
+      try { mapsTab = window.open('about:blank', '_blank'); } catch (e) {}
       const btn = this;
       btn.disabled = true; btn.textContent = 'Mengirim...';
       const res = await GS.api('createReview', { nama: nama, asal: asal, rating: pickedRating, kesan: kesan });
@@ -833,27 +841,25 @@
         pub.reviews = [res.data || { id_ulasan: 'ULS-NEW', nama: nama, asal: asal, rating: pickedRating, kesan: kesan }].concat(pub.reviews || []);
         GS.Store.set('public_boot', pub);
         const mapsUrl = (pub.settings && pub.settings.MAPS_LINK_URL) || 'https://maps.google.com/?q=Jl.+Indah+Dieng+D+No.+6,+Malang';
-        GS.toast('Ulasan web tersimpan & teks disalin! Mengarahkan ke Google Maps...', 'success');
+        GS.toast('Ulasan web tersimpan & teks disalin! Membuka Google Maps...', 'success');
         if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
-        let opened = null;
-        try { opened = window.open(mapsUrl, '_blank', 'noopener'); } catch (e) {}
-        GS.openModal(
-          'Lanjut ke Ulasan Google Maps',
-          '<p style="font-size:13.5px;margin:0 0 12px">Ulasan Anda sudah tampil di web Grand Sujiva dan <strong>teks ulasan otomatis disalin</strong> ke clipboard.</p>' +
-          '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:12px;font-size:13px;margin-bottom:12px">“' + GS.esc(kesan) + '”</div>' +
-          '<p class="text-muted" style="font-size:12px;margin:0">' + (opened ? 'Tab Google Maps sudah dibuka — tinggal pilih bintang &amp; <strong>Tempel (Paste)</strong> ulasan Anda!' : 'Klik tombol di bawah untuk membuka halaman ulasan Google Maps, lalu pilih bintang &amp; <strong>Tempel (Paste)</strong> ulasan Anda.') + '</p>',
-          '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Selesai</button>' +
-          '<a href="' + GS.esc(mapsUrl) + '" target="_blank" rel="noopener" class="btn btn-gold" id="btn-rv-gmaps">★ Buka Ulasan Google Maps</a>'
-        );
-        const gBtn = document.getElementById('btn-rv-gmaps');
-        if (gBtn) {
-          gBtn.onclick = function () {
-            try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
-            GS.toast('Teks ulasan disalin! Tinggal tempel di Google Maps.', 'success');
-            setTimeout(function () { GS.closeModal(); }, 250);
-          };
+        if (mapsTab && !mapsTab.closed) {
+          try { mapsTab.location.href = mapsUrl; } catch (e) { mapsTab = null; }
+        }
+        if (mapsTab && !mapsTab.closed) {
+          GS.closeModal();
+        } else {
+          GS.openModal(
+            'Lanjut ke Ulasan Google Maps',
+            '<p style="font-size:13.5px;margin:0 0 12px">Ulasan Anda sudah tampil di web Grand Sujiva dan <strong>teks ulasan otomatis disalin</strong> ke clipboard.</p>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:12px;font-size:13px;margin-bottom:12px">“' + GS.esc(kesan) + '”</div>' +
+            '<p class="text-muted" style="font-size:12px;margin:0">Klik tombol di bawah untuk membuka halaman ulasan Google Maps, lalu pilih bintang &amp; <strong>Tempel (Paste)</strong> ulasan Anda.</p>',
+            '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Selesai</button>' +
+            '<a href="' + GS.esc(mapsUrl) + '" target="_blank" rel="noopener" class="btn btn-gold" id="btn-rv-gmaps">★ Buka Ulasan Google Maps</a>'
+          );
         }
       } else {
+        if (mapsTab && !mapsTab.closed) try { mapsTab.close(); } catch (e) {}
         GS.toast((res && res.message) || 'Gagal mengirim ulasan.', 'error');
         btn.disabled = false; btn.textContent = '★ Kirim Ulasan';
       }

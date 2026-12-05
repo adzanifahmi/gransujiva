@@ -354,15 +354,24 @@ input[type="time"].input {
   border-radius: var(--r-lg); padding: 14px 18px;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
 }
-.notice-strip-title { font-weight: 700; font-size: 13.5px; color: var(--dark); }
-.notice-strip-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.notice-strip-title { font-weight: 700; font-size: 13.5px; color: var(--dark); transition: opacity 280ms ease; }
+.notice-strip-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; transition: opacity 280ms ease; }
+.notice-fade-out .notice-strip-title,
+.notice-fade-out .notice-strip-sub { opacity: 0; }
 .notice-dots { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .notice-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--outline-input); border: none; padding: 0; cursor: pointer; transition: all 180ms ease; }
 .notice-dot.active { width: 16px; border-radius: 99px; background: var(--primary); }
 
-/* 5 Kotak Ulasan Warga Grand Sujiva (Auto-Looping) */
+/* 5 Kotak Ulasan Warga Grand Sujiva (Auto-Looping Slide-Left Merge) */
+@keyframes gsRevSlideLeft {
+  0% { opacity: 0; transform: translate3d(34px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 .review-grid-5 {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+}
+.review-grid-5.is-sliding {
+  animation: gsRevSlideLeft 440ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .review-card {
   background: var(--card); border: 1px solid var(--outline); border-radius: var(--r-xl);
