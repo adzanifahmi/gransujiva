@@ -37,6 +37,7 @@
       { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Kwitansi QR', badge: unpaidCnt },
       { id: 'booking', icon: 'calendar', label: 'Booking & Survey Saya', badge: (rd.bookings || []).filter(function (b) { return b.status_booking === 'Menunggu Bayar'; }).length },
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Fasilitas' },
+      { id: 'masukan', icon: 'megaphone', label: 'Masukan Pengembangan' },
       { id: 'profil', icon: 'users', label: 'Profil & Verifikasi e-KTP' },
       { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Pindah' }
     ];
@@ -52,10 +53,10 @@
           '<div class="sidebar-menu-label">MENU PENGHUNI</div>' +
           '<nav class="sidebar-nav">' +
             menus.map(function (m) {
-              const isRoomLocked = !locked && noRoom && m.id === 'keluhan';
+              const isRoomLocked = !locked && noRoom && (m.id === 'keluhan' || m.id === 'masukan');
               const isItemLocked = (locked && m.id !== 'profil' && m.id !== 'booking') || isRoomLocked;
               return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
-                (isRoomLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Tersedia setelah Anda memiliki kamar aktif" onclick="GS.toast(\'Fitur Keluhan hanya tersedia bagi penghuni yang memiliki kamar aktif.\',\'warning\')"'
+                (isRoomLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Tersedia setelah Anda memiliki kamar aktif" onclick="GS.toast(\'Menu ' + m.label + ' hanya tersedia bagi penghuni yang memiliki kamar aktif.\',\'warning\')"'
                 : isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib verifikasi foto e-KTP terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda mengunggah foto e-KTP asli di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
                   : 'onclick="GS.toggleSidebar(false);location.hash=\'#/penghuni/' + m.id + '\'"') + '>' +
                 '<span class="nav-item-left">' + GS.icon(isItemLocked ? 'lock' : m.icon, 16) + '<span>' + m.label + '</span></span>' +
@@ -105,6 +106,18 @@
     if (tab === 'beranda') return renderResHome_(rd);
     if (tab === 'tagihan') return renderResBills_(rd);
     if (tab === 'booking') return renderResBookings_(rd);
+    if (tab === 'masukan') {
+      if (!hasActiveRoom_(rd)) {
+        return renderResidentShell_('masukan',
+          '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Masukan Pengembangan</h2>' +
+          '<div class="card"><div class="card-body"><div class="empty-state">' +
+            '<div class="empty-icon">' + GS.icon('lock', 24) + '</div>' +
+            '<p class="text-muted" style="max-width:420px;margin:0 auto 14px">Fitur Masukan Pengembangan hanya tersedia bagi penghuni yang memiliki <strong>kamar aktif</strong>. Silakan booking kamar terlebih dahulu.</p>' +
+            '<a href="#/" class="btn btn-primary btn-sm">Jelajahi 42 Kamar</a>' +
+          '</div></div></div>');
+      }
+      return renderResFeedback_(rd);
+    }
     if (tab === 'keluhan') {
       if (!hasActiveRoom_(rd)) {
         return renderResidentShell_('keluhan',
@@ -534,6 +547,62 @@
       const res = await GS.api('createComplaint', { kategori: kat, deskripsi: desk, foto_base64: foto });
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
       else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
+    };
+  }
+
+  function renderResFeedback_(rd) {
+    const list = rd.feedbacks || [];
+    const stClr = { Baru: ['#FEF3C7', '#92400E'], Dibaca: ['#E0F2FE', '#075985'], Dipertimbangkan: ['#EDE9FE', '#5B21B6'], Dikerjakan: ['#DBEAFE', '#1E40AF'], Selesai: ['#DCFCE7', '#166534'], Ditolak: ['#F1F5F9', '#475569'] };
+    const body =
+      '<h2 class="font-display mb-md" style="margin:0 0 6px;font-size:24px">Masukan Pengembangan</h2>' +
+      '<p class="text-muted" style="margin:0 0 16px;font-size:13px">Punya ide atau saran untuk aplikasi maupun fasilitas Grand Sujiva? Sampaikan di sini — masukan Anda langsung diterima pengelola.</p>' +
+      '<div class="split-60-40">' +
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 12px;font-size:16px">Riwayat Masukan Saya</h3>' +
+          (!list.length
+            ? '<div class="empty-state"><div class="empty-icon">' + GS.icon('megaphone', 24) + '</div><p class="text-muted">Belum ada masukan. Yuk, ceritakan ide Anda!</p></div>'
+            : list.map(function (f) {
+                const c = stClr[f.status] || stClr.Baru;
+                return '<div style="border:1px solid var(--outline);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff">' +
+                  '<div class="flex items-center justify-between flex-wrap gap-xs"><strong>' + GS.esc(f.judul) + '</strong><span style="background:' + c[0] + ';color:' + c[1] + ';font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px">' + GS.esc(f.status) + '</span></div>' +
+                  '<div class="text-muted" style="font-size:11.5px;margin-top:2px">' + GS.esc(f.id_masukan) + ' • ' + GS.esc(f.kategori) + ' • ' + GS.fmtDateTime(f.created_at) + '</div>' +
+                  '<p style="margin:8px 0;font-size:13.5px;white-space:pre-wrap">' + GS.esc(f.isi) + '</p>' +
+                  (f.tanggapan_admin ? '<div style="background:var(--surface);border-left:3px solid var(--secondary);padding:10px 12px;border-radius:6px;font-size:12.5px"><strong>Tanggapan Pengelola:</strong> ' + GS.esc(f.tanggapan_admin) + '</div>' : '') +
+                '</div>';
+              }).join('')) +
+        '</div></div>' +
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 12px;font-size:16px">Kirim Masukan Baru</h3>' +
+          '<form id="form-feedback">' +
+            '<div class="field"><label>Kategori</label><select id="fb-kat" class="select"><option>Fitur Aplikasi</option><option>Fasilitas Kos</option><option>Layanan &amp; Kebersihan</option><option>Keamanan &amp; Kenyamanan</option><option>Lainnya</option></select></div>' +
+            '<div class="field"><label>Judul Masukan</label><input id="fb-judul" class="input" required minlength="3" maxlength="120" placeholder="Contoh: Tambah fitur pesan laundry"></div>' +
+            '<div class="field"><label>Isi Masukan</label><textarea id="fb-isi" class="textarea" required minlength="10" maxlength="2000" placeholder="Jelaskan ide atau saran Anda sedetail mungkin..."></textarea></div>' +
+            '<button type="submit" id="btn-fb-send" class="btn btn-primary w-full">' + GS.icon('megaphone', 15) + ' Kirim Masukan</button>' +
+          '</form>' +
+        '</div></div>' +
+      '</div>';
+
+    renderResidentShell_('masukan', body);
+    document.getElementById('form-feedback').onsubmit = async function (e) {
+      e.preventDefault();
+      const kat = document.getElementById('fb-kat').value;
+      const judul = document.getElementById('fb-judul').value.trim();
+      const isi = document.getElementById('fb-isi').value.trim();
+      if (judul.length < 3) return GS.toast('Judul masukan minimal 3 karakter.', 'warning');
+      if (isi.length < 10) return GS.toast('Isi masukan minimal 10 karakter.', 'warning');
+      const btn = document.getElementById('btn-fb-send');
+      btn.disabled = true; btn.textContent = 'Mengirim...';
+      const res = await GS.api('createFeedback', { kategori: kat, judul: judul, isi: isi });
+      if (res.success) {
+        GS.toast(res.message, 'success');
+        const rdCur = getRes_();
+        rdCur.feedbacks = [res.data].concat(rdCur.feedbacks || []);
+        GS.renderResidentPortal('masukan');
+        GS.refreshResident(false);
+      } else {
+        GS.toast(res.message || 'Gagal mengirim masukan.', 'error');
+        btn.disabled = false; btn.innerHTML = GS.icon('megaphone', 15) + ' Kirim Masukan';
+      }
     };
   }
 

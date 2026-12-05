@@ -71,6 +71,7 @@
       antreanKontrak: contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
       antreanSurvey: surveys.filter(function (s) { return s.status_survey === 'Menunggu'; }).length,
       antreanKeluhan: complaints.filter(function (c) { return c.status !== 'Selesai'; }).length,
+      antreanMasukan: (adm.feedbacks || []).filter(function (f) { return f.status === 'Baru'; }).length,
       antreanTagihan: bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length
     };
     GS.Store.set('admin_boot', adm);

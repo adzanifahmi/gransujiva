@@ -324,6 +324,7 @@
       antreanKontrak: db.contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
       antreanSurvey: db.surveys.filter(function (s) { return s.status_survey === 'Menunggu'; }).length,
       antreanKeluhan: db.complaints.filter(function (c) { return c.status !== 'Selesai'; }).length,
+      antreanMasukan: (db.feedbacks || []).filter(function (f) { return f.status === 'Baru'; }).length,
       antreanTagihan: db.bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; }).length
     };
   }
@@ -532,6 +533,13 @@
           return { success: true, message: 'Bukti pembayaran terkirim! Menunggu verifikasi Admin.' };
         }
 
+        case 'createFeedback': {
+          db.feedbacks = db.feedbacks || [];
+          const fbNew = { id_masukan: 'MSK-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'USR-001', nama_penghuni: me ? me.nama_lengkap : 'Penghuni', no_kamar: (me && me.no_kamar_aktif) || '101', kategori: data.kategori, judul: data.judul, isi: data.isi, status: 'Baru', tanggapan_admin: '', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+          db.feedbacks.unshift(fbNew); saveDemo_(db);
+          return { success: true, message: 'Terima kasih! Masukan Anda (' + fbNew.id_masukan + ') sudah diterima pengelola.', data: fbNew };
+        }
+
         case 'createComplaint': {
           const c = { id_keluhan: 'KLH-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'USR-001', nama_penghuni: me ? me.nama_lengkap : 'Penghuni', no_kamar: (me && me.no_kamar_aktif) || '101', kategori: data.kategori, deskripsi: data.deskripsi, url_foto_keluhan: data.foto_base64 || '', status: 'Dilaporkan', tanggapan_admin: '', created_at: new Date().toISOString(), selesai_at: '' };
           db.complaints.unshift(c); saveDemo_(db);
@@ -710,6 +718,18 @@
           return { success: true, message: 'Keluhan diperbarui menjadi ' + data.status + '.' };
         }
 
+        case 'adminFeedbackAction': {
+          db.feedbacks = db.feedbacks || [];
+          if (data.mode === 'DELETE') {
+            db.feedbacks = db.feedbacks.filter(function (x) { return x.id_masukan !== data.id_masukan; });
+            saveDemo_(db);
+            return { success: true, message: 'Masukan berhasil dihapus.' };
+          }
+          const fb = db.feedbacks.find(function (x) { return x.id_masukan === data.id_masukan; });
+          if (fb) { fb.status = data.status; fb.tanggapan_admin = data.tanggapan_admin || ''; fb.updated_at = new Date().toISOString(); saveDemo_(db); }
+          return { success: true, message: 'Masukan diperbarui menjadi "' + data.status + '".' };
+        }
+
         case 'adminSaveUser': {
           const uname = String(data.username || '').trim().toLowerCase();
           const roleVal = data.role || 'Penghuni';
@@ -886,6 +906,7 @@
         bookings: db.bookings.filter(function (b) { return b.id_user === u.id_user; }),
         surveys: db.surveys.filter(function (s) { return s.id_user === u.id_user; }),
         complaints: db.complaints.filter(function (c) { return c.id_user === u.id_user; }),
+        feedbacks: (db.feedbacks || []).filter(function (f) { return f.id_user === u.id_user; }),
         pengumuman: db.announcements.filter(function (a) { return a.is_aktif; }),
         settings: db.settings
       };

@@ -60,6 +60,7 @@
       { id: 'booking', icon: 'checkUser', label: 'Verifikasi Booking', badge: kpi.antreanBooking },
       { id: 'tagihan', icon: 'receipt', label: 'Tagihan & Cicilan', badge: kpi.antreanTagihan },
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Penghuni', badge: kpi.antreanKeluhan },
+      { id: 'masukan', icon: 'megaphone', label: 'Masukan Pengembangan', badge: kpi.antreanMasukan },
       { id: 'akun', icon: 'users', label: 'Akun & Tgl Huni' },
       { id: 'banner', icon: 'image', label: 'Banner Promo Header' },
       { id: 'galeri', icon: 'camera', label: 'Galeri Sujiva' },
@@ -169,6 +170,7 @@
       booking: renderAdmBooking_,
       tagihan: renderAdmTagihan_,
       keluhan: renderAdmKeluhan_,
+    masukan: renderAdmMasukan_,
       akun: renderAdmAkun_,
       banner: renderAdmBanner_,
       galeri: renderAdmGaleri_,
@@ -1702,6 +1704,81 @@
       GS.closeModal();
       GS.renderAdminPanel('keluhan');
       const res = await GS.api('adminComplaintAction', { id_keluhan: id, status: st, tanggapan_admin: msg });
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+    };
+  };
+
+  // ==========================================================================
+  // MENU 8B: MASUKAN PENGEMBANGAN DARI PENGHUNI
+  // ==========================================================================
+  const MASUKAN_STATUS_ = ['Baru', 'Dibaca', 'Dipertimbangkan', 'Dikerjakan', 'Selesai', 'Ditolak'];
+  function renderAdmMasukan_(el, adm) {
+    const all = adm.feedbacks || [];
+    const tabs = [
+      { id: 'baru', label: 'Perlu Ditinjau', fn: function (f) { return f.status === 'Baru'; } },
+      { id: 'proses', label: 'Dalam Proses', fn: function (f) { return ['Dibaca', 'Dipertimbangkan', 'Dikerjakan'].indexOf(f.status) > -1; } },
+      { id: 'selesai', label: 'Selesai / Ditolak', fn: function (f) { return f.status === 'Selesai' || f.status === 'Ditolak'; } },
+      { id: 'semua', label: 'Semua', fn: function () { return true; } }
+    ];
+    let cur = admState.masukanTab || 'baru';
+    if (!tabs.some(function (t) { return t.id === cur; })) cur = 'baru';
+    const tabDef = tabs.find(function (t) { return t.id === cur; });
+    const list = all.filter(tabDef.fn);
+
+    el.innerHTML =
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md"><div><h3 style="margin:0">Masukan Pengembangan Penghuni</h3><span class="text-muted" style="font-size:12.5px">Ide &amp; saran dari penghuni berkamar aktif untuk pengembangan aplikasi dan fasilitas.</span></div></div>' +
+      '<div class="flex gap-xs flex-wrap mb-md">' +
+        tabs.map(function (t) {
+          const n = all.filter(t.fn).length;
+          return '<button type="button" class="btn btn-sm ' + (t.id === cur ? 'btn-primary' : 'btn-outline') + '" data-mtab="' + t.id + '">' + t.label + ' <span style="opacity:.75">(' + n + ')</span></button>';
+        }).join('') +
+      '</div>' +
+      (!list.length
+        ? '<div class="empty-state"><p class="text-muted">Tidak ada masukan pada tab ini.</p></div>'
+        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Pengirim</th><th>Masukan</th><th>Status</th><th>Tanggapan Admin</th><th>Aksi</th></tr></thead><tbody>' +
+          list.map(function (f) {
+            return '<tr><td><strong>' + GS.esc(f.nama_penghuni) + '</strong><br><span class="text-muted" style="font-size:12px">Kamar ' + GS.esc(f.no_kamar) + '</span><br><span class="text-muted" style="font-size:11px">' + GS.fmtDateTime(f.created_at) + '</span></td>' +
+              '<td style="max-width:320px"><span class="badge badge-sand">' + GS.esc(f.kategori) + '</span><div style="margin-top:4px;font-weight:700;font-size:13px">' + GS.esc(f.judul) + '</div><div style="margin-top:2px;font-size:12.5px;white-space:pre-wrap">' + GS.esc(f.isi) + '</div></td>' +
+              '<td>' + GS.statusBadge(f.status) + '</td>' +
+              '<td style="max-width:200px;font-size:12px">' + GS.esc(f.tanggapan_admin || '-') + '</td>' +
+              '<td><div class="flex gap-xs flex-wrap">' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admReplyFeedback(\'' + GS.esc(f.id_masukan) + '\')">Tanggapi</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelFeedback(\'' + GS.esc(f.id_masukan) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
+              '</div></td></tr>';
+          }).join('') + '</tbody></table></div>');
+
+    Array.prototype.forEach.call(el.querySelectorAll('[data-mtab]'), function (b) {
+      b.onclick = function () { admState.masukanTab = b.getAttribute('data-mtab'); renderAdmMasukan_(el, adm); };
+    });
+  }
+  GS.admDelFeedback = async function (id) {
+    if (!confirm('Hapus permanen masukan ' + id + '?')) return;
+    const adm = getAdm_();
+    adm.feedbacks = (adm.feedbacks || []).filter(function (x) { return x.id_masukan !== id; });
+    GS.recomputeAdminKpi();
+    GS.renderAdminPanel('masukan');
+    const res = await GS.api('adminFeedbackAction', { id_masukan: id, mode: 'DELETE' });
+    if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+    else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+  };
+  GS.admReplyFeedback = function (id) {
+    const f = (getAdm_().feedbacks || []).find(function (x) { return x.id_masukan === id; });
+    if (!f) return;
+    GS.openModal('Tanggapi Masukan ' + id,
+      '<div style="background:var(--surface);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px"><strong>' + GS.esc(f.judul) + '</strong><div style="margin-top:4px;white-space:pre-wrap">' + GS.esc(f.isi) + '</div><div class="text-muted" style="font-size:11.5px;margin-top:4px">' + GS.esc(f.nama_penghuni) + ' • Kamar ' + GS.esc(f.no_kamar) + ' • ' + GS.esc(f.kategori) + '</div></div>' +
+      '<div class="field"><label>Status</label><select id="rf-st" class="select">' + MASUKAN_STATUS_.map(function (s) { return '<option ' + (f.status === s ? 'selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Tanggapan untuk Penghuni (Opsional)</label><textarea id="rf-msg" class="textarea" placeholder="Terima kasih atas masukannya...">' + GS.esc(f.tanggapan_admin || '') + '</textarea></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-rf-sv">Simpan</button>'
+    );
+    document.getElementById('btn-rf-sv').onclick = async function () {
+      const st = document.getElementById('rf-st').value;
+      const msg = document.getElementById('rf-msg').value;
+      f.status = st; f.tanggapan_admin = msg;
+      GS.recomputeAdminKpi();
+      GS.closeModal();
+      GS.renderAdminPanel('masukan');
+      const res = await GS.api('adminFeedbackAction', { id_masukan: id, status: st, tanggapan_admin: msg });
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };

@@ -175,7 +175,7 @@ window.GS = window.GS || {};
     const s = String(st || '');
     const map = {
       'Kosong': 'badge-avail', 'Lunas': 'badge-avail', 'Aktif': 'badge-avail', 'Disetujui': 'badge-avail', 'Selesai': 'badge-avail', 'Dikonfirmasi': 'badge-avail',
-      'Dipesan': 'badge-hold', 'Menunggu': 'badge-hold', 'Menunggu Bayar': 'badge-hold', 'Menunggu Verifikasi': 'badge-hold', 'Pengajuan Perpanjang': 'badge-hold', 'Dilaporkan': 'badge-hold',
+      'Dipesan': 'badge-hold', 'Baru': 'badge-hold', 'Dipertimbangkan': 'badge-hold', 'Dikerjakan': 'badge-occ', 'Dibaca': 'badge-draft', 'Menunggu': 'badge-hold', 'Menunggu Bayar': 'badge-hold', 'Menunggu Verifikasi': 'badge-hold', 'Pengajuan Perpanjang': 'badge-hold', 'Dilaporkan': 'badge-hold',
       'Terisi': 'badge-occ', 'Diproses': 'badge-occ',
       'Belum Lunas': 'badge-over', 'Ditolak': 'badge-over', 'Kedaluwarsa': 'badge-over', 'Pengajuan Pindah': 'badge-over', 'Batal': 'badge-over',
       'Perbaikan': 'badge-draft', 'Nonaktif': 'badge-draft', 'Dibatalkan': 'badge-draft'
