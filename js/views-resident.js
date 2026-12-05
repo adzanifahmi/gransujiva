@@ -1087,19 +1087,37 @@
       { id_paket: 'PKT-1B', nama_paket: 'Sewa Bulanan', durasi_bulan: 1, harga_asli: flatRate || (rm ? Number(rm.harga_asli) : 1700000), harga_promo: flatRate || (roomPromo ? Number(rm.harga_promo) : (rm ? Number(rm.harga_asli) : 1500000)) }
     ];
 
+    const pubRooms = (GS.state.publicData && Array.isArray(GS.state.publicData.rooms)) ? GS.state.publicData.rooms : [];
+    let availRooms = pubRooms.filter(function (r) { return r.status === 'Kosong' && String(r.no_kamar) !== String(k && k.no_kamar); });
+    let roomMode = 'same'; // 'same' | 'switch'
+    let targetRoomNo = '';
+
+    function getActiveRoomObj_() {
+      if (roomMode === 'switch' && targetRoomNo) {
+        return availRooms.find(function (r) { return String(r.no_kamar) === String(targetRoomNo); }) || rm;
+      }
+      return rm;
+    }
+
     function calcPaketPrice_(p) {
       const dur = Number(p && p.durasi_bulan) || 1;
-      const hargaAsli = flatRate > 0
-        ? (flatRate * dur)
-        : (dur === 1 && rm ? (Number(rm.harga_asli) || Number(p.harga_asli) || 0) : (Number(p.harga_asli) || 0));
-      const hargaSetelahPromo = flatRate > 0
-        ? (flatRate * dur)
-        : (dur === 1 && rm
-            ? (roomPromo ? Number(rm.harga_promo) : (Number(rm.harga_asli) || Number(p.harga_asli) || 0))
+      const useRm = getActiveRoomObj_();
+      const useRmPromo = !!(useRm && (useRm.is_promo_aktif === true || String(useRm.is_promo_aktif).toLowerCase() === 'true') && Number(useRm.harga_promo) > 0);
+      const effFlat = roomMode === 'switch'
+        ? (useRm ? (useRmPromo ? Number(useRm.harga_promo) : Number(useRm.harga_asli)) : flatRate)
+        : flatRate;
+      const hargaAsli = effFlat > 0
+        ? (effFlat * dur)
+        : (dur === 1 && useRm ? (Number(useRm.harga_asli) || Number(p.harga_asli) || 0) : (Number(p.harga_asli) || 0));
+      const hargaSetelahPromo = effFlat > 0
+        ? (effFlat * dur)
+        : (dur === 1 && useRm
+            ? (useRmPromo ? Number(useRm.harga_promo) : (Number(useRm.harga_asli) || Number(p.harga_asli) || 0))
             : (Number(p.harga_promo) > 0 ? Number(p.harga_promo) : (Number(p.harga_asli) || 0)));
       return {
         dur: dur,
         nama: (p && p.nama_paket) || ('Paket ' + dur + ' Bulan'),
+        effFlat: effFlat,
         hargaAsli: hargaAsli,
         hargaSetelahPromo: hargaSetelahPromo,
         diskonPromo: Math.max(0, hargaAsli - hargaSetelahPromo)
@@ -1115,10 +1133,22 @@
               '<h3 style="margin:0 0 10px;font-size:17px">Ajukan Perpanjangan Sewa</h3>' +
               '<p class="text-muted" style="font-size:12.5px">Kontrak aktif Kamar ' + GS.esc(k.no_kamar) + ' berakhir pada <strong>' + GS.fmtDate(k.tgl_selesai) + '</strong>.</p>' +
               '<form id="form-renew">' +
+                '<div class="field">' +
+                  '<label>Pilihan Kamar Perpanjangan</label>' +
+                  '<div class="form-grid-2" style="gap:8px">' +
+                    '<button type="button" id="btn-rm-same" class="btn btn-primary btn-sm">' + GS.icon('home', 14) + ' Tetap di Kamar ' + GS.esc(k.no_kamar) + '</button>' +
+                    '<button type="button" id="btn-rm-switch" class="btn btn-outline btn-sm">' + GS.icon('key', 14) + ' Pilih Kamar Lain</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div id="rn-switch-wrap" class="field" style="display:none">' +
+                  '<label>Pilih Kamar Kosong yang Tersedia</label>' +
+                  '<select id="rn-room-new" class="select"></select>' +
+                  '<span class="field-hint">Kamar lama akan otomatis dilepas dan dialihkan ke kamar baru setelah perpanjangan disetujui Admin.</span>' +
+                '</div>' +
                 '<div class="field"><label>Pilih Paket Perpanjangan</label><select id="rn-pkt" class="select">' +
                   pakets.map(function (p) {
                     const pr = calcPaketPrice_(p);
-                    return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(pr.nama) + ' — ' + GS.rp(pr.hargaSetelahPromo) + (flatRate > 0 ? ' (Harga Flat)' : '') + '</option>';
+                    return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(pr.nama) + ' — ' + GS.rp(pr.hargaSetelahPromo) + (pr.effFlat > 0 ? ' (Harga Flat)' : '') + '</option>';
                   }).join('') +
                 '</select></div>' +
                 '<div class="field">' +
@@ -1152,7 +1182,68 @@
       const vcEl = document.getElementById('rn-vc');
       const vcMsgEl = document.getElementById('rn-vc-msg');
       const sumEl = document.getElementById('rn-summary');
+      const btnSame = document.getElementById('btn-rm-same');
+      const btnSwitch = document.getElementById('btn-rm-switch');
+      const switchWrap = document.getElementById('rn-switch-wrap');
+      const roomNewEl = document.getElementById('rn-room-new');
       let appliedVc = null;
+
+      function populateAvailRooms_() {
+        if (!roomNewEl) return;
+        if (!availRooms.length) {
+          roomNewEl.innerHTML = '<option value="">Tidak ada kamar kosong lain saat ini</option>';
+          targetRoomNo = '';
+        } else {
+          roomNewEl.innerHTML = availRooms.map(function (r) {
+            const pNet = (r.is_promo_aktif && Number(r.harga_promo) > 0) ? Number(r.harga_promo) : Number(r.harga_asli);
+            return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' — Lt. ' + r.lantai + ' (' + GS.esc(r.ukuran || '3 × 4 m') + ') • ' + GS.rp(pNet) + '/bln</option>';
+          }).join('');
+          targetRoomNo = roomNewEl.value;
+        }
+      }
+
+      function refreshPaketLabels_() {
+        const curVal = pktEl.value;
+        pktEl.innerHTML = pakets.map(function (p) {
+          const pr = calcPaketPrice_(p);
+          return '<option value="' + GS.esc(p.id_paket) + '"' + (String(p.id_paket) === String(curVal) ? ' selected' : '') + '>' + GS.esc(pr.nama) + ' — ' + GS.rp(pr.hargaSetelahPromo) + (pr.effFlat > 0 ? ' (Harga Flat)' : '') + '</option>';
+        }).join('');
+      }
+
+      function setRoomMode_(mode) {
+        roomMode = mode;
+        btnSame.className = 'btn btn-sm ' + (mode === 'same' ? 'btn-primary' : 'btn-outline');
+        btnSwitch.className = 'btn btn-sm ' + (mode === 'switch' ? 'btn-primary' : 'btn-outline');
+        switchWrap.style.display = mode === 'switch' ? 'block' : 'none';
+        if (mode === 'switch') {
+          if (!availRooms.length) {
+            roomNewEl.innerHTML = '<option value="">Memuat daftar kamar kosong...</option>';
+            GS.api('publicBootstrap', { _silent: true }).then(function (r) {
+              if (r && r.success && r.data && Array.isArray(r.data.rooms)) {
+                GS.state.publicData = r.data;
+                availRooms = r.data.rooms.filter(function (x) { return x.status === 'Kosong' && String(x.no_kamar) !== String(k.no_kamar); });
+              }
+              populateAvailRooms_();
+              refreshPaketLabels_();
+              renderRenewSummary_();
+            });
+          } else {
+            populateAvailRooms_();
+          }
+        }
+        if (appliedVc) { appliedVc = null; vcMsgEl.textContent = 'Pilihan kamar berubah — klik Terapkan lagi bila ingin memakai voucher.'; }
+        refreshPaketLabels_();
+        renderRenewSummary_();
+      }
+
+      btnSame.onclick = function () { setRoomMode_('same'); };
+      btnSwitch.onclick = function () { setRoomMode_('switch'); };
+      roomNewEl.onchange = function () {
+        targetRoomNo = roomNewEl.value;
+        if (appliedVc) { appliedVc = null; vcMsgEl.textContent = 'Kamar tujuan berubah — klik Terapkan lagi bila ingin memakai voucher.'; }
+        refreshPaketLabels_();
+        renderRenewSummary_();
+      };
 
       function getSelectedCalc_() {
         const p = pakets.find(function (x) { return String(x.id_paket) === String(pktEl.value); }) || pakets[0];
@@ -1165,8 +1256,11 @@
         const total = Math.max(0, pr.hargaSetelahPromo - potVc);
         const estEnd = addMonthsIso_(k.tgl_selesai, pr.dur);
         sumEl.innerHTML =
-          (flatRate > 0
-            ? '<div class="flex justify-between"><span>Subtotal (' + pr.dur + ' bln × ' + GS.rp(flatRate) + ')</span><span class="tabular-nums">' + GS.rp(pr.hargaSetelahPromo) + '</span></div>'
+          (roomMode === 'switch' && targetRoomNo
+            ? '<div class="flex justify-between" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed var(--outline)"><span>Pindah Unit Kamar</span><strong style="color:var(--primary)">Kamar ' + GS.esc(k.no_kamar) + ' → Kamar ' + GS.esc(targetRoomNo) + '</strong></div>'
+            : '') +
+          (pr.effFlat > 0
+            ? '<div class="flex justify-between"><span>Subtotal (' + pr.dur + ' bln × ' + GS.rp(pr.effFlat) + ')</span><span class="tabular-nums">' + GS.rp(pr.hargaSetelahPromo) + '</span></div>'
             : '<div class="flex justify-between"><span class="text-muted">Harga Asli (' + GS.esc(pr.nama) + ')</span><span class="tabular-nums">' + GS.rp(pr.hargaAsli) + '</span></div>' +
               (pr.diskonPromo > 0 ? '<div class="flex justify-between" style="color:var(--secondary-text);margin-top:5px"><span>Diskon Harga Promo</span><span class="tabular-nums">- ' + GS.rp(pr.diskonPromo) + '</span></div>' : '')
           ) +
@@ -1181,8 +1275,8 @@
             ? '<div class="flex justify-between text-muted" style="font-size:12.5px;margin-top:6px"><span>Estimasi Masa Sewa Baru</span><span style="font-weight:600;color:var(--text)">s/d ' + GS.fmtDate(estEnd) + '</span></div>' +
               '<div class="flex justify-between text-muted" style="font-size:12px;margin-top:3px"><span>Batas Pelunasan Perpanjangan</span><span style="font-weight:600;color:var(--primary)">Maks. H+3 setelah masa sewa berakhir</span></div>'
             : '') +
-          (flatRate > 0
-            ? '<div style="background:var(--st-avail-bg);border-radius:8px;padding:9px 11px;margin-top:10px;font-size:12px;color:var(--st-avail-tx);line-height:1.45"><strong>✓ Jaminan Harga Flat:</strong> Tarif <strong>' + GS.rp(flatRate) + '/bln</strong> terkunci tetap selama Anda menghuni hingga check-out.</div>'
+          (pr.effFlat > 0
+            ? '<div style="background:var(--st-avail-bg);border-radius:8px;padding:9px 11px;margin-top:10px;font-size:12px;color:var(--st-avail-tx);line-height:1.45"><strong>✓ Jaminan Harga Flat:</strong> Tarif <strong>' + GS.rp(pr.effFlat) + '/bln</strong> terkunci tetap selama Anda menghuni hingga check-out.</div>'
             : '');
       }
 
@@ -1229,10 +1323,14 @@
 
       fR.onsubmit = async function (e) {
         e.preventDefault();
+        if (roomMode === 'switch' && !targetRoomNo) {
+          return GS.toast('Pilih kamar kosong tujuan terlebih dahulu atau pilih Tetap di Kamar ' + k.no_kamar + '.', 'warning');
+        }
         const btnSub = document.getElementById('btn-rn-submit');
         const payload = {
           id_kontrak: k.id_kontrak,
           id_paket: pktEl.value,
+          target_no_kamar: roomMode === 'switch' ? targetRoomNo : '',
           kode_voucher: vcEl.value.trim().toUpperCase(),
           catatan: document.getElementById('rn-note').value
         };
