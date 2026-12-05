@@ -323,11 +323,17 @@
         ? '<div class="empty-state"><p class="text-muted">Tidak ada data kontrak pada tab "' + GS.esc(admState.contractTab) + '".</p></div>'
         : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Paket Sewa</th><th>Masa Berlaku</th><th>E-Kontrak Digital</th><th>Catatan / Pengajuan</th><th>Aksi</th></tr></thead><tbody>' +
           filtered.map(function (c) {
+            const dStart = GS.calendarDayDiff(c.tgl_mulai);
+            const dEnd = GS.calendarDayDiff(c.tgl_selesai);
+            const masaBadge = (c.status_kontrak !== 'Selesai' && dStart !== null && dStart > 0)
+              ? '<br><span class="badge badge-hold">Belum Mulai Huni (H-' + dStart + ')</span>'
+              : ((c.status_kontrak !== 'Selesai' && dEnd !== null && dEnd <= 7)
+                  ? '<br><span class="badge badge-over">' + (dEnd > 0 ? ('Berjalan H-' + dEnd + ' (' + dEnd + ' hari lagi)') : (dEnd === 0 ? 'Hari Terakhir (H-0)' : ('Lewat ' + Math.abs(dEnd) + ' hari'))) + '</span>'
+                  : '');
             return '<tr>' +
               '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
               '<td>' + GS.esc(c.nama_paket) + (Number(c.harga_flat_bulanan) > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(c.harga_flat_bulanan) + '/bln</span>' : '') + '</td>' +
-              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' +
-                ((c.status_kontrak !== 'Selesai' && GS.calendarDayDiff(c.tgl_mulai) > 0) ? '<br><span class="badge badge-hold">Belum Mulai Huni (H-' + GS.calendarDayDiff(c.tgl_mulai) + ')</span>' : '') +
+              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + masaBadge +
                 (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
               '<td>' +
                 (c.setuju_tatib_at
@@ -1480,7 +1486,7 @@
               const rate = Number(c.harga_flat_bulanan) || (rm ? (rm.is_promo_aktif && rm.harga_promo > 0 ? rm.harga_promo : rm.harga_asli) : 0);
               const pill = d <= 0
                 ? ' <span class="badge badge-over">' + (d === 0 ? 'Hari Terakhir (H-0)' : ('Lewat ' + Math.abs(d) + ' hari')) + '</span>'
-                : ' <span class="badge badge-hold">H-' + d + ' (' + d + ' hari lagi)</span>';
+                : ' <span class="badge badge-over">H-' + d + ' (' + d + ' hari lagi)</span>';
               return '<tr>' +
                 '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong> — ' + GS.esc(c.nama_penghuni) + '<br><span class="text-muted" style="font-size:11px">' + GS.esc(c.id_kontrak) + '</span></td>' +
                 '<td>' + GS.esc(c.nama_paket) + (rate > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(rate) + '/bln</span>' : '') + '</td>' +

@@ -53,7 +53,7 @@
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Fasilitas' },
       { id: 'masukan', icon: 'megaphone', label: 'Masukan Pengembangan' },
       { id: 'profil', icon: 'users', label: 'Profil & Verifikasi e-KTP' },
-      { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Pindah' }
+      { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Check-out' }
     ];
 
     document.getElementById('app-shell').innerHTML =
@@ -208,7 +208,7 @@
               'Silakan konfirmasi apakah ingin memperpanjang hunian' + (Number(k.harga_flat_bulanan || rd.profile.harga_flat_bulanan) > 0 ? (' (tarif flat tetap <strong>' + GS.rp(k.harga_flat_bulanan || rd.profile.harga_flat_bulanan) + '/bln</strong>)') : '') + ' atau check-out.' +
             '</div>' +
             '<div class="flex gap-xs flex-wrap">' +
-              '<a href="#/penghuni/perpanjangan" class="btn btn-primary btn-sm">Ajukan Perpanjang / Pindah</a>' +
+              '<a href="#/penghuni/perpanjangan" class="btn btn-primary btn-sm">Ajukan Perpanjang / Tidak</a>' +
               '<a href="' + GS.waLink(waManajemen, 'Halo Manajemen Grand Sujiva, saya ' + (rd.profile.nama_lengkap || '') + ' (Kamar ' + k.no_kamar + ') ingin konfirmasi terkait perpanjangan masa sewa.') + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A">' + GS.icon('phone', 13) + ' WA Manajemen</a>' +
             '</div>' +
           '</div>'
@@ -1107,7 +1107,7 @@
     }
 
     const body =
-      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Pindah (Check-out)</h2>' +
+      '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Check-out</h2>' +
       (!k
         ? '<div class="empty-state"><p class="text-muted">Fitur ini aktif bagi penghuni dengan kontrak berjalan.</p></div>'
         : '<div class="split-50-50">' +
@@ -1135,12 +1135,12 @@
               '</form>' +
             '</div></div>' +
             '<div class="card"><div class="card-body">' +
-              '<h3 style="margin:0 0 10px;font-size:17px;color:var(--error)">Lapor Rencana Pindah (Check-out)</h3>' +
+              '<h3 style="margin:0 0 10px;font-size:17px;color:var(--error)">Lapor Rencana Check-out</h3>' +
               '<p class="text-muted" style="font-size:12.5px">Sampaikan minimal H-14 agar pengelola dapat menjadwalkan pemeriksaan Checklist Inventaris Kamar.</p>' +
               '<form id="form-moveout">' +
                 '<div class="field"><label>Tanggal Rencana Keluar</label><input id="mo-tgl" type="date" class="input" required></div>' +
                 '<div class="field"><label>Alasan / Catatan Check-out</label><textarea id="mo-alasan" class="textarea" placeholder="Misal: lulus kuliah / pindah kota..."></textarea></div>' +
-                '<button type="submit" class="btn btn-outline-danger w-full">Kirim Laporan Rencana Pindah</button>' +
+                '<button type="submit" class="btn btn-outline-danger w-full">Kirim Laporan Rencana Check-out</button>' +
               '</form>' +
             '</div></div>' +
           '</div>');
@@ -1261,7 +1261,7 @@
         k.tgl_rencana_keluar = payload.tgl_rencana_keluar;
         location.hash = '#/penghuni/beranda';
         GS.renderResidentPortal('beranda');
-        GS.toast('Mengirim laporan rencana pindah...', 'info');
+        GS.toast('Mengirim laporan rencana check-out...', 'info');
         const res = await GS.api('requestMoveOut', payload);
         if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
         else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
