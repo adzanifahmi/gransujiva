@@ -771,11 +771,17 @@
     const newPhotos = [];
     let pendingUploadJob = Promise.resolve();
 
+    const sortedRooms = rooms.slice().sort(function (a, b) { return Number(a.no_kamar) - Number(b.no_kamar); });
+    const selectedRoomsSet = {};
+    sortedRooms.forEach(function (r) {
+      if (selectedLt === 'all' || String(r.lantai) === String(selectedLt)) selectedRoomsSet[String(r.no_kamar)] = true;
+    });
+
     GS.openDrawer(
-      'Atur Massal Kamar per Lantai',
+      'Atur Massal Kamar per Tipe',
       '<form id="form-bulk-floor">' +
         '<div style="background:var(--secondary-tint);border:1px solid var(--secondary-border);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px">' +
-          'Terapkan pengaturan ke <strong>seluruh kamar di lantai pilihan sekaligus</strong> (status Kosong/Terisi tidak ikut berubah). Anda tetap bisa mengedit kamar tertentu secara manual kapan saja.' +
+          'Pilih <strong>Tipe Kamar (A / B / C)</strong> lalu klik <strong>kotak-kotak nomor kamar</strong> yang ingin diterapkan pengaturannya (status Kosong/Terisi tidak ikut berubah).' +
         '</div>' +
         '<div class="field"><label>Target Tipe Kamar</label>' +
           '<select id="bf-lt" class="select">' +
@@ -784,6 +790,16 @@
             '<option value="3" ' + (selectedLt === '3' ? 'selected' : '') + '>Tipe C — Kamar 301 s/d 317 (17 Unit)</option>' +
             '<option value="all" ' + (selectedLt === 'all' ? 'selected' : '') + '>Semua Tipe — Seluruh 42 Unit</option>' +
           '</select>' +
+        '</div>' +
+        '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
+          '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+            '<strong style="font-size:13px">Pilih Kotak Kamar (<span id="bf-room-cnt">0</span> dipilih)</strong>' +
+            '<div class="flex gap-xs">' +
+              '<button type="button" class="btn btn-outline btn-sm" id="bf-sel-all" style="height:26px;padding:0 10px;font-size:11.5px">Pilih Semua</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" id="bf-sel-none" style="height:26px;padding:0 10px;font-size:11.5px">Kosongkan</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="bf-room-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px"></div>' +
         '</div>' +
 
         '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
@@ -817,7 +833,7 @@
           '<span id="bf-p-st" class="field-hint">Foto diunggah 1x ke Drive lalu otomatis diterapkan ke seluruh kamar di lantai ini (hemat penyimpanan).</span>' +
         '</div>' +
       '</form>',
-      '<button type="button" class="btn btn-outline" onclick="GS.closeDrawer()">Batal</button><button type="button" class="btn btn-primary" id="btn-save-bf">' + GS.icon('zap', 15) + ' Terapkan ke Seluruh Lantai</button>'
+      '<button type="button" class="btn btn-outline" onclick="GS.closeDrawer()">Batal</button><button type="button" class="btn btn-primary" id="btn-save-bf">' + GS.icon('zap', 15) + ' Terapkan ke Kamar Terpilih</button>'
     );
 
     function renderBfPhotos_() {
@@ -859,9 +875,42 @@
     renderBfPhotos_();
     const bfFasPicker = bindFacilityPicker_('bf-fas-picker', sample.fasilitas || '');
 
-    // Saat pindah pilihan lantai, muat nilai awal dari kamar pertama di lantai tersebut
+    function renderBfRoomBoxes_() {
+      const grid = document.getElementById('bf-room-grid');
+      const cntEl = document.getElementById('bf-room-cnt');
+      const activeCount = Object.keys(selectedRoomsSet).filter(function (k) { return !!selectedRoomsSet[k]; }).length;
+      if (cntEl) cntEl.textContent = String(activeCount);
+      if (!grid) return;
+      grid.innerHTML = sortedRooms.map(function (r) {
+        const no = String(r.no_kamar);
+        const on = !!selectedRoomsSet[no];
+        return '<button type="button" data-bf-rm="' + GS.esc(no) + '" style="height:36px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .15s;border:1.5px solid ' + (on ? '#0D3B2E' : '#CBD5E1') + ';background:' + (on ? '#0D3B2E' : '#fff') + ';color:' + (on ? '#fff' : '#334155') + '">' + GS.esc(no) + '</button>';
+      }).join('');
+      grid.querySelectorAll('[data-bf-rm]').forEach(function (btn) {
+        btn.onclick = function () {
+          const no = btn.getAttribute('data-bf-rm');
+          selectedRoomsSet[no] = !selectedRoomsSet[no];
+          renderBfRoomBoxes_();
+        };
+      });
+    }
+    renderBfRoomBoxes_();
+    document.getElementById('bf-sel-all').onclick = function () {
+      sortedRooms.forEach(function (r) { selectedRoomsSet[String(r.no_kamar)] = true; });
+      renderBfRoomBoxes_();
+    };
+    document.getElementById('bf-sel-none').onclick = function () {
+      Object.keys(selectedRoomsSet).forEach(function (k) { selectedRoomsSet[k] = false; });
+      renderBfRoomBoxes_();
+    };
+
+    // Saat pindah pilihan tipe, auto-pilih kotak kamar tipe tersebut & muat nilai awal
     document.getElementById('bf-lt').onchange = function () {
       selectedLt = this.value;
+      sortedRooms.forEach(function (r) {
+        selectedRoomsSet[String(r.no_kamar)] = (selectedLt === 'all' || String(r.lantai) === String(selectedLt));
+      });
+      renderBfRoomBoxes_();
       const sm = getSample_(selectedLt);
       document.getElementById('bf-asli').value = sm.harga_asli || 1900000;
       document.getElementById('bf-promo').value = sm.harga_promo || 1700000;
@@ -897,8 +946,13 @@
     document.getElementById('btn-save-bf').onclick = async function () {
       await pendingUploadJob;
       const lt = document.getElementById('bf-lt').value;
+      const selectedRooms = Object.keys(selectedRoomsSet).filter(function (k) { return !!selectedRoomsSet[k]; });
+      if (!selectedRooms.length) {
+        return GS.toast('Pilih minimal satu kotak kamar terlebih dahulu.', 'warning');
+      }
       const payload = {
         lantai: lt,
+        room_numbers: selectedRooms,
         apply_price: document.getElementById('bf-chk-price').checked,
         apply_size: document.getElementById('bf-chk-size').checked,
         apply_desc: document.getElementById('bf-chk-desc').checked,
@@ -919,11 +973,11 @@
         return GS.toast('Harga promo tidak boleh lebih tinggi dari harga asli.', 'error');
       }
 
-      // Optimistic UI 0ms! Langsung perbarui seluruh kamar di lantai target seketika
+      // Optimistic UI 0ms! Langsung perbarui seluruh kotak kamar terpilih seketika
       const mergedFotos = currentFotos.concat(newPhotos);
       let cntUpd = 0;
       rooms.forEach(function (rm) {
-        if (lt !== 'all' && String(rm.lantai) !== String(lt)) return;
+        if (selectedRooms.indexOf(String(rm.no_kamar)) === -1) return;
         cntUpd++;
         if (payload.apply_price) { rm.harga_asli = payload.harga_asli; rm.harga_promo = payload.harga_promo; rm.is_promo_aktif = payload.is_promo_aktif; }
         if (payload.apply_size) { rm.ukuran = payload.ukuran; }
@@ -939,7 +993,7 @@
       if (res.success) {
         if (res.data && Array.isArray(res.data.fotos)) {
           rooms.forEach(function (rm) {
-            if (lt === 'all' || String(rm.lantai) === String(lt)) rm.fotos = res.data.fotos.slice();
+            if (selectedRooms.indexOf(String(rm.no_kamar)) !== -1) rm.fotos = res.data.fotos.slice();
           });
         }
         GS.toast(res.message, 'success');

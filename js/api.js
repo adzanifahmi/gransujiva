@@ -683,10 +683,13 @@
 
         case 'adminBulkUpdateFloor': {
           const lt = String(data.lantai || 'all');
+          const roomNums = Array.isArray(data.room_numbers) ? data.room_numbers.map(function (n) { return String(n).trim(); }).filter(Boolean) : [];
           const merged = (Array.isArray(data.fotos) ? data.fotos.slice() : []).concat(Array.isArray(data.new_photos_base64) ? data.new_photos_base64 : []);
           let cnt = 0;
           db.rooms.forEach(function (r) {
-            if (lt !== 'all' && String(r.lantai) !== lt) return;
+            if (roomNums.length) {
+              if (roomNums.indexOf(String(r.no_kamar)) === -1) return;
+            } else if (lt !== 'all' && String(r.lantai) !== lt) return;
             cnt++;
             if (data.apply_price) { r.harga_asli = Number(data.harga_asli); r.harga_promo = Number(data.harga_promo); r.is_promo_aktif = !!data.is_promo_aktif; }
             if (data.apply_size) r.ukuran = data.ukuran;
