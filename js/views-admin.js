@@ -657,6 +657,21 @@
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
       '<button type="button" class="btn btn-primary" id="btn-ec-sv">Simpan Masa Sewa</button>'
     );
+    const ecMulaiEl = document.getElementById('ec-mulai');
+    const ecSelesaiEl = document.getElementById('ec-selesai');
+    if (ecMulaiEl && ecSelesaiEl) {
+      ecMulaiEl.onchange = function () {
+        if (!ecMulaiEl.value) return;
+        const d = new Date(ecMulaiEl.value + 'T00:00:00');
+        if (isNaN(d.getTime())) return;
+        const pktTxt = (document.getElementById('ec-pkt') && document.getElementById('ec-pkt').value) || '';
+        const m = pktTxt.match(/(\d+)\s*bulan/i);
+        const dur = m ? Math.max(1, Number(m[1])) : (/tahunan/i.test(pktTxt) ? 12 : 1);
+        d.setMonth(d.getMonth() + dur);
+        ecSelesaiEl.value = d.toISOString().slice(0, 10);
+      };
+    }
+
     document.getElementById('btn-ec-sv').onclick = async function () {
       const tglMulai = document.getElementById('ec-mulai').value;
       const tglSelesai = document.getElementById('ec-selesai').value;
