@@ -3102,7 +3102,7 @@
             '<div><div style="font-size:17px;font-weight:800;letter-spacing:.6px">LAPORAN KEUANGAN</div><div style="font-size:11px;opacity:.9">Grand Sujiva — Kos Putri Eksklusif Malang</div></div></div>' +
           '<div style="text-align:right"><div style="font-size:9px;opacity:.8;letter-spacing:.6px">PERIODE LAPORAN</div><div style="font-size:15px;font-weight:800;color:#E7CF9B">' + GS.esc(c.label) + '</div><div style="font-size:9.5px;opacity:.85">Dicetak ' + GS.fmtDateTime(new Date()) + '</div></div>' +
         '</div>' +
-        '<div style="display:flex;gap:9px;margin-top:12px" class="nb">' +
+        '<div style="display:flex;gap:9px;margin-top:12px" class="nb pdf-kpi-row">' +
           kpiBox('Total Pemasukan', GS.rp(s.in), s.count ? (c.nIn + ' transaksi lunas') : 'Belum ada transaksi', '#166534', '#F0FDF4') +
           kpiBox('Total Pengeluaran', GS.rp(s.out), lapFmtPct_(s.pctPeng) + ' dari pemasukan', '#B91C1C', '#FEF2F2') +
           kpiBox('Laba Bersih', GS.rp(s.laba), 'Margin ' + lapFmtPct_(s.pctLaba), s.laba < 0 ? '#B91C1C' : '#0D3B2E', '#ECFDF5') +
