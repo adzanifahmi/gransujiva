@@ -93,11 +93,17 @@
       if (!confirm('Hapus permanen ' + ids.length + ' data ' + (opts.label || '') + ' yang dipilih?')) return;
       delBtn.disabled = true;
       delBtn.textContent = 'Menghapus...';
-      let okCnt = 0;
-      for (let i = 0; i < ids.length; i++) {
-        const res = await opts.onDeleteOne(ids[i]);
-        if (res && res.success) okCnt++;
-      }
+      // Optimistic UI 0ms: hilangkan baris terpilih seketika di layar
+      ids.forEach(function (id) {
+        const cb = el.querySelector('.chk-row[value="' + id.replace(/"/g, '\\"') + '"]');
+        const tr = cb && cb.closest('tr');
+        if (tr) tr.remove();
+      });
+      bar.classList.add('hidden');
+      const results = await Promise.all(ids.map(function (id) {
+        return Promise.resolve(opts.onDeleteOne(id)).catch(function () { return null; });
+      }));
+      const okCnt = results.filter(function (r) { return r && r.success; }).length;
       GS.toast(okCnt + ' dari ' + ids.length + ' data berhasil dihapus.', okCnt ? 'success' : 'error');
       await GS.refreshAdmin(false);
       if (opts.refreshPublic) GS.refreshPublic(false);
@@ -422,6 +428,11 @@
               '</div></td>' +
             '</tr>';
           }).join('') + '</tbody></table></div>');
+
+    bindBulkTable_(el, {
+      menu: 'tagihan', label: 'tagihan',
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+    });
     bindBulkTable_(el, {
       menu: 'kontrak', label: 'kontrak', refreshPublic: true,
       onDeleteOne: function (id) { return GS.api('adminContractAction', { id_kontrak: id, mode: 'DELETE' }); }
@@ -1410,6 +1421,11 @@
               '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelSurvey(\'' + GS.esc(s.id_survey) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>');
+
+    bindBulkTable_(el, {
+      menu: 'tagihan', label: 'tagihan',
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+    });
     bindBulkTable_(el, {
       menu: 'survey', label: 'jadwal survey',
       onDeleteOne: function (id) { return GS.api('adminSurveyAction', { id_survey: id, mode: 'DELETE' }); }
@@ -1737,7 +1753,7 @@
       expH7PanelHtml +
       (!filtered.length && admState.billTab === 'due' && filteredExpH7.length
         ? ''
-        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Periode &amp; Jenis</th><th>Nominal</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+        : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Kamar &amp; Penghuni</th><th>Periode &amp; Jenis</th><th>Nominal</th><th>Jatuh Tempo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       filtered.map(function (b) {
         const isCanc = b.status_bayar === 'Dibatalkan';
         const isPaid = b.status_bayar === 'Lunas';
@@ -1745,6 +1761,7 @@
         const duePill = !isPaid && !isCanc && d !== null
           ? (d <= 0 ? ' <span class="badge badge-over">H-0 / Telat</span>' : (d <= 7 ? ' <span class="badge badge-hold">H-' + d + '</span>' : '')) : '';
         return '<tr style="' + (isCanc ? 'opacity:0.65' : '') + '">' +
+          '<td><input type="checkbox" class="chk-row" value="' + GS.esc(b.id_tagihan) + '"></td>' +
           '<td><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '<br><span class="text-muted" style="font-size:11px">' + GS.esc(b.id_tagihan) + '</span></td>' +
           '<td>' + GS.esc(GS.fmtPeriode(b.periode_bulan)) + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(b.jenis_tagihan) + '</span></td>' +
           '<td class="tabular-nums" style="' + (isCanc ? 'text-decoration:line-through' : '') + '"><strong>' + GS.rp(b.nominal_tagihan) + '</strong></td>' +
@@ -1760,6 +1777,11 @@
               : '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\', true)">' + GS.icon('trash', 13) + ' Hapus</button>') +
           '</div></td></tr>';
       }).join('') + '</tbody></table></div>');
+
+    bindBulkTable_(el, {
+      menu: 'tagihan', label: 'tagihan',
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+    });
 
     const qEl = document.getElementById('adm-bill-q');
     if (qEl) {
@@ -2055,6 +2077,11 @@
               '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelComplaint(\'' + GS.esc(c.id_keluhan) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>');
+
+    bindBulkTable_(el, {
+      menu: 'tagihan', label: 'tagihan',
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+    });
     bindBulkTable_(el, {
       menu: 'keluhan', label: 'keluhan',
       onDeleteOne: function (id) { return GS.api('adminComplaintAction', { id_keluhan: id, mode: 'DELETE' }); }
