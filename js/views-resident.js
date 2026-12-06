@@ -590,9 +590,9 @@
           '<div class="flex gap-xs flex-wrap">' +
             ((function () {
               const pubSt = GS.state.publicData && GS.state.publicData.settings;
-              const v1 = rd.settings && rd.settings.OFFLINE_BOOKING_ENABLED;
               const v2 = pubSt && pubSt.OFFLINE_BOOKING_ENABLED;
-              const val = v1 !== undefined ? v1 : (v2 !== undefined ? v2 : 'true');
+              const v1 = rd.settings && rd.settings.OFFLINE_BOOKING_ENABLED;
+              const val = v2 !== undefined ? v2 : (v1 !== undefined ? v1 : 'true');
               return String(val).toLowerCase() !== 'false' && val !== false;
             })()
               ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openOfflineBookingModal()">📝 Pesan Secara Offline</button>'
