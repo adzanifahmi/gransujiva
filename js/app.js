@@ -203,15 +203,15 @@
       if (isModalOpen_()) return;
       localStorage.setItem(seenKey, '1');
       GS.openModal(
-        '☀️ Selamat Pagi dari Grand Sujiva',
-        '<div style="background:linear-gradient(135deg,#FBF7EE,#ECFDF5);border:1.5px solid #C6A463;border-radius:14px;padding:16px;font-size:14.5px;line-height:1.65;color:#0D3B2E;margin-bottom:10px">' +
+        '☀️ SUJIVA Greetings!',
+        '<div style="background:linear-gradient(135deg,#FBF7EE,#ECFDF5);border:1.5px solid #C6A463;border-radius:14px;padding:16px;font-size:14.5px;line-height:1.65;color:#0D3B2E;margin-bottom:8px">' +
           GS.esc(cache.text) +
         '</div>' +
-        '<div class="text-muted" style="font-size:12px">Sapaan pagi otomatis Grand Sujiva • ' + GS.fmtDate(cache.date) + '</div>',
+        '<div class="text-muted" style="font-size:12px;text-align:right">' + GS.fmtDate(cache.date) + '</div>',
         '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Semangat Beraktivitas! ✨</button>'
       );
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try { new Notification('Selamat Pagi dari Grand Sujiva ☀️', { body: cache.text, icon: 'assets/icon-192.png' }); } catch (e) {}
+        try { new Notification('☀️ SUJIVA Greetings!', { body: cache.text, icon: 'assets/icon-192.png' }); } catch (e) {}
       }
     } catch (e) {}
   };
