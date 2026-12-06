@@ -495,6 +495,18 @@
       '<button type="button" class="btn btn-primary" id="btn-act-offline">Simpan &amp; Aktifkan Kamar</button>'
     );
 
+    const mulaiEl = document.getElementById('act-mulai');
+    const selesaiEl = document.getElementById('act-selesai');
+    if (mulaiEl && selesaiEl) {
+      mulaiEl.onchange = function () {
+        if (!mulaiEl.value) return;
+        const d = new Date(mulaiEl.value + 'T00:00:00');
+        if (isNaN(d.getTime())) return;
+        d.setMonth(d.getMonth() + durasi);
+        selesaiEl.value = d.toISOString().slice(0, 10);
+      };
+    }
+
     document.getElementById('btn-act-offline').onclick = async function () {
       const btn = this;
       btn.disabled = true; btn.textContent = 'Mengaktifkan...';
