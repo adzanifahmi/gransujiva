@@ -1288,9 +1288,16 @@
           '</div>' +
         '</div>' +
         '<div class="form-grid-2">' +
-          '<div class="field"><label>Status Kamar</label><select id="er-st" class="select">' +
-            ['Kosong', 'Dipesan', 'Terisi', 'Perbaikan'].map(function (st) { return '<option ' + (r.status === st ? 'selected' : '') + '>' + st + '</option>'; }).join('') +
-          '</select></div>' +
+          '<div class="field"><label>Penghuni Kamar (User Terdaftar)</label>' +
+            '<input type="hidden" id="er-st" value="' + GS.esc(r.status || 'Kosong') + '">' +
+            '<select id="er-user" class="select" onchange="(function(sel){var uid=sel.value;var st=document.getElementById(\'er-st\');if(st)st.value=uid?\'Terisi\':\'Kosong\';if(uid){GS.api(\'adminSaveUser\',{id_user:uid,no_kamar_aktif:\'' + GS.esc(r.no_kamar) + '\',role:\'Penghuni\'}).then(function(rs){if(rs&&rs.success)GS.toast(\'Penghuni ditugaskan ke Kamar ' + GS.esc(r.no_kamar) + '\',\'success\');});}})(this)">' +
+              '<option value="">-- Belum Ada / Kosongkan --</option>' +
+              (getAdm_().users || []).filter(function (u) { return u.role !== 'Admin'; }).map(function (u) {
+                const isHere = String(u.no_kamar_aktif || '') === String(r.no_kamar);
+                return '<option value="' + GS.esc(u.id_user) + '"' + (isHere ? ' selected' : '') + '>' + GS.esc(u.nama_lengkap || u.username || u.email) + (u.no_kamar_aktif ? (' (Kamar ' + GS.esc(u.no_kamar_aktif) + ')') : '') + '</option>';
+              }).join('') +
+            '</select>' +
+          '</div>' +
           '<div class="field"><label>Ukuran Kamar</label><input id="er-uk" class="input" value="' + GS.esc(r.ukuran) + '"></div>' +
         '</div>' +
         '<div class="form-grid-2">' +
