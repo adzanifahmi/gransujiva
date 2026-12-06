@@ -1440,9 +1440,25 @@
       GS.renderAdminPanel('kamar');
       GS.toast('Menyimpan perubahan Kamar ' + r.no_kamar + '...', 'info');
 
+      const uid = document.getElementById('er-user') ? document.getElementById('er-user').value : '';
+      const tglMulai = document.getElementById('er-mulai') ? document.getElementById('er-mulai').value : '';
+      const durasiBulan = document.getElementById('er-durasi') ? (Number(document.getElementById('er-durasi').value) || 1) : 1;
+      const tglSelesai = document.getElementById('er-selesai') ? document.getElementById('er-selesai').value : '';
+
       const res = await GS.api('adminSaveRoom', payload);
       if (res.success) {
         if (res.data && Array.isArray(res.data.fotos)) r.fotos = res.data.fotos;
+        if (uid) {
+          await GS.api('adminContractAction', {
+            mode: 'ASSIGN_MANUAL',
+            id_user: uid,
+            no_kamar: r.no_kamar,
+            tgl_mulai: tglMulai,
+            tgl_selesai: tglSelesai,
+            durasi_bulan: durasiBulan,
+            harga_flat_bulanan: payload.harga_promo || payload.harga_asli
+          });
+        }
         GS.toast(res.message, 'success');
         GS.refreshAdmin(false);
         GS.refreshPublic(false);
@@ -2562,7 +2578,7 @@
       : '';
     GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
       '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Username (untuk Login)</label><input id="eu-un" class="input" placeholder="contoh: syifa101" value="' + GS.esc(u.username || '') + '"></div></div>' +
-      '<div class="form-grid-2"><div class="field"><label>Email <span class="text-muted" style="font-weight:400">(Opsional jika isi Username)</span></label><input id="eu-em" class="input" ' + (id && u.email ? 'readonly' : '') + ' placeholder="nama@email.com" value="' + GS.esc(u.email) + '"></div><div class="field"><label>No. WA</label><input id="eu-wa" class="input" placeholder="08xxxxxxxxxx" value="' + GS.esc(u.no_wa) + '"></div></div>' +
+      '<div class="form-grid-2"><div class="field"><label>Email <span class="text-muted" style="font-weight:400">(Opsional jika isi Username)</span></label><input id="eu-em" class="input" ' + (id && u.email && !String(u.email).endsWith('@grandsujiva.local') ? 'readonly' : '') + ' placeholder="nama@email.com" value="' + GS.esc(String(u.email || '').endsWith('@grandsujiva.local') ? '' : (u.email || '')) + '"></div><div class="field"><label>No. WA</label><input id="eu-wa" class="input" placeholder="08xxxxxxxxxx" value="' + GS.esc(u.no_wa) + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Tanggal Mulai Huni</label><input id="eu-tg" type="date" class="input" value="' + GS.esc(String(u.tgl_mulai_huni || '').slice(0, 10)) + '"></div><div class="field"><label>' + (id ? 'Reset Sandi (Opsional)' : 'Kata Sandi Awal') + '</label><input id="eu-ps" type="password" class="input" placeholder="Min. 6 karakter"></div></div>' +
       adminPermHtml +
