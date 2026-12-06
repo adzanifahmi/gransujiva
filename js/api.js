@@ -14,10 +14,47 @@
 
   const CFG = window.GRAND_SUJIVA_CONFIG || {};
   const NS = CFG.CACHE_NAMESPACE || 'grand_sujiva:v2:';
+  const DEMO_PREVIEW_KEY = NS + 'demo_preview';
+  const DEMO_KEY = NS + 'demo_db_v2';
+
+  (function syncDemoUrlFlag_() {
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      const d = params.get('demo');
+      if (d === '1' || d === '0') {
+        if (d === '1') localStorage.setItem(DEMO_PREVIEW_KEY, '1');
+        else localStorage.removeItem(DEMO_PREVIEW_KEY);
+        ['auth', 'public_boot', 'resident_boot', 'admin_boot'].forEach(function (k) {
+          localStorage.removeItem(NS + k);
+        });
+        localStorage.removeItem(DEMO_KEY);
+        params.delete('demo');
+        const qs = params.toString();
+        const nextUrl = window.location.pathname + (qs ? ('?' + qs) : '') + (window.location.hash || '');
+        if (window.history && window.history.replaceState) window.history.replaceState(null, '', nextUrl);
+      }
+    } catch (e) {}
+  })();
 
   GS.isDemoMode = function () {
+    try {
+      if (localStorage.getItem(DEMO_PREVIEW_KEY) === '1') return true;
+    } catch (e) {}
     const u = String(CFG.GAS_URL || '').trim();
     return !u || u.indexOf('MASUKKAN_URL') > -1 || !/^https:\/\/script\.google\.com\//i.test(u);
+  };
+
+  GS.setDemoPreview = function (enable) {
+    try {
+      ['auth', 'public_boot', 'resident_boot', 'admin_boot'].forEach(function (k) {
+        localStorage.removeItem(NS + k);
+      });
+      localStorage.removeItem(DEMO_KEY);
+      if (enable) localStorage.setItem(DEMO_PREVIEW_KEY, '1');
+      else localStorage.removeItem(DEMO_PREVIEW_KEY);
+    } catch (e) {}
+    window.location.hash = '#/';
+    window.location.reload();
   };
 
   // ==========================================================================
@@ -166,10 +203,9 @@
   };
 
   // ==========================================================================
-  // 3. INTERACTIVE LOCAL SANDBOX (Aktif HANYA jika GAS_URL belum diisi)
+  // 3. INTERACTIVE LOCAL SANDBOX (Aktif via ?demo=1, tombol Simulasi, atau GAS_URL kosong)
   // Memungkinkan uji coba penuh 42 kamar + 16 menu Admin secara instan (0ms)
   // ==========================================================================
-  const DEMO_KEY = NS + 'demo_db_v2';
 
   function seedDemoDb_() {
     const rooms = [];
@@ -180,9 +216,9 @@
       { lt: 3, start: 301, end: 317, wide: [304, 310, 316], price: 1800000, promo: 1600000 }
     ];
     const occMap = {
-      '101': 'Terisi', '102': 'Terisi', '104': 'Dipesan',
-      '201': 'Terisi', '202': 'Terisi', '205': 'Dipesan', '208': 'Perbaikan',
-      '301': 'Terisi', '302': 'Terisi'
+      '101': 'Terisi', '102': 'Terisi', '103': 'Terisi', '104': 'Dipesan', '105': 'Terisi', '106': 'Terisi',
+      '201': 'Terisi', '202': 'Terisi', '203': 'Terisi', '204': 'Terisi', '205': 'Dipesan', '206': 'Terisi', '207': 'Terisi', '208': 'Perbaikan', '209': 'Terisi', '210': 'Terisi', '212': 'Terisi', '214': 'Terisi',
+      '301': 'Terisi', '302': 'Terisi', '303': 'Terisi', '304': 'Terisi', '305': 'Terisi', '306': 'Dipesan', '307': 'Terisi', '309': 'Terisi', '311': 'Terisi', '314': 'Terisi'
     };
     const imgs = CFG.DEFAULT_ROOM_IMGS || [];
     floors.forEach(function (fl) {
@@ -262,7 +298,17 @@
         { id_keluhan: 'KLH-301', id_user: 'USR-001', nama_penghuni: 'Aulia Rahma Putri', no_kamar: '101', kategori: 'AC', deskripsi: 'AC kurang dingin sejak kemarin malam, mohon dibantu cek filter.', url_foto_keluhan: '', status: 'Diproses', tanggapan_admin: 'Teknisi AC dijadwalkan datang hari ini pukul 14.00 WIB ya Kak.', created_at: '2026-12-03T08:30:00Z', selesai_at: '' }
       ],
       announcements: [
-        { id_pengumuman: 'PNG-001', judul: 'KULKAS BARU & PROMO VOUCHER SUJIVA200', isi: 'Kulkas pantry bersama dipasang minggu ini! Gunakan kode voucher SUJIVA200 untuk potongan langsung Rp 200.000 bagi penghuni baru & perpanjangan.', tanggal: todayStr, is_aktif: true, target: 'Publik' }
+        { id_pengumuman: 'PNG-001', judul: 'KULKAS BARU & PROMO VOUCHER SUJIVA200', isi: 'Kulkas pantry bersama dipasang minggu ini! Gunakan kode voucher SUJIVA200 untuk potongan langsung Rp 200.000 bagi penghuni baru & perpanjangan.', tanggal: todayStr, is_aktif: true, target: 'Publik' },
+        { id_pengumuman: 'PNG-002', judul: 'JADWAL CUCI AC & KEBERSIHAN AREA UMUM', isi: 'Pembersihan berkala area lounge, pantry, dan pengecekan AC lantai 1–3 dilaksanakan setiap hari Sabtu pukul 09.00–12.00 WIB.', tanggal: todayStr, is_aktif: true, target: 'Publik' }
+      ],
+      reviews: [
+        { id_ulasan: 'ULS-101', id_user: 'USR-001', nama: 'Aulia Rahma Putri', asal: 'Mahasiswi UB • Surabaya', rating: 5, kesan: 'Kamarnya bersih banget, AC dingin, water heater & Smart TV lengkap. Lingkungan khusus putri di Dieng ini super tenang buat belajar.', is_aktif: true, created_at: '2026-11-18T08:00:00Z' },
+        { id_ulasan: 'ULS-102', id_user: 'USR-002', nama: 'Nadia Kusuma Dewi', asal: 'Mahasiswi UNMER • Sidoarjo', rating: 5, kesan: 'Jarak ke kampus cuma 5 menit! Parkiran motor & mobil luas, keamanan CCTV 24 jam bikin orang tua di rumah ikut tenang.', is_aktif: true, created_at: '2026-11-22T10:15:00Z' },
+        { id_ulasan: 'ULS-103', id_user: 'USR-003', nama: 'Salsa Bila Maharani', asal: 'Mahasiswi UM • Kediri', rating: 5, kesan: 'Suka banget sama sistem E-Kontrak & tagihan QR-nya, semuanya serba rapi dan transparan. Tarif flat sampai check-out benar-benar membantu!', is_aktif: true, created_at: '2026-11-28T14:30:00Z' },
+        { id_ulasan: 'ULS-104', id_user: 'USR-D04', nama: 'Clarissa Amelia', asal: 'Mahasiswi UMM • Jakarta', rating: 5, kesan: 'WiFi-nya kencang banget di semua lantai, buat kuliah online dan nugas malam lancar jaya. Pengelolanya juga ramah dan fast response.', is_aktif: true, created_at: '2026-12-01T09:20:00Z' },
+        { id_ulasan: 'ULS-105', id_user: 'USR-D05', nama: 'Zahra Nabila', asal: 'Karyawan Swasta • Gresik', rating: 5, kesan: 'Pantry bersih, ada kulkas bersama, dan suasananya homy seperti di rumah sendiri. Worth it banget untuk kos putri eksklusif di Malang.', is_aktif: true, created_at: '2026-12-02T16:45:00Z' },
+        { id_ulasan: 'ULS-106', id_user: 'USR-D06', nama: 'Rania Azzahra', asal: 'Mahasiswi UB • Semarang', rating: 5, kesan: 'Proses survey sampai booking Auto-Lock 24 jam gampang banget, nggak takut kamar keburu diambil orang lain.', is_aktif: true, created_at: '2026-12-03T11:10:00Z' },
+        { id_ulasan: 'ULS-107', id_user: 'USR-D07', nama: 'Putri Maharani', asal: 'Mahasiswi Polinema • Blitar', rating: 4, kesan: 'Lokasi sangat strategis dekat minimarket, kafe, dan jalan utama Dieng. Kamar tipe B luas dan pencahayaan alaminya bagus.', is_aktif: true, created_at: '2026-12-04T19:00:00Z' }
       ],
       places: [
         { id_tempat: 'TMP-1', nama_tempat: 'Kawasan Kampus Malang (UNMER & UB)', kategori: 'Kampus', jarak_waktu: '5 menit', deskripsi: 'Akses super cepat menuju kampus utama di kawasan Dieng & Veteran.', url_foto: (CFG.DEFAULT_PLACE_IMGS || [])[0] || '', link_maps: 'https://maps.google.com/?q=Universitas+Merdeka+Malang', urutan: 1 },

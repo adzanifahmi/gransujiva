@@ -200,6 +200,7 @@
             '<div class="topbar-actions">' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data Server" onclick="GS.refreshAdmin(true)">' + GS.icon('refresh', 15) + '</button>' +
               (!isDaruratAdmin_() ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' : '') +
+              '<button type="button" class="btn btn-outline btn-sm" title="' + (GS.isDemoMode() ? 'Keluar dari Mode Simulasi Dummy' : 'Lihat web dengan data dummy ramai tanpa mengubah Google Sheets asli') + '" onclick="GS.setDemoPreview(' + (GS.isDemoMode() ? 'false' : 'true') + ')">' + (GS.isDemoMode() ? '↩ Data Asli' : '🎭 Simulasi Ramai') + '</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openChangePassModal()">' + GS.icon('key', 14) + ' Ubah Sandi</button>' +
               '<button type="button" class="btn btn-primary btn-sm" id="btn-admin-logout" onclick="GS.logout()">' + GS.icon('logout', 14) + ' Keluar (' + GS.esc(adminName) + ')</button>' +
             '</div>' +

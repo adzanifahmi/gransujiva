@@ -27,8 +27,9 @@
     if (GS.isDemoMode()) {
       el.className = '';
       el.innerHTML =
-        '<span class="banner-chip">MODE PRATINJAU LOKAL</span>' +
-        '<span>Seluruh 42 kamar &amp; 16 menu Admin aktif interaktif. Isi <code>GAS_URL</code> di <code>js/config.js</code> untuk menghubungkan Google Sheets produksi.</span>';
+        '<span class="banner-chip">MODE SIMULASI RAMAI (DUMMY)</span>' +
+        '<span>Data dummy lokal aktif — <strong>Google Sheets asli tetap aman &amp; kosong</strong>. Login demo: <code>admin</code> / <code>aulia101</code> (sandi bebas).</span>' +
+        '<button type="button" class="btn btn-sm" style="margin-left:auto;background:#fff;color:#0D3B2E;font-weight:700;border:none" onclick="GS.setDemoPreview(false)">↩ Kembali ke Data Asli</button>';
       return;
     }
     el.className = 'hidden';
