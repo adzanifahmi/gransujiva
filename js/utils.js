@@ -921,13 +921,53 @@ window.GS = window.GS || {};
     document.title = finalTitle;
     const isMob = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || GS.isStandaloneApp();
     if (isMob) {
-      try {
-        const fullHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="' + location.origin + '/"><title>' + GS.esc(finalTitle) + '</title><link rel="stylesheet" href="css/style.css"><style>@page{size:A4 portrait;margin:10mm}body{background:#fff;padding:10px;margin:0;max-width:100%;overflow-x:hidden}.receipt-card,.print-doc{max-width:100%!important;width:100%!important;box-sizing:border-box;padding:12px!important}html body .pdf-kpi-row,html body .kpi-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}table{width:100%!important;border-collapse:collapse}th,td{word-wrap:break-word;overflow-wrap:break-word;font-size:9px!important;padding:5px 4px!important}td:last-child,th:last-child{white-space:nowrap!important}</style></head><body>' + pr.innerHTML + '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>';
-        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const w = window.open(url, '_blank');
-        if (w) { setTimeout(function () { document.title = prevTitle; }, 500); return; }
-      } catch (e) {}
+      (async function () {
+        try {
+          if (!window.html2pdf) {
+            GS.toast('Menyiapkan file PDF...', 'info');
+            await new Promise(function (resolve, reject) {
+              const sc = document.createElement('script');
+              sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+              sc.onload = resolve;
+              sc.onerror = reject;
+              document.head.appendChild(sc);
+            });
+          }
+          if (window.html2pdf) {
+            const wrap = document.createElement('div');
+            wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;padding:16px;z-index:-1';
+            wrap.innerHTML = '<style>.pdf-kpi-row,.kpi-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}table{width:100%!important;border-collapse:collapse}td:last-child,th:last-child{white-space:nowrap!important}</style>' + pr.innerHTML;
+            document.body.appendChild(wrap);
+            const pdfBlob = await window.html2pdf().set({
+              margin: 8,
+              filename: finalTitle + '.pdf',
+              image: { type: 'jpeg', quality: 0.95 },
+              html2canvas: { scale: 2, useCORS: true },
+              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(wrap).outputPdf('blob');
+            document.body.removeChild(wrap);
+            const pdfFile = new File([pdfBlob], finalTitle + '.pdf', { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+              await navigator.share({ files: [pdfFile], title: finalTitle });
+            } else {
+              const u = URL.createObjectURL(pdfBlob);
+              const a = document.createElement('a');
+              a.href = u; a.download = finalTitle + '.pdf';
+              document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            }
+            document.title = prevTitle;
+            return;
+          }
+        } catch (e) {}
+        try {
+          const fullHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="' + location.origin + '/"><title>' + GS.esc(finalTitle) + '</title><link rel="stylesheet" href="css/style.css"><style>@page{size:A4 portrait;margin:10mm}body{background:#fff;padding:10px;margin:0;max-width:100%;overflow-x:hidden}.receipt-card,.print-doc{max-width:100%!important;width:100%!important;box-sizing:border-box;padding:12px!important}html body .pdf-kpi-row,html body .kpi-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}table{width:100%!important;border-collapse:collapse}th,td{word-wrap:break-word;overflow-wrap:break-word;font-size:9px!important;padding:5px 4px!important}td:last-child,th:last-child{white-space:nowrap!important}</style></head><body>' + pr.innerHTML + '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>';
+          const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          window.open(url, '_blank');
+        } catch (e2) {}
+        document.title = prevTitle;
+      })();
+      return;
     }
     window.print();
     setTimeout(function () { document.title = prevTitle; }, 500);
