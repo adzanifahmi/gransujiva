@@ -1458,12 +1458,13 @@
       const tglMulai = document.getElementById('er-mulai') ? document.getElementById('er-mulai').value : '';
       const durasiBulan = document.getElementById('er-durasi') ? (Number(document.getElementById('er-durasi').value) || 1) : 1;
       const tglSelesai = document.getElementById('er-selesai') ? document.getElementById('er-selesai').value : '';
+      if (uid) payload.status = 'Terisi';
 
       const res = await GS.api('adminSaveRoom', payload);
       if (res.success) {
         if (res.data && Array.isArray(res.data.fotos)) r.fotos = res.data.fotos;
         if (uid) {
-          await GS.api('adminContractAction', {
+          const cRes = await GS.api('adminContractAction', {
             mode: 'ASSIGN_MANUAL',
             id_user: uid,
             no_kamar: r.no_kamar,
@@ -1472,6 +1473,9 @@
             durasi_bulan: durasiBulan,
             harga_flat_bulanan: payload.harga_promo || payload.harga_asli
           });
+          if (!cRes || !cRes.success) {
+            GS.toast((cRes && cRes.message) || 'Gagal mengaktifkan kontrak di server.', 'error');
+          }
         }
         GS.toast(res.message, 'success');
         GS.refreshAdmin(false);
