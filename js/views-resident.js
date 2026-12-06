@@ -1208,6 +1208,7 @@
     });
     const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', guideFrame: 'doc', maxW: 1000, quality: 0.76 });
     const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', guideFrame: 'vehicle', maxW: 1000, quality: 0.76 });
+    const avatarMedia = GS.bindMediaInput('pr-avatar', null, { cameraTitle: 'Foto Profil Penghuni', facingMode: 'user', maxW: 600, quality: 0.82 });
 
     document.getElementById('form-profile').onsubmit = async function (e) {
       e.preventDefault();
@@ -1234,7 +1235,6 @@
 
       const btn = document.getElementById('btn-pr-save');
       btn.disabled = true; btn.textContent = 'Memproses file...';
-      const avatarMedia = GS.bindMediaInput('pr-avatar', { maxW: 600, quality: 0.82 });
       await Promise.all([ktpMedia.waitReady(), doc2Media.waitReady(), kendMedia.waitReady(), avatarMedia.waitReady()]);
 
       const ktpB64 = ktpMedia.getValue();
