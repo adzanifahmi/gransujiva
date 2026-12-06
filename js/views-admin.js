@@ -403,11 +403,32 @@
               : ((c.status_kontrak !== 'Selesai' && dEnd !== null && dEnd <= 7)
                   ? '<br><span class="badge badge-over">' + (dEnd > 0 ? ('Berjalan H-' + dEnd + ' (' + dEnd + ' hari lagi)') : (dEnd === 0 ? 'Hari Terakhir (H-0)' : ('Lewat ' + Math.abs(dEnd) + ' hari'))) + '</span>'
                   : '');
+            const renHistHtml = (function () {
+              const rBills = (adm.bills || []).filter(function (b) {
+                return String(b.id_kontrak || '') === String(c.id_kontrak || '') &&
+                  b.status_bayar !== 'Dibatalkan' &&
+                  String(b.catatan || '').indexOf('||REN:') !== -1;
+              }).slice().reverse();
+              if (!rBills.length) return '';
+              const items = rBills.map(function (b, idx) {
+                let meta = null;
+                try {
+                  const raw = String(b.catatan || '');
+                  meta = JSON.parse(raw.slice(raw.indexOf('||REN:') + 6).split(' | ')[0].trim());
+                } catch (e) {}
+                if (!meta || !meta.prev_end || !meta.new_end) return '';
+                const dStart = new Date(meta.prev_end + 'T00:00:00');
+                dStart.setDate(dStart.getDate() + 1);
+                const startIso = isNaN(dStart.getTime()) ? meta.prev_end : dStart.toISOString().slice(0, 10);
+                return '<div style="font-size:11px;color:var(--muted);margin-top:2px">• Perpanjang #' + (idx + 1) + ': <strong>' + GS.fmtDate(startIso) + '</strong> – <strong>' + GS.fmtDate(meta.new_end) + '</strong></div>';
+              }).filter(Boolean).join('');
+              return items ? '<div style="margin-top:5px;padding-top:4px;border-top:1px dashed var(--outline)">' + items + '</div>' : '';
+            })();
             return '<tr>' +
               '<td><input type="checkbox" class="chk-row" value="' + GS.esc(c.id_kontrak) + '"></td>' +
               '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
               '<td>' + GS.esc(c.nama_paket) + (Number(c.harga_flat_bulanan) > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(c.harga_flat_bulanan) + '/bln</span>' : '') + '</td>' +
-              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + masaBadge +
+              '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + masaBadge + renHistHtml +
                 (c.tgl_rencana_keluar ? '<br><span class="badge badge-over">Rencana Keluar: ' + GS.fmtDate(c.tgl_rencana_keluar) + '</span>' : '') + '</td>' +
               '<td>' +
                 (c.setuju_tatib_at
