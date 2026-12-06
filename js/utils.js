@@ -922,7 +922,7 @@ window.GS = window.GS || {};
     const isMob = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || GS.isStandaloneApp();
     if (isMob) {
       try {
-        const fullHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + GS.esc(finalTitle) + '</title><link rel="stylesheet" href="' + location.origin + '/css/style.css"></head><body style="background:#fff;padding:16px">' + pr.innerHTML + '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>';
+        const fullHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + GS.esc(finalTitle) + '</title><link rel="stylesheet" href="' + location.origin + '/css/style.css"><style>@page{size:A4 portrait;margin:10mm}body{background:#fff;padding:10px;margin:0;max-width:100%;overflow-x:hidden}.receipt-card,.print-doc{max-width:100%!important;width:100%!important;box-sizing:border-box;padding:12px!important}table{width:100%!important;table-layout:fixed;border-collapse:collapse}th,td{word-wrap:break-word;overflow-wrap:break-word;font-size:9.5px!important;padding:5px 4px!important}</style></head><body>' + pr.innerHTML + '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>';
         const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const w = window.open(url, '_blank');
