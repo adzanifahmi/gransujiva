@@ -69,7 +69,6 @@
           '</nav>' +
           '<div class="flex items-center gap-xs pub-header-actions">' +
             '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data" onclick="GS.refreshPublic(true)">' + GS.icon('refresh', 16) + '</button>' +
-            '<button type="button" class="btn btn-outline btn-sm" title="Panduan & Tutorial" onclick="GS.openGuideCenterModal()">' + GS.icon('file', 14) + ' <span class="hide-xs">Panduan</span></button>' +
             '<a href="#/survey" class="btn btn-outline-primary btn-sm hide-xs">' + GS.icon('calendar', 14) + ' Survey</a>' +
             '<a href="' + portalHash + '" class="btn btn-gold btn-pill btn-sm">' + GS.icon('user', 14) + ' ' + GS.esc(portalLabel) + '</a>' +
           '</div>' +
