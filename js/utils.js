@@ -917,7 +917,18 @@ window.GS = window.GS || {};
     const prevTitle = document.title;
     const hText = (pr.querySelector('h1, h2') && pr.querySelector('h1, h2').textContent) || '';
     const autoName = (docTitle || hText || 'Dokumen Grand Sujiva').trim().replace(/[^\w\s\-]/g, '').replace(/\s+/g, '-');
-    document.title = autoName + '-' + new Date().toISOString().slice(0, 10);
+    const finalTitle = autoName + '-' + new Date().toISOString().slice(0, 10);
+    document.title = finalTitle;
+    const isMob = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || GS.isStandaloneApp();
+    if (isMob) {
+      try {
+        const fullHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + GS.esc(finalTitle) + '</title><link rel="stylesheet" href="' + location.origin + '/css/style.css"></head><body style="background:#fff;padding:16px">' + pr.innerHTML + '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>';
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const w = window.open(url, '_blank');
+        if (w) { setTimeout(function () { document.title = prevTitle; }, 500); return; }
+      } catch (e) {}
+    }
     window.print();
     setTimeout(function () { document.title = prevTitle; }, 500);
   };
