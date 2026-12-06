@@ -2573,9 +2573,12 @@
             '</div>'
           : '';
         const showDelBtn = canDel && String(u.id_user) !== myId;
+        const peranBadge = u.role === 'Admin'
+          ? 'Aktif'
+          : (u.no_kamar_aktif ? 'Terisi' : (u.has_ktp ? 'Tidak Punya Kamar' : 'Menunggu'));
         return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong>' + (u.username ? ' <span class="badge badge-sand">@' + GS.esc(u.username) + '</span>' : '') + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
           '<td>+' + GS.esc(u.no_wa) + '</td>' +
-          '<td>' + GS.statusBadge(u.role === 'Admin' ? 'Aktif' : (u.role === 'Penghuni' ? 'Terisi' : 'Menunggu')) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
+          '<td>' + GS.statusBadge(peranBadge) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
           '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
           '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + docBadge + vehInfo + '</td>' +
           '<td><div class="flex gap-xs flex-wrap">' +
