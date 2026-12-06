@@ -3129,11 +3129,11 @@
           '<tr style="background:#F1F5F9;font-weight:800"><td colspan="4" style="padding:7px 8px;text-align:right">Total Pengeluaran</td><td style="padding:7px 8px;text-align:right;color:#B91C1C">' + GS.rp(s.out) + '</td></tr>' +
           '<tr style="background:#0D3B2E;color:#fff;font-weight:800"><td colspan="4" style="padding:8px;text-align:right">LABA BERSIH (' + lapFmtPct_(s.pctLaba) + ')</td><td style="padding:8px;text-align:right;color:#E7CF9B">' + GS.rp(s.laba) + '</td></tr>' +
         '</tbody></table>' +
-        '<div class="nb" style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;gap:20px">' +
-          '<div style="font-size:9.5px;color:#64748B;max-width:60%;line-height:1.5">Laporan ini dihasilkan otomatis oleh sistem Grand Sujiva berdasarkan transaksi berstatus <strong>Lunas</strong> (dikelompokkan menurut tanggal pembayaran diterima) dan catatan pengeluaran operasional.</div>' +
-          '<div style="display:flex;gap:28px;flex-wrap:wrap">' +
-            '<div style="text-align:center;font-size:11px"><div>Mengetahui,</div><div style="font-weight:700">Manajemen Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:165px;font-size:10.5px;font-weight:600;color:#0F172A">(Admin)</div></div>' +
-            '<div style="text-align:center;font-size:11px"><div>Disetujui,</div><div style="font-weight:700">Owner Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:175px;font-size:10.5px;font-weight:600;color:#0F172A">Muhamad Syifa\'ul Khoiri</div></div>' +
+        '<div class="nb" style="margin-top:22px">' +
+          '<div style="font-size:9.5px;color:#64748B;line-height:1.5;margin-bottom:16px">Laporan ini dihasilkan otomatis oleh sistem Grand Sujiva berdasarkan transaksi berstatus <strong>Lunas</strong> (dikelompokkan menurut tanggal pembayaran diterima) dan catatan pengeluaran operasional.</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%;gap:24px">' +
+            '<div style="text-align:center;font-size:11px"><div>Mengetahui,</div><div style="font-weight:700">Manajemen Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:170px;font-size:10.5px;font-weight:600;color:#0F172A">(Admin)</div></div>' +
+            '<div style="text-align:center;font-size:11px"><div style="margin-bottom:2px">Malang, ' + GS.fmtDate(new Date().toISOString().slice(0, 10)) + '</div><div>Disetujui,</div><div style="font-weight:700">Owner Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:185px;font-size:10.5px;font-weight:600;color:#0F172A">Muhamad Syifa\'ul Khoiri</div></div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -3161,11 +3161,32 @@
     const nowD = new Date();
     monthSet[nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0')] = true;
     const months = Object.keys(monthSet).sort().reverse();
+    const curYear = nowD.getFullYear();
+    const quartals = [
+      { id: 'Q1:' + curYear, lbl: 'Kuartal 1 ' + curYear + ' (Jan–Mar)', from: curYear + '-01', to: curYear + '-03' },
+      { id: 'Q2:' + curYear, lbl: 'Kuartal 2 ' + curYear + ' (Apr–Jun)', from: curYear + '-04', to: curYear + '-06' },
+      { id: 'Q3:' + curYear, lbl: 'Kuartal 3 ' + curYear + ' (Jul–Sep)', from: curYear + '-07', to: curYear + '-09' },
+      { id: 'Q4:' + curYear, lbl: 'Kuartal 4 ' + curYear + ' (Okt–Des)', from: curYear + '-10', to: curYear + '-12' }
+    ];
     let sel = admState.lapMonth || 'ALL';
-    if (sel !== 'ALL' && !monthSet[sel]) sel = 'ALL';
+    const isQ = sel.indexOf('Q') === 0;
+    const isRange = sel.indexOf('RANGE:') === 0;
+    if (sel !== 'ALL' && !isQ && !isRange && !monthSet[sel]) sel = 'ALL';
     admState.lapMonth = sel;
 
-    const list = (sel === 'ALL' ? tx.slice() : tx.filter(function (t) { return t.mk === sel; })).sort(function (a, b) { return b.ts - a.ts; });
+    const list = (function () {
+      if (sel === 'ALL') return tx.slice();
+      if (isQ) {
+        const qObj = quartals.find(function (q) { return q.id === sel; });
+        return qObj ? tx.filter(function (t) { return t.mk >= qObj.from && t.mk <= qObj.to; }) : tx.slice();
+      }
+      if (isRange) {
+        const pts = sel.split(':');
+        const f = pts[1] || '', to = pts[2] || '';
+        return tx.filter(function (t) { return (!f || t.mk >= f) && (!to || t.mk <= to); });
+      }
+      return tx.filter(function (t) { return t.mk === sel; });
+    })().sort(function (a, b) { return b.ts - a.ts; });
     const sum = lapSum_(list);
     const label = lapMonthLabel_(sel);
     const prevKey = sel === 'ALL' ? '' : lapPrevKey_(sel);
@@ -3201,11 +3222,22 @@
       '<div class="card mb-md"><div class="card-body" style="padding:12px 16px"><div class="flex items-center gap-sm flex-wrap">' +
         '<label style="font-size:12.5px;font-weight:700;margin:0">Pilih Periode Laporan</label>' +
         '<button type="button" class="btn btn-outline btn-sm" id="lap-prev" title="Bulan sebelumnya">‹</button>' +
-        '<select id="lap-month" class="select" style="max-width:230px;min-width:170px">' +
+        '<select id="lap-month" class="select" style="max-width:240px;min-width:170px">' +
           '<option value="ALL"' + (sel === 'ALL' ? ' selected' : '') + '>Semua Periode</option>' +
-          months.map(function (m) { return '<option value="' + m + '"' + (sel === m ? ' selected' : '') + '>' + GS.esc(lapMonthLabel_(m)) + '</option>'; }).join('') +
+          '<optgroup label="Per Kuartal (3 Bulan)">' +
+            quartals.map(function (q) { return '<option value="' + q.id + '"' + (sel === q.id ? ' selected' : '') + '>' + GS.esc(q.lbl) + '</option>'; }).join('') +
+          '</optgroup>' +
+          '<optgroup label="Per Bulan">' +
+            months.map(function (m) { return '<option value="' + m + '"' + (sel === m ? ' selected' : '') + '>' + GS.esc(lapMonthLabel_(m)) + '</option>'; }).join('') +
+          '</optgroup>' +
         '</select>' +
         '<button type="button" class="btn btn-outline btn-sm" id="lap-next" title="Bulan berikutnya">›</button>' +
+        '<div class="flex items-center gap-xs flex-wrap">' +
+          '<input id="lap-from" type="month" class="input" style="width:145px;height:34px;font-size:12px" value="' + GS.esc(isRange ? (sel.split(':')[1] || '') : '') + '">' +
+          '<span class="text-muted" style="font-size:12px">s/d</span>' +
+          '<input id="lap-to" type="month" class="input" style="width:145px;height:34px;font-size:12px" value="' + GS.esc(isRange ? (sel.split(':')[2] || '') : '') + '">' +
+          '<button type="button" class="btn btn-outline-primary btn-sm" id="lap-range-go">Terapkan</button>' +
+        '</div>' +
         '<span class="text-muted" style="font-size:12px">Rekap web, grafik, Excel &amp; PDF otomatis mengikuti periode yang dipilih.</span>' +
       '</div></div></div>' +
       '<div class="kpi-grid mb-lg">' +
@@ -3249,6 +3281,15 @@
     const monthSel = document.getElementById('lap-month');
     const rerender_ = function (v) { admState.lapMonth = v; renderAdmLaporan_(el, adm); };
     monthSel.onchange = function () { rerender_(monthSel.value); };
+    const rangeGo = document.getElementById('lap-range-go');
+    if (rangeGo) {
+      rangeGo.onclick = function () {
+        const f = (document.getElementById('lap-from') && document.getElementById('lap-from').value) || '';
+        const t = (document.getElementById('lap-to') && document.getElementById('lap-to').value) || '';
+        if (!f && !t) return GS.toast('Pilih minimal bulan awal atau akhir.', 'warning');
+        rerender_('RANGE:' + f + ':' + t);
+      };
+    }
     document.getElementById('lap-prev').onclick = function () {
       const i = months.indexOf(sel);
       if (sel === 'ALL') return rerender_(months[0]);
