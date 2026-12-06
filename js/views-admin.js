@@ -1270,10 +1270,8 @@
     GS.closeDrawer();
     GS.renderAdminPanel(admState.curMenu || 'kamar');
     GS.toast('Kamar ' + r.no_kamar + ' diubah menjadi ' + nextStatus + '...', 'info');
-    if (clearedUsers.length) {
-      await Promise.all(clearedUsers.map(function (uid) {
-        return GS.api('adminSaveUser', { id_user: uid, no_kamar_aktif: '' });
-      }));
+    if (nextStatus === 'Kosong') {
+      await GS.api('adminContractAction', { mode: 'FORCE_EMPTY_ROOM', no_kamar: r.no_kamar });
     }
     const res = await GS.api('adminSaveRoom', {
       id_kamar: r.id_kamar,
