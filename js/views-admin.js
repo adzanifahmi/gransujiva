@@ -1226,6 +1226,14 @@
     GS.openDrawer(
       'Kelola Kamar ' + r.no_kamar + ' (' + GS.tipeLantai(r.lantai) + ')',
       '<form id="form-edit-room">' +
+        '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px;margin-bottom:12px">' +
+          '<div style="font-size:11.5px;font-weight:700;color:var(--primary);margin-bottom:6px">Tindakan Cepat Manual (Kamar ' + GS.esc(r.no_kamar) + ')</div>' +
+          '<div class="flex gap-xs flex-wrap">' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Kosong\';}document.getElementById(\'btn-save-er\').click()">🔓 Kosongkan Kamar</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Terisi\';}document.getElementById(\'btn-save-er\').click()">🔑 Jadikan Terisi</button>' +
+            (r.status === 'Dipesan' ? '<a href="#/admin/booking" onclick="GS.closeDrawer()" class="btn btn-gold btn-sm">📋 Verifikasi Booking →</a>' : '') +
+          '</div>' +
+        '</div>' +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Status Kamar</label><select id="er-st" class="select">' +
             ['Kosong', 'Dipesan', 'Terisi', 'Perbaikan'].map(function (st) { return '<option ' + (r.status === st ? 'selected' : '') + '>' + st + '</option>'; }).join('') +
