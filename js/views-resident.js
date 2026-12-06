@@ -438,9 +438,11 @@
                 const kBills = (rd.bills || []).filter(function (b) {
                   return String(b.id_kontrak || '') === String(k.id_kontrak || '') && b.status_bayar !== 'Dibatalkan';
                 });
-                const totNom = kBills.reduce(function (a, b) { return a + (Number(b.nominal_tagihan) || 0); }, 0);
+                const mDur = String(k.nama_paket || '').match(/(\d+)\s*bulan/i);
+                const dur = mDur ? Math.max(1, Number(mDur[1])) : (/tahunan/i.test(String(k.nama_paket || '')) ? 12 : 1);
+                const pktNom = (kBills[0] && Number(kBills[0].nominal_tagihan)) || (flatNom * dur);
                 return (flatNom > 0 ? '<div><strong>Tarif Flat Bulanan:</strong> ' + GS.rp(flatNom) + '/bln</div>' : '') +
-                  (totNom > 0 ? '<div><strong>Total Nominal Biaya:</strong> ' + GS.rp(totNom) + '</div>' : '');
+                  (pktNom > 0 ? '<div><strong>Biaya Paket Sewa:</strong> ' + GS.rp(pktNom) + '</div>' : '');
               })() +
             '</div>' +
             '<strong>Tata Tertib yang Disetujui:</strong><ol style="font-size:12px;line-height:1.5">' + rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') + '</ol>' +
