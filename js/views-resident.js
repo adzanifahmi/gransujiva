@@ -106,7 +106,7 @@
             '<div class="topbar-left">' +
               '<button type="button" class="btn btn-outline btn-icon sidebar-mobile-toggle" onclick="GS.toggleSidebar(true)">' + GS.icon('menu', 18) + '</button>' +
               (u.foto_profil_url
-                ? '<img src="' + GS.esc(u.foto_profil_url) + '" alt="PP" style="width:36px;height:36px;border-radius:999px;object-fit:cover;object-position:' + GS.esc((function () { try { return localStorage.getItem('gs_avatar_pos_' + (u.id_user || '')) || 'center center'; } catch (e) { return 'center center'; } })()) + ';border:1.5px solid var(--gold);flex-shrink:0">'
+                ? '<img src="' + GS.esc(u.foto_profil_url) + '" alt="PP" style="width:36px;height:36px;border-radius:999px;object-fit:cover;object-position:' + GS.esc((function () { try { return localStorage.getItem('gs_avatar_pos_' + (u.id_user || '')) || 'center center'; } catch (e) { return 'center center'; } })()) + ';border:2px solid #CBD5E1;box-shadow:0 1px 4px rgba(15,23,42,0.12);flex-shrink:0">'
                 : '') +
               '<div class="topbar-title-wrap">' +
                 '<div class="topbar-title">Halo, ' + GS.esc(u.nama_lengkap || 'Penghuni') + '</div>' +
@@ -931,7 +931,7 @@
                 let pos = 'center center';
                 try { pos = localStorage.getItem('gs_avatar_pos_' + (p.id_user || '')) || 'center center'; } catch (e) {}
                 return p.foto_profil_url
-                  ? '<img id="pr-avatar-preview" src="' + GS.esc(p.foto_profil_url) + '" alt="Foto Profil" style="width:68px;height:68px;border-radius:999px;object-fit:cover;object-position:' + GS.esc(pos) + ';border:2px solid var(--gold);flex-shrink:0">'
+                  ? '<img id="pr-avatar-preview" src="' + GS.esc(p.foto_profil_url) + '" alt="Foto Profil" style="width:68px;height:68px;border-radius:999px;object-fit:cover;object-position:' + GS.esc(pos) + ';border:2px solid #CBD5E1;box-shadow:0 2px 6px rgba(15,23,42,0.12);flex-shrink:0">'
                   : '<div id="pr-avatar-preview" style="width:68px;height:68px;border-radius:999px;background:var(--primary-tint);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;border:2px dashed var(--primary);flex-shrink:0">' + GS.esc((p.nama_lengkap || 'P').charAt(0).toUpperCase()) + '</div>';
               })() +
               '<div style="flex:1;min-width:200px">' +
@@ -1224,7 +1224,7 @@
         if (pv) {
           if (pv.tagName === 'IMG') { pv.src = cropped; }
           else {
-            pv.outerHTML = '<img id="pr-avatar-preview" src="' + cropped + '" alt="Foto Profil" style="width:68px;height:68px;border-radius:999px;object-fit:cover;border:2px solid var(--gold);flex-shrink:0">';
+            pv.outerHTML = '<img id="pr-avatar-preview" src="' + cropped + '" alt="Foto Profil" style="width:68px;height:68px;border-radius:999px;object-fit:cover;border:2px solid #CBD5E1;box-shadow:0 2px 6px rgba(15,23,42,0.12);flex-shrink:0">';
           }
         }
       });
