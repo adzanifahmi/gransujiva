@@ -905,7 +905,7 @@ window.GS = window.GS || {};
   };
 
   // Cetak / Simpan PDF via Print Root
-  GS.printHtml = function (html, qrTasks) {
+  GS.printHtml = function (html, qrTasks, docTitle) {
     const pr = document.getElementById('print-root');
     pr.innerHTML = html;
     if (Array.isArray(qrTasks)) {
@@ -914,7 +914,12 @@ window.GS = window.GS || {};
         if (el) GS.renderQrInto(el, t.text, t.size || 96);
       });
     }
+    const prevTitle = document.title;
+    const hText = (pr.querySelector('h1, h2') && pr.querySelector('h1, h2').textContent) || '';
+    const autoName = (docTitle || hText || 'Dokumen Grand Sujiva').trim().replace(/[^\w\s\-]/g, '').replace(/\s+/g, '-');
+    document.title = autoName + '-' + new Date().toISOString().slice(0, 10);
     window.print();
+    setTimeout(function () { document.title = prevTitle; }, 500);
   };
 
   // Build Printable Kwitansi Digital PDF + QR Verifikasi HMAC
