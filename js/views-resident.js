@@ -339,7 +339,10 @@
               pastContracts.map(function (pc) {
                 return '<div class="flex items-center justify-between flex-wrap gap-sm" style="padding:10px 12px;background:var(--surface);border:1px solid var(--outline);border-radius:10px;font-size:12.5px">' +
                   '<div><strong>' + GS.esc(pc.id_kontrak) + ' • Kamar ' + GS.esc(pc.no_kamar) + '</strong> (' + GS.esc(pc.nama_paket) + ')<br><span class="text-muted">' + GS.fmtDate(pc.tgl_mulai) + ' – ' + GS.fmtDate(pc.tgl_selesai) + '</span></div>' +
-                  '<span class="badge badge-draft">Selesai</span>' +
+                  '<div class="flex items-center gap-xs">' +
+                    '<span class="badge badge-draft">Selesai</span>' +
+                    '<button type="button" class="btn btn-gold btn-sm" onclick="GS.printEContract(\'' + GS.esc(pc.id_kontrak) + '\')">' + GS.icon('download', 13) + ' Unduh PDF</button>' +
+                  '</div>' +
                 '</div>';
               }).join('') +
             '</div>' +
@@ -418,43 +421,47 @@
       };
     }
 
+    GS.printEContract = function (idKontrak) {
+      const rdNow = getRes_();
+      const targetK = (rdNow.contracts || []).find(function (x) { return String(x.id_kontrak) === String(idKontrak); }) || k;
+      if (!targetK) return;
+      const rls = (rdNow.settings && Array.isArray(rdNow.settings.TATA_TERTIB)) ? rdNow.settings.TATA_TERTIB : rules;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const vUrl = baseUrl + '#/verifikasi?type=KONTRAK&id=' + encodeURIComponent(targetK.id_kontrak) + '&sig=' + encodeURIComponent(targetK.qr_sig || 'VALID');
+      const flatNom = Number(targetK.harga_flat_bulanan || (rdNow.profile && rdNow.profile.harga_flat_bulanan) || 0);
+      const kBills = (rdNow.bills || []).filter(function (b) {
+        return String(b.id_kontrak || '') === String(targetK.id_kontrak || '') && b.status_bayar !== 'Dibatalkan';
+      });
+      const mDur = String(targetK.nama_paket || '').match(/(\d+)\s*bulan/i);
+      const dur = mDur ? Math.max(1, Number(mDur[1])) : (/tahunan/i.test(String(targetK.nama_paket || '')) ? 12 : 1);
+      const pktNom = (kBills[0] && Number(kBills[0].nominal_tagihan)) || (flatNom * dur);
+      const docHtml =
+        '<div class="receipt-card" style="max-width:680px">' +
+          '<div class="receipt-header">' +
+            '<div class="brand-lockup"><img src="assets/logo.png" class="brand-logo"><div><div class="brand-name">GRAND SUJIVA</div><div class="brand-sub">Perjanjian Sewa Hunian Putri Eksklusif Malang</div></div></div>' +
+            '<div class="receipt-stamp">' + (targetK.status_kontrak === 'Selesai' ? 'SELESAI' : 'AKTIF') + '</div>' +
+          '</div>' +
+          '<h2 class="font-display" style="text-align:center;margin:0 0 14px">E-KONTRAK HUNIAN (' + GS.esc(targetK.id_kontrak) + ')</h2>' +
+          '<div class="receipt-grid mb-md">' +
+            '<div><strong>Penghuni:</strong> ' + GS.esc(targetK.nama_penghuni) + '</div>' +
+            '<div><strong>Unit Kamar:</strong> Kamar ' + GS.esc(targetK.no_kamar) + '</div>' +
+            '<div><strong>Paket Sewa:</strong> ' + GS.esc(targetK.nama_paket) + '</div>' +
+            '<div><strong>Masa Berlaku:</strong> ' + GS.fmtDate(targetK.tgl_mulai) + ' – ' + GS.fmtDate(targetK.tgl_selesai) + '</div>' +
+            (flatNom > 0 ? '<div><strong>Tarif Flat Bulanan:</strong> ' + GS.rp(flatNom) + '/bln</div>' : '') +
+            (pktNom > 0 ? '<div><strong>Biaya Paket Sewa:</strong> ' + GS.rp(pktNom) + '</div>' : '') +
+          '</div>' +
+          '<strong>Tata Tertib yang Disetujui:</strong><ol style="font-size:12px;line-height:1.5">' + rls.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') + '</ol>' +
+          '<div class="receipt-qr-box">' +
+            '<div class="gs-qr-slot"></div>' +
+            '<div style="font-size:12px"><strong>Ditandatangani Secara Digital</strong><br>Waktu Persetujuan: ' + GS.fmtDateTime(targetK.setuju_tatib_at || targetK.created_at) + '<br>Pindai QR untuk verifikasi keaslian E-Kontrak di sistem Grand Sujiva.</div>' +
+          '</div>' +
+        '</div>';
+      GS.printHtml(docHtml, [{ sel: '.gs-qr-slot', text: vUrl, size: 96 }]);
+    };
+
     const btnDl = document.getElementById('btn-dl-econtract');
     if (btnDl && k) {
-      btnDl.onclick = function () {
-        const baseUrl = window.location.origin + window.location.pathname;
-        const vUrl = baseUrl + '#/verifikasi?type=KONTRAK&id=' + encodeURIComponent(k.id_kontrak) + '&sig=' + encodeURIComponent(k.qr_sig || 'VALID');
-        const docHtml =
-          '<div class="receipt-card" style="max-width:680px">' +
-            '<div class="receipt-header">' +
-              '<div class="brand-lockup"><img src="assets/logo.png" class="brand-logo"><div><div class="brand-name">GRAND SUJIVA</div><div class="brand-sub">Perjanjian Sewa Hunian Putri Eksklusif Malang</div></div></div>' +
-              '<div class="receipt-stamp">AKTIF</div>' +
-            '</div>' +
-            '<h2 class="font-display" style="text-align:center;margin:0 0 14px">E-KONTRAK HUNIAN (' + GS.esc(k.id_kontrak) + ')</h2>' +
-            '<div class="receipt-grid mb-md">' +
-              '<div><strong>Penghuni:</strong> ' + GS.esc(k.nama_penghuni) + '</div>' +
-              '<div><strong>Unit Kamar:</strong> Kamar ' + GS.esc(k.no_kamar) + '</div>' +
-              '<div><strong>Paket Sewa:</strong> ' + GS.esc(k.nama_paket) + '</div>' +
-              '<div><strong>Masa Berlaku:</strong> ' + GS.fmtDate(k.tgl_mulai) + ' – ' + GS.fmtDate(k.tgl_selesai) + '</div>' +
-              (function () {
-                const flatNom = Number(k.harga_flat_bulanan || (rd.profile && rd.profile.harga_flat_bulanan) || 0);
-                const kBills = (rd.bills || []).filter(function (b) {
-                  return String(b.id_kontrak || '') === String(k.id_kontrak || '') && b.status_bayar !== 'Dibatalkan';
-                });
-                const mDur = String(k.nama_paket || '').match(/(\d+)\s*bulan/i);
-                const dur = mDur ? Math.max(1, Number(mDur[1])) : (/tahunan/i.test(String(k.nama_paket || '')) ? 12 : 1);
-                const pktNom = (kBills[0] && Number(kBills[0].nominal_tagihan)) || (flatNom * dur);
-                return (flatNom > 0 ? '<div><strong>Tarif Flat Bulanan:</strong> ' + GS.rp(flatNom) + '/bln</div>' : '') +
-                  (pktNom > 0 ? '<div><strong>Biaya Paket Sewa:</strong> ' + GS.rp(pktNom) + '</div>' : '');
-              })() +
-            '</div>' +
-            '<strong>Tata Tertib yang Disetujui:</strong><ol style="font-size:12px;line-height:1.5">' + rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') + '</ol>' +
-            '<div class="receipt-qr-box">' +
-              '<div class="gs-qr-slot"></div>' +
-              '<div style="font-size:12px"><strong>Ditandatangani Secara Digital</strong><br>Waktu Persetujuan: ' + GS.fmtDateTime(k.setuju_tatib_at) + '<br>Pindai QR untuk verifikasi keaslian E-Kontrak di sistem Grand Sujiva.</div>' +
-            '</div>' +
-          '</div>';
-        GS.printHtml(docHtml, [{ sel: '.gs-qr-slot', text: vUrl, size: 96 }]);
-      };
+      btnDl.onclick = function () { GS.printEContract(k.id_kontrak); };
     }
   }
 
@@ -503,7 +510,10 @@
               pastContracts.map(function (pc) {
                 return '<div class="flex items-center justify-between flex-wrap gap-sm" style="padding:10px 12px;background:var(--surface);border:1px solid var(--outline);border-radius:10px;font-size:12.5px">' +
                   '<div><strong>' + GS.esc(pc.id_kontrak) + ' • Kamar ' + GS.esc(pc.no_kamar) + '</strong> (' + GS.esc(pc.nama_paket) + ')<br><span class="text-muted">' + GS.fmtDate(pc.tgl_mulai) + ' – ' + GS.fmtDate(pc.tgl_selesai) + '</span></div>' +
-                  '<span class="badge badge-draft">Selesai</span>' +
+                  '<div class="flex items-center gap-xs">' +
+                    '<span class="badge badge-draft">Selesai</span>' +
+                    '<button type="button" class="btn btn-gold btn-sm" onclick="GS.printEContract(\'' + GS.esc(pc.id_kontrak) + '\')">' + GS.icon('download', 13) + ' Unduh PDF</button>' +
+                  '</div>' +
                 '</div>';
               }).join('') +
             '</div>' +
@@ -681,7 +691,10 @@
               pastContracts.map(function (pc) {
                 return '<div class="flex items-center justify-between flex-wrap gap-sm" style="padding:10px 12px;background:var(--surface);border:1px solid var(--outline);border-radius:10px;font-size:12.5px">' +
                   '<div><strong>' + GS.esc(pc.id_kontrak) + ' • Kamar ' + GS.esc(pc.no_kamar) + '</strong> (' + GS.esc(pc.nama_paket) + ')<br><span class="text-muted">' + GS.fmtDate(pc.tgl_mulai) + ' – ' + GS.fmtDate(pc.tgl_selesai) + '</span></div>' +
-                  '<span class="badge badge-draft">Selesai</span>' +
+                  '<div class="flex items-center gap-xs">' +
+                    '<span class="badge badge-draft">Selesai</span>' +
+                    '<button type="button" class="btn btn-gold btn-sm" onclick="GS.printEContract(\'' + GS.esc(pc.id_kontrak) + '\')">' + GS.icon('download', 13) + ' Unduh PDF</button>' +
+                  '</div>' +
                 '</div>';
               }).join('') +
             '</div>' +
