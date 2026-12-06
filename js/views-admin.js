@@ -1216,6 +1216,37 @@
     };
   };
 
+  GS.admQuickRoomStatus = async function (idKamar, nextStatus) {
+    const adm = getAdm_();
+    const r = (adm.rooms || []).find(function (x) { return String(x.id_kamar) === String(idKamar); });
+    if (!r) return;
+    r.status = nextStatus;
+    if (nextStatus !== 'Dipesan') r.hold_expired_at = '';
+    GS.recomputeAdminKpi();
+    GS.closeDrawer();
+    GS.renderAdminPanel(admState.curMenu || 'kamar');
+    GS.toast('Kamar ' + r.no_kamar + ' diubah menjadi ' + nextStatus + '...', 'info');
+    const res = await GS.api('adminUpdateRoom', {
+      id_kamar: r.id_kamar,
+      status: nextStatus,
+      ukuran: r.ukuran,
+      harga_asli: r.harga_asli,
+      harga_promo: r.harga_promo,
+      is_promo_aktif: !!r.is_promo_aktif,
+      fasilitas: r.fasilitas,
+      deskripsi: r.deskripsi,
+      fotos: Array.isArray(r.fotos) ? r.fotos : []
+    });
+    if (res && res.success) {
+      GS.toast('Status Kamar ' + r.no_kamar + ' tersimpan (' + nextStatus + ')!', 'success');
+      GS.refreshAdmin(false);
+      GS.refreshPublic(false);
+    } else {
+      GS.toast((res && res.message) || 'Gagal menyimpan status kamar.', 'error');
+      GS.refreshAdmin(true);
+    }
+  };
+
   GS.admEditRoom = function (idKamar) {
     const r = (getAdm_().rooms || []).find(function (x) { return x.id_kamar === idKamar; });
     if (!r) return;
@@ -1229,9 +1260,9 @@
         '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px;margin-bottom:12px">' +
           '<div style="font-size:11.5px;font-weight:700;color:var(--primary);margin-bottom:6px">Tindakan Cepat Manual (Kamar ' + GS.esc(r.no_kamar) + ')</div>' +
           '<div class="flex gap-xs flex-wrap">' +
-            '<button type="button" class="btn btn-outline-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Kosong\';}document.getElementById(\'btn-save-er\').click()">🔓 Kosongkan</button>' +
-            '<button type="button" class="btn btn-gold btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Dipesan\';}document.getElementById(\'btn-save-er\').click()">📌 Dipesan</button>' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Terisi\';}document.getElementById(\'btn-save-er\').click()">🔑 Terisi</button>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admQuickRoomStatus(\'' + GS.esc(r.id_kamar) + '\',\'Kosong\')">🔓 Kosongkan</button>' +
+            '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admQuickRoomStatus(\'' + GS.esc(r.id_kamar) + '\',\'Dipesan\')">📌 Dipesan</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admQuickRoomStatus(\'' + GS.esc(r.id_kamar) + '\',\'Terisi\')">🔑 Terisi</button>' +
             (r.status === 'Dipesan' ? '<a href="#/admin/booking" onclick="GS.closeDrawer()" class="btn btn-gold btn-sm">📋 Verifikasi Booking →</a>' : '') +
           '</div>' +
         '</div>' +
