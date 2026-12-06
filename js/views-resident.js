@@ -502,23 +502,7 @@
                 '</div>' +
               '</div>' +
               actionBtn +
-            '</div></div>' +
-      (k && pastContracts.length
-        ? '<div class="card mt-md"><div class="card-body">' +
-            '<h3 style="margin:0 0 8px;font-size:16px">Riwayat E-Kontrak Bulan Sebelumnya</h3>' +
-            '<div style="display:flex;flex-direction:column;gap:8px">' +
-              pastContracts.map(function (pc) {
-                return '<div class="flex items-center justify-between flex-wrap gap-sm" style="padding:10px 12px;background:var(--surface);border:1px solid var(--outline);border-radius:10px;font-size:12.5px">' +
-                  '<div><strong>' + GS.esc(pc.id_kontrak) + ' • Kamar ' + GS.esc(pc.no_kamar) + '</strong> (' + GS.esc(pc.nama_paket) + ')<br><span class="text-muted">' + GS.fmtDate(pc.tgl_mulai) + ' – ' + GS.fmtDate(pc.tgl_selesai) + '</span></div>' +
-                  '<div class="flex items-center gap-xs">' +
-                    '<span class="badge badge-draft">Selesai</span>' +
-                    '<button type="button" class="btn btn-gold btn-sm" onclick="GS.printEContract(\'' + GS.esc(pc.id_kontrak) + '\')">' + GS.icon('download', 13) + ' Unduh PDF</button>' +
-                  '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>' +
-          '</div></div>'
-        : '');
+            '</div></div>';
           }).join('') +
           '</div>');
 
@@ -683,23 +667,7 @@
               '</div>';
             }).join('') +
             '</div>') +
-      '</div></div>' +
-      (k && pastContracts.length
-        ? '<div class="card mt-md"><div class="card-body">' +
-            '<h3 style="margin:0 0 8px;font-size:16px">Riwayat E-Kontrak Bulan Sebelumnya</h3>' +
-            '<div style="display:flex;flex-direction:column;gap:8px">' +
-              pastContracts.map(function (pc) {
-                return '<div class="flex items-center justify-between flex-wrap gap-sm" style="padding:10px 12px;background:var(--surface);border:1px solid var(--outline);border-radius:10px;font-size:12.5px">' +
-                  '<div><strong>' + GS.esc(pc.id_kontrak) + ' • Kamar ' + GS.esc(pc.no_kamar) + '</strong> (' + GS.esc(pc.nama_paket) + ')<br><span class="text-muted">' + GS.fmtDate(pc.tgl_mulai) + ' – ' + GS.fmtDate(pc.tgl_selesai) + '</span></div>' +
-                  '<div class="flex items-center gap-xs">' +
-                    '<span class="badge badge-draft">Selesai</span>' +
-                    '<button type="button" class="btn btn-gold btn-sm" onclick="GS.printEContract(\'' + GS.esc(pc.id_kontrak) + '\')">' + GS.icon('download', 13) + ' Unduh PDF</button>' +
-                  '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>' +
-          '</div></div>'
-        : '');
+      '</div></div>';
     renderResidentShell_('booking', body);
   }
 

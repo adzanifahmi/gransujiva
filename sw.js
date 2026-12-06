@@ -5,7 +5,7 @@
  * - Aset statis gambar/ikon: Cache-First agar instan
  * - HTML/CSS/JS app shell: Network-First dengan fallback cache (update Vercel selalu langsung tampil!)
  */
-const CACHE_NAME = 'grand-sujiva-pwa-v3.22';
+const CACHE_NAME = 'grand-sujiva-pwa-v3.23';
 const CORE_ASSETS = [
   './',
   './index.html',
