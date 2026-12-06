@@ -1475,6 +1475,12 @@
         fotos: currentFotos.slice(),
         new_photos_base64: newPhotos.slice()
       };
+      const uid = document.getElementById('er-user') ? document.getElementById('er-user').value : '';
+      const tglMulai = document.getElementById('er-mulai') ? document.getElementById('er-mulai').value : '';
+      const durasiBulan = document.getElementById('er-durasi') ? (Number(document.getElementById('er-durasi').value) || 1) : 1;
+      const tglSelesai = document.getElementById('er-selesai') ? document.getElementById('er-selesai').value : '';
+      const nominalDp = document.getElementById('er-dp') ? (Number(document.getElementById('er-dp').value) || 0) : 0;
+      if (uid) payload.status = 'Terisi';
       // Optimistic UI 0ms! Langsung perbarui galeri foto & status kamar seketika
       Object.assign(r, payload, { fotos: currentFotos.concat(newPhotos) });
       GS.recomputeAdminKpi();
@@ -1482,17 +1488,10 @@
       GS.renderAdminPanel('kamar');
       GS.toast('Menyimpan perubahan Kamar ' + r.no_kamar + '...', 'info');
 
-      const uid = document.getElementById('er-user') ? document.getElementById('er-user').value : '';
-      const tglMulai = document.getElementById('er-mulai') ? document.getElementById('er-mulai').value : '';
-      const durasiBulan = document.getElementById('er-durasi') ? (Number(document.getElementById('er-durasi').value) || 1) : 1;
-      const tglSelesai = document.getElementById('er-selesai') ? document.getElementById('er-selesai').value : '';
-      if (uid) payload.status = 'Terisi';
-
       const res = await GS.api('adminSaveRoom', payload);
       if (res.success) {
         if (res.data && Array.isArray(res.data.fotos)) r.fotos = res.data.fotos;
         if (uid) {
-          const nominalDp = document.getElementById('er-dp') ? (Number(document.getElementById('er-dp').value) || 0) : 0;
           const cRes = await GS.api('adminContractAction', {
             mode: 'ASSIGN_MANUAL',
             id_user: uid,
