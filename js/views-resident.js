@@ -237,8 +237,8 @@
           '</div>'
         : '') +
 
-      // Wajib Isi Ulasan saat Kamar Aktif (minimal 1x, maksimal 2x per akun)
-      ((k && getResReviewCount_(rd) === 0)
+      // Wajib Isi Ulasan setelah Tanda Tangan E-Kontrak (minimal 1x, maksimal 2x per akun)
+      ((k && !needsMandatorySign_(rd) && getResReviewCount_(rd) === 0)
         ? '<div style="background:linear-gradient(135deg,#FEF9E7,#ECFDF5);border:2px solid #D97706;border-radius:14px;padding:15px 18px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
             '<div style="font-size:13.5px;color:#0D3B2E">' +
               '<strong style="font-size:15px;color:#92400E">★ Wajib Isi Ulasan — Kamar ' + GS.esc(k.no_kamar) + ' Sudah Aktif!</strong><br>' +
