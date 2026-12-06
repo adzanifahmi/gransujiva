@@ -1243,10 +1243,24 @@
     if (!r) return;
     r.status = nextStatus;
     if (nextStatus !== 'Dipesan') r.hold_expired_at = '';
+    const clearedUsers = [];
+    if (nextStatus === 'Kosong') {
+      (adm.users || []).forEach(function (u) {
+        if (String(u.no_kamar_aktif || '') === String(r.no_kamar)) {
+          u.no_kamar_aktif = '';
+          clearedUsers.push(u.id_user);
+        }
+      });
+    }
     GS.recomputeAdminKpi();
     GS.closeDrawer();
     GS.renderAdminPanel(admState.curMenu || 'kamar');
     GS.toast('Kamar ' + r.no_kamar + ' diubah menjadi ' + nextStatus + '...', 'info');
+    if (clearedUsers.length) {
+      clearedUsers.forEach(function (uid) {
+        GS.api('adminSaveUser', { id_user: uid, no_kamar_aktif: '' });
+      });
+    }
     const res = await GS.api('adminSaveRoom', {
       id_kamar: r.id_kamar,
       status: nextStatus,
