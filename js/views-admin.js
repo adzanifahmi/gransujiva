@@ -205,6 +205,7 @@
               '</div>' +
             '</div>' +
             '<div class="topbar-actions">' +
+              '<span id="adm-sync-pill" class="badge badge-avail" style="font-size:11px;padding:4px 9px" title="Status sinkronisasi data server">● Tersinkron</span>' +
               '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data Server" onclick="GS.refreshAdmin(true)">' + GS.icon('refresh', 15) + '</button>' +
               (!isDaruratAdmin_() ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' : '') +
               '<button type="button" class="btn btn-outline btn-sm" title="' + (GS.isDemoMode() ? 'Keluar dari Mode Simulasi Dummy' : 'Lihat web dengan data dummy ramai tanpa mengubah Google Sheets asli') + '" onclick="GS.setDemoPreview(' + (GS.isDemoMode() ? 'false' : 'true') + ')">' + (GS.isDemoMode() ? '↩ Data Asli' : '🎭 Simulasi Ramai') + '</button>' +
