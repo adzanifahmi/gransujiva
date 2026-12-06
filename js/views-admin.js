@@ -57,6 +57,54 @@
     return String(nm || 'Admin').trim();
   }
 
+  function bulkBarHtml_() {
+    return '<div class="hidden flex items-center justify-between flex-wrap gap-xs mb-sm" data-bulk-bar style="background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:8px 12px">' +
+      '<span style="font-size:12.5px;color:#991B1B;font-weight:700"><span data-bulk-cnt>0</span> data dipilih</span>' +
+      '<button type="button" class="btn btn-outline-danger btn-sm" data-bulk-del>' + GS.icon('trash', 13) + ' Hapus Terpilih</button>' +
+    '</div>';
+  }
+
+  function bindBulkTable_(el, opts) {
+    const chkAll = el.querySelector('.chk-all');
+    const bar = el.querySelector('[data-bulk-bar]');
+    const cntEl = el.querySelector('[data-bulk-cnt]');
+    const delBtn = el.querySelector('[data-bulk-del]');
+    const rows = function () { return Array.prototype.slice.call(el.querySelectorAll('.chk-row')); };
+    if (!chkAll || !bar || !delBtn) return;
+
+    function sync_() {
+      const all = rows();
+      const sel = all.filter(function (c) { return c.checked; });
+      if (cntEl) cntEl.textContent = String(sel.length);
+      bar.classList.toggle('hidden', sel.length === 0);
+      chkAll.checked = all.length > 0 && sel.length === all.length;
+    }
+
+    chkAll.onchange = function () {
+      const on = chkAll.checked;
+      rows().forEach(function (c) { c.checked = on; });
+      sync_();
+    };
+    rows().forEach(function (c) { c.onchange = sync_; });
+
+    delBtn.onclick = async function () {
+      const ids = rows().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      if (!ids.length) return;
+      if (!confirm('Hapus permanen ' + ids.length + ' data ' + (opts.label || '') + ' yang dipilih?')) return;
+      delBtn.disabled = true;
+      delBtn.textContent = 'Menghapus...';
+      let okCnt = 0;
+      for (let i = 0; i < ids.length; i++) {
+        const res = await opts.onDeleteOne(ids[i]);
+        if (res && res.success) okCnt++;
+      }
+      GS.toast(okCnt + ' dari ' + ids.length + ' data berhasil dihapus.', okCnt ? 'success' : 'error');
+      await GS.refreshAdmin(false);
+      if (opts.refreshPublic) GS.refreshPublic(false);
+      GS.renderAdminPanel(opts.menu);
+    };
+  }
+
   function adminMenus_(kpi) {
     const list = [
       { id: 'pantauan', icon: 'dashboard', label: 'Pantauan' },
@@ -324,7 +372,7 @@
       }).join('') + '</div>' +
       (!filtered.length
         ? '<div class="empty-state"><p class="text-muted">Tidak ada data kontrak pada tab "' + GS.esc(admState.contractTab) + '".</p></div>'
-        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar &amp; Penghuni</th><th>Paket Sewa</th><th>Masa Berlaku</th><th>E-Kontrak Digital</th><th>Catatan / Pengajuan</th><th>Aksi</th></tr></thead><tbody>' +
+        : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Kamar &amp; Penghuni</th><th>Paket Sewa</th><th>Masa Berlaku</th><th>E-Kontrak Digital</th><th>Catatan / Pengajuan</th><th>Aksi</th></tr></thead><tbody>' +
           filtered.map(function (c) {
             const dStart = GS.calendarDayDiff(c.tgl_mulai);
             const dEnd = GS.calendarDayDiff(c.tgl_selesai);
@@ -334,6 +382,7 @@
                   ? '<br><span class="badge badge-over">' + (dEnd > 0 ? ('Berjalan H-' + dEnd + ' (' + dEnd + ' hari lagi)') : (dEnd === 0 ? 'Hari Terakhir (H-0)' : ('Lewat ' + Math.abs(dEnd) + ' hari'))) + '</span>'
                   : '');
             return '<tr>' +
+              '<td><input type="checkbox" class="chk-row" value="' + GS.esc(c.id_kontrak) + '"></td>' +
               '<td><strong>Kamar ' + GS.esc(c.no_kamar) + '</strong><br>' + GS.esc(c.nama_penghuni) + '</td>' +
               '<td>' + GS.esc(c.nama_paket) + (Number(c.harga_flat_bulanan) > 0 ? '<br><span class="badge badge-promo">Flat: ' + GS.rp(c.harga_flat_bulanan) + '/bln</span>' : '') + '</td>' +
               '<td>' + GS.fmtDate(c.tgl_mulai) + ' – <strong>' + GS.fmtDate(c.tgl_selesai) + '</strong>' + masaBadge +
@@ -357,6 +406,10 @@
               '</div></td>' +
             '</tr>';
           }).join('') + '</tbody></table></div>');
+    bindBulkTable_(el, {
+      menu: 'kontrak', label: 'kontrak', refreshPublic: true,
+      onDeleteOne: function (id) { return GS.api('adminContractAction', { id_kontrak: id, mode: 'DELETE' }); }
+    });
   }
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
   GS.admViewContract = async function (idKontrak) {
@@ -1193,10 +1246,10 @@
   function renderAdmSurvey_(el, adm) {
     const list = adm.surveys || [];
     el.innerHTML = (!list.length ? '<div class="empty-state"><p class="text-muted">Belum ada jadwal survey masuk.</p></div>'
-      : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Calon Penghuni</th><th>Kamar Minat</th><th>Tanggal &amp; Jam</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Calon Penghuni</th><th>Kamar Minat</th><th>Tanggal &amp; Jam</th><th>Catatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
         list.map(function (s) {
           const wa = GS.waLink(s.no_wa, 'Halo Kak ' + s.nama + ', jadwal survey Grand Sujiva Malang pada ' + GS.fmtDate(s.tgl_survey) + ' pukul ' + s.jam_survey + ' sudah kami konfirmasi ya.');
-          return '<tr><td><strong>' + GS.esc(s.nama) + '</strong><br><span class="text-muted" style="font-size:11.5px">+' + GS.esc(s.no_wa) + '</span></td>' +
+          return '<tr><td><input type="checkbox" class="chk-row" value="' + GS.esc(s.id_survey) + '"></td><td><strong>' + GS.esc(s.nama) + '</strong><br><span class="text-muted" style="font-size:11.5px">+' + GS.esc(s.no_wa) + '</span></td>' +
             '<td>Kamar ' + GS.esc(s.no_kamar_minat) + '</td><td>' + GS.fmtDate(s.tgl_survey) + '<br>' + GS.esc(s.jam_survey) + '</td>' +
             '<td style="max-width:200px;font-size:12px">' + GS.esc(s.catatan || '-') + '</td><td>' + GS.statusBadge(s.status_survey) + '</td>' +
             '<td><div class="flex gap-xs flex-wrap">' +
@@ -1206,6 +1259,10 @@
               '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelSurvey(\'' + GS.esc(s.id_survey) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>');
+    bindBulkTable_(el, {
+      menu: 'survey', label: 'jadwal survey',
+      onDeleteOne: function (id) { return GS.api('adminSurveyAction', { id_survey: id, mode: 'DELETE' }); }
+    });
   }
   GS.admSurveyAct = async function (id, st) {
     const adm = getAdm_();
@@ -1836,9 +1893,9 @@
   function renderAdmKeluhan_(el, adm) {
     const list = adm.complaints || [];
     el.innerHTML = (!list.length ? '<div class="empty-state"><p class="text-muted">Tidak ada laporan keluhan penghuni.</p></div>'
-      : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tiket &amp; Kamar</th><th>Kategori &amp; Deskripsi</th><th>Status</th><th>Tanggapan Admin</th><th>Aksi</th></tr></thead><tbody>' +
+      : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Tiket &amp; Kamar</th><th>Kategori &amp; Deskripsi</th><th>Status</th><th>Tanggapan Admin</th><th>Aksi</th></tr></thead><tbody>' +
         list.map(function (c) {
-          return '<tr><td><strong>' + GS.esc(c.id_keluhan) + '</strong><br>Kamar ' + GS.esc(c.no_kamar) + ' • ' + GS.esc(c.nama_penghuni) + '</td>' +
+          return '<tr><td><input type="checkbox" class="chk-row" value="' + GS.esc(c.id_keluhan) + '"></td><td><strong>' + GS.esc(c.id_keluhan) + '</strong><br>Kamar ' + GS.esc(c.no_kamar) + ' • ' + GS.esc(c.nama_penghuni) + '</td>' +
             '<td style="max-width:260px"><span class="badge badge-sand">' + GS.esc(c.kategori) + '</span><div style="margin-top:4px;font-size:12.5px">' + GS.esc(c.deskripsi) + '</div></td>' +
             '<td>' + GS.statusBadge(c.status) + '</td>' +
             '<td style="max-width:200px;font-size:12px">' + GS.esc(c.tanggapan_admin || '-') + '</td>' +
@@ -1847,6 +1904,10 @@
               '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelComplaint(\'' + GS.esc(c.id_keluhan) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>');
+    bindBulkTable_(el, {
+      menu: 'keluhan', label: 'keluhan',
+      onDeleteOne: function (id) { return GS.api('adminComplaintAction', { id_keluhan: id, mode: 'DELETE' }); }
+    });
   }
   GS.admDelComplaint = async function (id) {
     if (!confirm('Hapus permanen tiket keluhan ' + id + '?')) return;
@@ -1906,9 +1967,9 @@
       '</div>' +
       (!list.length
         ? '<div class="empty-state"><p class="text-muted">Tidak ada masukan pada tab ini.</p></div>'
-        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Pengirim</th><th>Masukan</th><th>Status</th><th>Tanggapan Admin</th><th>Aksi</th></tr></thead><tbody>' +
+        : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Pengirim</th><th>Masukan</th><th>Status</th><th>Tanggapan Admin</th><th>Aksi</th></tr></thead><tbody>' +
           list.map(function (f) {
-            return '<tr><td><strong>' + GS.esc(f.nama_penghuni) + '</strong><br><span class="text-muted" style="font-size:12px">Kamar ' + GS.esc(f.no_kamar) + '</span><br><span class="text-muted" style="font-size:11px">' + GS.fmtDateTime(f.created_at) + '</span></td>' +
+            return '<tr><td><input type="checkbox" class="chk-row" value="' + GS.esc(f.id_masukan) + '"></td><td><strong>' + GS.esc(f.nama_penghuni) + '</strong><br><span class="text-muted" style="font-size:12px">Kamar ' + GS.esc(f.no_kamar) + '</span><br><span class="text-muted" style="font-size:11px">' + GS.fmtDateTime(f.created_at) + '</span></td>' +
               '<td style="max-width:320px"><span class="badge badge-sand">' + GS.esc(f.kategori) + '</span><div style="margin-top:4px;font-weight:700;font-size:13px">' + GS.esc(f.judul) + '</div><div style="margin-top:2px;font-size:12.5px;white-space:pre-wrap">' + GS.esc(f.isi) + '</div></td>' +
               '<td>' + GS.statusBadge(f.status) + '</td>' +
               '<td style="max-width:200px;font-size:12px">' + GS.esc(f.tanggapan_admin || '-') + '</td>' +
@@ -1944,6 +2005,10 @@
     Array.prototype.forEach.call(el.querySelectorAll('[data-mtab]'), function (b) {
       b.onclick = function () { admState.masukanTab = b.getAttribute('data-mtab'); renderAdmMasukan_(el, adm); };
     });
+    bindBulkTable_(el, {
+      menu: 'masukan', label: 'masukan',
+      onDeleteOne: function (id) { return GS.api('adminFeedbackAction', { id_masukan: id, mode: 'DELETE' }); }
+    });
   }
   function renderAdmUlasan_(el, adm) {
     const reviews = adm.reviews || [];
@@ -1955,11 +2020,12 @@
         '</div>' +
         (!reviews.length
           ? '<div class="empty-state"><p class="text-muted">Belum ada ulasan warga.</p></div>'
-          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Warga &amp; Asal</th><th>Bintang &amp; Kesan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+          : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Warga &amp; Asal</th><th>Bintang &amp; Kesan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
             reviews.map(function (r) {
               const aktif = r.is_aktif !== false && String(r.is_aktif).toLowerCase() !== 'false';
               const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
               return '<tr>' +
+                '<td><input type="checkbox" class="chk-row" value="' + GS.esc(r.id_ulasan) + '"></td>' +
                 '<td><strong>' + GS.esc(r.nama) + '</strong><br><span class="text-muted" style="font-size:12px">' + GS.esc(r.asal) + '</span><br><span class="text-muted" style="font-size:11px">' + GS.fmtDateTime(r.created_at) + '</span></td>' +
                 '<td style="max-width:360px"><div style="color:#D97706;font-size:13px">' + '★'.repeat(st) + '☆'.repeat(5 - st) + '</div><div style="font-size:12.5px;margin-top:2px">' + GS.esc(r.kesan) + '</div></td>' +
                 '<td>' + (aktif ? '<span class="badge badge-avail">Tampil</span>' : '<span class="badge badge-draft">Disembunyikan</span>') + '</td>' +
@@ -1971,6 +2037,10 @@
             }).join('') +
             '</tbody></table></div>') +
       '</div></div>';
+    bindBulkTable_(el, {
+      menu: 'ulasan', label: 'ulasan warga', refreshPublic: true,
+      onDeleteOne: function (id) { return GS.api('adminReviewAction', { id_ulasan: id, mode: 'DELETE' }); }
+    });
   }
   GS.admToggleReview = async function (id) {
     const adm = getAdm_();
@@ -2480,15 +2550,61 @@
 
   function renderAdmPengumuman_(el, adm) {
     const list = adm.announcements || [];
+    const s = adm.settings || {};
+    const mgOn = s.MORNING_GREETING_ENABLED !== false && String(s.MORNING_GREETING_ENABLED || 'true').toLowerCase() !== 'false';
+    const mgTime = String(s.MORNING_GREETING_TIME || '06:00').slice(0, 5) || '06:00';
+    const mgCache = s.MORNING_GREETING_CACHE || null;
+
     el.innerHTML =
+      '<div class="card mb-lg"><div class="card-body">' +
+        '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
+          '<div><h3 style="margin:0">☀️ Sapaan Pagi Otomatis AI (Pop-up Harian Semua User)</h3><span class="text-muted" style="font-size:12.5px">Otomatis di-generate AI setiap pagi dan tampil sebagai pop-up saat penghuni/tamu membuka web atau PWA mulai jam yang diatur.</span></div>' +
+          '<button type="button" class="btn btn-gold btn-sm" id="btn-mg-regen">✨ Generate Kata Pagi Baru (AI)</button>' +
+        '</div>' +
+        '<div class="form-grid-2" style="align-items:end">' +
+          '<div class="field"><label>Jam Mulai Tampil Setiap Pagi (WIB)</label><input id="mg-time" type="time" class="input" value="' + GS.esc(mgTime) + '"></div>' +
+          '<label class="flex items-center gap-sm mb-md" style="cursor:pointer"><input id="mg-on" type="checkbox" ' + (mgOn ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:var(--primary)"> <strong>Aktifkan Pop-up Sapaan Pagi</strong></label>' +
+        '</div>' +
+        (mgCache && mgCache.text
+          ? '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px"><strong>Kata Pagi Aktif (' + GS.esc(mgCache.date || 'Hari Ini') + '):</strong> “' + GS.esc(mgCache.text) + '”</div>'
+          : '') +
+        '<button type="button" class="btn btn-primary btn-sm" id="btn-mg-save">Simpan Jadwal Sapaan Pagi</button>' +
+      '</div></div>' +
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Pengumuman Customer &amp; Penghuni</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditAnn(\'\')">' + GS.icon('plus', 15) + ' Buat Pengumuman</button></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Judul &amp; Isi</th><th>Target</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
+      bulkBarHtml_() +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Judul &amp; Isi</th><th>Target</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (a) {
-        return '<tr><td><strong>' + GS.esc(a.judul) + '</strong><br><span class="text-muted" style="font-size:12px">' + GS.esc(a.isi) + '</span></td>' +
+        return '<tr><td><input type="checkbox" class="chk-row" value="' + GS.esc(a.id_pengumuman) + '"></td><td><strong>' + GS.esc(a.judul) + '</strong><br><span class="text-muted" style="font-size:12px">' + GS.esc(a.isi) + '</span></td>' +
           '<td><span class="badge badge-sand">' + GS.esc(a.target || 'Publik') + '</span></td><td>' + GS.fmtDate(a.tanggal) + '</td>' +
           '<td>' + (a.is_aktif ? '<span class="badge badge-avail">Aktif</span>' : '<span class="badge badge-draft">Arsip</span>') + '</td>' +
           '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditAnn(\'' + GS.esc(a.id_pengumuman) + '\')">Edit</button><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelAnn(\'' + GS.esc(a.id_pengumuman) + '\')">Hapus</button></div></td></tr>';
       }).join('') + '</tbody></table></div>';
+
+    document.getElementById('btn-mg-save').onclick = async function () {
+      const payload = {
+        MORNING_GREETING_ENABLED: document.getElementById('mg-on').checked,
+        MORNING_GREETING_TIME: document.getElementById('mg-time').value || '06:00'
+      };
+      Object.assign(adm.settings, payload);
+      const res = await GS.api('adminSaveSettings', payload);
+      if (res.success) { GS.toast('Jadwal sapaan pagi disimpan!', 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      else GS.toast(res.message || 'Gagal menyimpan.', 'error');
+    };
+    document.getElementById('btn-mg-regen').onclick = async function () {
+      const btn = this; btn.disabled = true; btn.textContent = '✨ Menyusun...';
+      const res = await GS.api('adminRegenMorningGreeting', {});
+      btn.disabled = false; btn.textContent = '✨ Generate Kata Pagi Baru (AI)';
+      if (res && res.success) {
+        adm.settings.MORNING_GREETING_CACHE = res.data;
+        GS.toast(res.message || 'Kata pagi diperbarui!', 'success');
+        GS.renderAdminPanel('pengumuman');
+        GS.refreshPublic(false);
+      } else GS.toast((res && res.message) || 'Gagal generate kata pagi.', 'error');
+    };
+    bindBulkTable_(el, {
+      menu: 'pengumuman', label: 'pengumuman', refreshPublic: true,
+      onDeleteOne: function (id) { return GS.api('adminDeleteAnnouncement', { id_pengumuman: id }); }
+    });
   }
   GS.admEditAnn = function (id) {
     const a = (getAdm_().announcements || []).find(function (x) { return x.id_pengumuman === id; }) || { id_pengumuman: '', judul: '', isi: '', target: 'Publik', tanggal: new Date().toISOString().slice(0, 10), is_aktif: true };
@@ -3083,12 +3199,17 @@
     const list = adm.expenses || [];
     el.innerHTML =
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Catatan Pengeluaran Operasional</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admAddExpenseModal()">' + GS.icon('plus', 15) + ' Catat Pengeluaran</button></div>' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Kategori</th><th>Deskripsi</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>' +
+      bulkBarHtml_() +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Tanggal</th><th>Kategori</th><th>Deskripsi</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (e) {
-        return '<tr><td>' + GS.fmtDate(e.tanggal) + '</td><td><span class="badge badge-sand">' + GS.esc(e.kategori) + '</span></td><td>' + GS.esc(e.deskripsi) + '</td>' +
+        return '<tr><td><input type="checkbox" class="chk-row" value="' + GS.esc(e.id_pengeluaran) + '"></td><td>' + GS.fmtDate(e.tanggal) + '</td><td><span class="badge badge-sand">' + GS.esc(e.kategori) + '</span></td><td>' + GS.esc(e.deskripsi) + '</td>' +
           '<td class="tabular-nums" style="color:var(--error);font-weight:700">' + GS.rp(e.nominal) + '</td>' +
           '<td><button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelExpense(\'' + GS.esc(e.id_pengeluaran) + '\')">Hapus</button></td></tr>';
       }).join('') + '</tbody></table></div>';
+    bindBulkTable_(el, {
+      menu: 'pengeluaran', label: 'pengeluaran',
+      onDeleteOne: function (id) { return GS.api('adminDeleteExpense', { id_pengeluaran: id }); }
+    });
   }
   GS.admAddExpenseModal = function () {
     GS.openModal('Catat Pengeluaran Operasional',

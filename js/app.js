@@ -130,6 +130,7 @@
         if (!isFormBusy_() && (location.hash === '' || location.hash === '#/' || location.hash === '#')) {
           GS.renderPublicHome();
         }
+        GS.maybeShowMorningPopup(res.data.settings);
       }
     };
     return showToast ? run_() : scheduleBgRefresh_('pub', run_);
@@ -156,6 +157,7 @@
         } else if (!isFormBusy_() && location.hash.startsWith('#/penghuni')) {
           GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
         }
+        GS.maybeShowMorningPopup(res.data.settings);
       }
     };
     return showToast ? run_() : scheduleBgRefresh_('res', run_);
@@ -179,6 +181,39 @@
       }
     };
     return showToast ? run_() : scheduleBgRefresh_('adm', run_);
+  };
+
+  // Pop-up Sapaan Pagi AI (muncul 1x/hari mulai jam yang disetting Admin)
+  GS.maybeShowMorningPopup = function (settings) {
+    try {
+      const s = settings || {};
+      if (s.MORNING_GREETING_ENABLED === false || String(s.MORNING_GREETING_ENABLED).toLowerCase() === 'false') return;
+      const cache = s.MORNING_GREETING_CACHE;
+      if (!cache || !cache.date || !cache.text) return;
+      const hash = location.hash || '#/';
+      if (hash.startsWith('#/admin')) return;
+      const now = new Date();
+      const todayLocal = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      if (String(cache.date) !== todayLocal) return;
+      const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const targetTime = String(s.MORNING_GREETING_TIME || '06:00').slice(0, 5) || '06:00';
+      if (hhmm < targetTime) return;
+      const seenKey = 'gs_mg_seen_' + cache.date;
+      if (localStorage.getItem(seenKey)) return;
+      if (isModalOpen_()) return;
+      localStorage.setItem(seenKey, '1');
+      GS.openModal(
+        '☀️ Selamat Pagi dari Grand Sujiva',
+        '<div style="background:linear-gradient(135deg,#FBF7EE,#ECFDF5);border:1.5px solid #C6A463;border-radius:14px;padding:16px;font-size:14.5px;line-height:1.65;color:#0D3B2E;margin-bottom:10px">' +
+          GS.esc(cache.text) +
+        '</div>' +
+        '<div class="text-muted" style="font-size:12px">Sapaan pagi otomatis Grand Sujiva • ' + GS.fmtDate(cache.date) + '</div>',
+        '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Semangat Beraktivitas! ✨</button>'
+      );
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification('Selamat Pagi dari Grand Sujiva ☀️', { body: cache.text, icon: 'assets/icon-192.png' }); } catch (e) {}
+      }
+    } catch (e) {}
   };
 
   // ==========================================================================
