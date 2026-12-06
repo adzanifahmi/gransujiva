@@ -2557,7 +2557,7 @@
     el.innerHTML =
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
       permBanner +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Peran &amp; Kamar</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Status / Kamar</th><th>Peran</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
         const docBadge = u.role === 'Admin'
           ? (u.can_delete_user
@@ -2578,7 +2578,8 @@
           : (u.no_kamar_aktif ? 'Terisi' : (u.has_ktp ? 'Tidak Punya Kamar' : 'Menunggu'));
         return '<tr><td><strong>' + GS.esc(u.nama_lengkap) + '</strong>' + (u.username ? ' <span class="badge badge-sand">@' + GS.esc(u.username) + '</span>' : '') + '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(u.email) + '</span></td>' +
           '<td>+' + GS.esc(u.no_wa) + '</td>' +
-          '<td>' + GS.statusBadge(peranBadge) + ' ' + GS.esc(u.role) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
+          '<td>' + GS.statusBadge(peranBadge) + (u.no_kamar_aktif ? '<br><strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') + '</td>' +
+          '<td>' + GS.esc(u.role) + '</td>' +
           '<td>' + GS.fmtDate(u.tgl_mulai_huni) + '</td>' +
           '<td style="font-size:12px">' + GS.esc(u.nama_wali || '-') + ' (' + GS.esc(u.no_wa_wali || '-') + ')<br>' + docBadge + vehInfo + '</td>' +
           '<td><div class="flex gap-xs flex-wrap">' +
