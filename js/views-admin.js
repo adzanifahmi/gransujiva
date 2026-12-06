@@ -342,6 +342,20 @@
             }).join('') + '</div>') +
       '</div>' +
 
+      // Kontrol Cepat Fitur Mendesak (Pesan Secara Offline Penghuni Lama)
+      '<div class="card mt-lg"><div class="card-body flex items-center justify-between flex-wrap gap-sm">' +
+        '<div>' +
+          '<strong style="font-size:14.5px">📝 Tombol "Pesan Secara Offline" (Penghuni Lama)</strong>' +
+          '<div class="text-muted" style="font-size:12px">Aktifkan saat mendesak untuk integrasi penghuni lama; matikan jika sudah tidak diperlukan.</div>' +
+        '</div>' +
+        (function () {
+          const isOn = String((adm.settings && adm.settings.OFFLINE_BOOKING_ENABLED) !== undefined ? adm.settings.OFFLINE_BOOKING_ENABLED : 'true').toLowerCase() !== 'false';
+          return '<button type="button" class="btn btn-sm ' + (isOn ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admToggleOfflineBooking(' + (isOn ? 'false' : 'true') + ')">' +
+            (isOn ? '✓ AKTIF (Klik untuk Sembunyikan)' : 'NONAKTIF (Klik untuk Aktifkan)') +
+          '</button>';
+        })() +
+      '</div></div>' +
+
       // Mini Denah 42 Kamar Ringkas di Pantauan
       '<div class="card mt-lg"><div class="card-body">' +
         '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
@@ -413,6 +427,20 @@
       onDeleteOne: function (id) { return GS.api('adminContractAction', { id_kontrak: id, mode: 'DELETE' }); }
     });
   }
+  GS.admToggleOfflineBooking = async function (nextOn) {
+    const adm = getAdm_();
+    adm.settings = adm.settings || {};
+    adm.settings.OFFLINE_BOOKING_ENABLED = nextOn ? 'true' : 'false';
+    GS.renderAdminPanel('pantauan');
+    const res = await GS.api('adminSaveSettings', { OFFLINE_BOOKING_ENABLED: nextOn ? 'true' : 'false' });
+    if (res && res.success) {
+      GS.toast(nextOn ? 'Tombol Pesan Secara Offline diaktifkan!' : 'Tombol Pesan Secara Offline disembunyikan.', 'success');
+      GS.refreshPublic(false);
+    } else {
+      GS.toast((res && res.message) || 'Gagal menyimpan pengaturan.', 'error');
+    }
+  };
+
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
 
   GS.admOpenActivateOfflineModal = function (idKontrak) {
