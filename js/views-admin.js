@@ -1257,9 +1257,9 @@
     GS.renderAdminPanel(admState.curMenu || 'kamar');
     GS.toast('Kamar ' + r.no_kamar + ' diubah menjadi ' + nextStatus + '...', 'info');
     if (clearedUsers.length) {
-      clearedUsers.forEach(function (uid) {
-        GS.api('adminSaveUser', { id_user: uid, no_kamar_aktif: '' });
-      });
+      await Promise.all(clearedUsers.map(function (uid) {
+        return GS.api('adminSaveUser', { id_user: uid, no_kamar_aktif: '' });
+      }));
     }
     const res = await GS.api('adminSaveRoom', {
       id_kamar: r.id_kamar,
