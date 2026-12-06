@@ -351,26 +351,37 @@
 
       // Trafik Pengunjung & Perkembangan Web
       (function () {
-        const tf = adm.traffic || { today: 0, last7: 0, last30: 0, mobile30: 0, desktop30: 0, days7: [] };
+        const tf = adm.traffic || { today: 0, last7: 0, last30: 0, thisMonth: 0, prevMonth: 0, growthPct: 0, mobile30: 0, desktop30: 0, days7: [], months: [] };
         const days = Array.isArray(tf.days7) ? tf.days7 : [];
-        const maxV = Math.max(1, days.reduce(function (m, d) { return Math.max(m, Number(d.total) || 0); }, 0));
+        const maxV = Math.max(1, days.reduce(function (m, d) { return Math.max(m, Number(d.mobile) || 0, Number(d.desktop) || 0); }, 0));
+        const gPct = Number(tf.growthPct) || 0;
+        const gBadge = tf.prevMonth > 0
+          ? '<span class="badge ' + (gPct >= 0 ? 'badge-avail' : 'badge-over') + '">' + (gPct >= 0 ? ('+' + gPct + '% ↑') : (gPct + '% ↓')) + ' vs bln lalu</span>'
+          : (tf.thisMonth > 0 ? '<span class="badge badge-avail">+100% ↑ Baru</span>' : '<span class="badge badge-draft">0%</span>');
         return '<div class="card mt-lg"><div class="card-body">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
-            '<div><h3 style="margin:0;font-size:16px">📈 Trafik Pengunjung &amp; Perkembangan Web</h3><div class="text-muted" style="font-size:12px">Pantau kunjungan calon penghuni &amp; penghuni dalam 30 hari terakhir.</div></div>' +
-            '<span class="badge badge-avail">Mobile: ' + (tf.mobile30 || 0) + ' • Desktop: ' + (tf.desktop30 || 0) + '</span>' +
+            '<div><h3 style="margin:0;font-size:16px">📈 Trafik Pengunjung &amp; Perkembangan Web</h3><div class="text-muted" style="font-size:12px">Perbandingan harian (Mobile vs Desktop) &amp; progres bulanan.</div></div>' +
+            '<div class="flex items-center gap-xs flex-wrap">' +
+              '<span class="badge badge-avail" style="background:#ECFDF5;color:#0D3B2E">■ Mobile: ' + (tf.mobile30 || 0) + '</span>' +
+              '<span class="badge badge-hold" style="background:#FEF9E7;color:#92400E">■ Desktop: ' + (tf.desktop30 || 0) + '</span>' +
+            '</div>' +
           '</div>' +
           '<div class="kpi-grid kpi-grid-3" style="margin-bottom:14px">' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">HARI INI</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.today || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">7 HARI TERAKHIR</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.last7 || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
-            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">30 HARI TERAKHIR</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.last30 || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">BULAN INI</div><div class="flex items-center gap-xs flex-wrap"><span style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.thisMonth || tf.last30 || 0) + '</span>' + gBadge + '</div></div>' +
           '</div>' +
           (days.length
-            ? '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:86px;padding-top:8px">' +
+            ? '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:96px;padding-top:8px">' +
                 days.map(function (d) {
-                  const pct = Math.max(8, Math.round(((Number(d.total) || 0) / maxV) * 100));
+                  const pMob = Math.max(6, Math.round(((Number(d.mobile) || 0) / maxV) * 100));
+                  const pDesk = Math.max(6, Math.round(((Number(d.desktop) || 0) / maxV) * 100));
                   return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end">' +
-                    '<span style="font-size:10.5px;font-weight:700;color:var(--primary)">' + (d.total || 0) + '</span>' +
-                    '<div style="width:100%;max-width:32px;height:' + pct + '%;background:linear-gradient(180deg,#0D3B2E,#166534);border-radius:6px 6px 2px 2px"></div>' +
+                    '<span style="font-size:10px;font-weight:700;color:var(--muted)">' + (d.mobile || 0) + '/' + (d.desktop || 0) + '</span>' +
+                    '<div style="display:flex;align-items:flex-end;gap:3px;height:64px">' +
+                      '<div title="Mobile: ' + (d.mobile || 0) + '" style="width:12px;height:' + pMob + '%;background:#0D3B2E;border-radius:4px 4px 1px 1px"></div>' +
+                      '<div title="Desktop: ' + (d.desktop || 0) + '" style="width:12px;height:' + pDesk + '%;background:#C6A463;border-radius:4px 4px 1px 1px"></div>' +
+                    '</div>' +
                     '<span class="text-muted" style="font-size:10px">' + GS.esc(String(d.date || '').slice(5)) + '</span>' +
                   '</div>';
                 }).join('') +
