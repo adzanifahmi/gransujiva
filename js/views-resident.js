@@ -36,14 +36,7 @@
     if (p.role === 'Admin') return false;
     const k = (rd && rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
     if (!k || k.setuju_tatib_at) return false;
-    const kBills = (rd.bills || []).filter(function (b) { return String(b.id_kontrak || '') === String(k.id_kontrak); });
-    const hasPaidPelunasan = kBills.some(function (b) {
-      return b.status_bayar === 'Lunas' && String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1;
-    });
-    const hasFullUpfront = kBills.length > 0 && kBills.every(function (b) { return b.status_bayar === 'Lunas'; });
-    const isRenewalContract = String(k.catatan_pengajuan || '').indexOf('Perpanjangan') !== -1 ||
-      kBills.some(function (b) { return String(b.jenis_tagihan || '').indexOf('Perpanjangan') === 0; });
-    return hasPaidPelunasan || hasFullUpfront || isRenewalContract;
+    return k.status_kontrak === 'Aktif';
   }
 
   function renderResidentShell_(activeTab, contentHtml) {
