@@ -940,7 +940,15 @@ window.GS = window.GS || {};
         '<div class="receipt-grid">' +
           '<div><span class="text-muted">Penghuni:</span><br><strong>' + GS.esc(bill.nama_penghuni) + '</strong></div>' +
           '<div><span class="text-muted">Unit Kamar:</span><br><strong>Kamar ' + GS.esc(bill.no_kamar) + '</strong></div>' +
-          '<div><span class="text-muted">Jenis / Periode:</span><br><strong>' + GS.esc(bill.jenis_tagihan) + ' (' + GS.esc(bill.periode_bulan) + ')</strong></div>' +
+          '<div><span class="text-muted">Jenis / Periode:</span><br><strong>' + GS.esc(bill.jenis_tagihan) + ' (' + GS.esc((function (p) {
+            const s = String(p || '').trim();
+            if (!s) return '-';
+            const d = /^\d{4}-\d{2}$/.test(s) ? new Date(s + '-01T00:00:00+07:00') : new Date(s);
+            if (!isNaN(d.getTime())) {
+              return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+            }
+            return s;
+          })(bill.periode_bulan)) + ')</strong></div>' +
           '<div><span class="text-muted">Tanggal Lunas:</span><br><strong>' + GS.fmtDateTime(bill.tgl_lunas) + '</strong></div>' +
           '<div><span class="text-muted">Harga Asli:</span><br>' + GS.rp(bill.harga_asli || bill.nominal_tagihan) + '</div>' +
           '<div><span class="text-muted">Potongan Promo/Voucher:</span><br>- ' + GS.rp(bill.potongan_promo_voucher || 0) + '</div>' +
