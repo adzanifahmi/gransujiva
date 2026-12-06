@@ -571,6 +571,14 @@
       '<button type="button" class="btn btn-primary" id="btn-act-offline">Simpan &amp; Aktifkan Kamar</button>'
     );
 
+    const actBayarEl = document.getElementById('act-bayar');
+    const actDpWrap = document.getElementById('act-dp-wrap');
+    if (actBayarEl && actDpWrap) {
+      actBayarEl.onchange = function () {
+        actDpWrap.style.display = actBayarEl.value.indexOf('Lunas') === -1 ? 'block' : 'none';
+      };
+    }
+
     const mulaiEl = document.getElementById('act-mulai');
     const selesaiEl = document.getElementById('act-selesai');
     if (mulaiEl && selesaiEl) {
