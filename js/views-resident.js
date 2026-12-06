@@ -41,6 +41,7 @@
 
   function renderResidentShell_(activeTab, contentHtml) {
     document.body.classList.remove('has-mobile-bar');
+    setTimeout(function () { if (GS.startTour) GS.startTour(false); }, 800);
     const rd = getRes_();
     const u = rd.profile || (GS.Store.getAuth() ? GS.Store.getAuth().user : {});
     const locked = !isDocsComplete_(rd);
@@ -84,6 +85,9 @@
             '<div style="border-top:1px solid var(--outline);margin:12px 0"></div>' +
             '<button type="button" class="nav-item" onclick="location.hash=\'#/\'">' +
               '<span class="nav-item-left">' + GS.icon('building', 16) + '<span>Lihat Katalog 42 Kamar</span></span>' +
+            '</button>' +
+            '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);GS.startTour(true)">' +
+              '<span class="nav-item-left"><span>🧭</span><span>Tur Panduan</span></span>' +
             '</button>' +
             (!GS.isStandaloneApp()
               ? '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);GS.promptInstallApp()">' +

@@ -1907,4 +1907,84 @@ window.GS = window.GS || {};
       return verRes;
     }
   };
+
+  // ============================================================================
+  // TUR PANDUAN INTERAKTIF (6 LANGKAH)
+  // ============================================================================
+  GS.startTour = function (force) {
+    if (!force) {
+      try { if (localStorage.getItem('gs_tour_done_v1') === '1') return; } catch (e) {}
+    }
+    if (document.getElementById('gs-tour-overlay')) return;
+
+    const steps = [
+      {
+        title: 'Selamat datang di Grand Sujiva! 👋',
+        desc: 'Ikuti tur singkat (±1 menit) untuk mengenal fitur utama portal kos putri eksklusif ini. Anda bisa melewatinya kapan saja.'
+      },
+      {
+        title: '1. Katalog 42 Kamar Real-Time 🏠',
+        desc: 'Lihat ketersediaan 42 unit kamar (Kosong, Dipesan, Terisi) beserta tipe, ukuran, fasilitas, foto, dan harga promo secara langsung.'
+      },
+      {
+        title: '2. Booking Online & Jadwal Survey 📅',
+        desc: 'Ajukan jadwal survey lokasi terlebih dahulu atau langsung kunci kamar pilihan Anda secara online dari katalog.'
+      },
+      {
+        title: '3. Verifikasi e-KTP Aman (AI) 🪪',
+        desc: 'Demi keamanan hunian putri, calon penghuni wajib mengunggah foto e-KTP asli untuk verifikasi otomatis sebelum transaksi.'
+      },
+      {
+        title: '4. E-Kontrak Digital 📝',
+        desc: 'Setelah booking atau pengajuan disetujui Admin, Anda dapat membaca tata tertib dan menandatangani E-Kontrak langsung di layar.'
+      },
+      {
+        title: '5. Tagihan & Kwitansi QR Resmi 🧾',
+        desc: 'Pantau tagihan bulanan atau pelunasan DP, unggah bukti transfer, dan unduh kwitansi resmi ber-QR kapan saja.'
+      }
+    ];
+
+    let idx = 0;
+    const overlay = document.createElement('div');
+    overlay.id = 'gs-tour-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(13,59,46,0.55);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fff;border:1px solid var(--outline,#e5e7eb);border-radius:16px;max-width:400px;width:100%;padding:20px 22px;box-shadow:0 20px 45px rgba(0,0,0,0.22);color:var(--ink,#1f2937);';
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    function closeTour() {
+      try { localStorage.setItem('gs_tour_done_v1', '1'); } catch (e) {}
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
+
+    function renderStep() {
+      const s = steps[idx];
+      const isFirst = idx === 0;
+      const isLast = idx === steps.length - 1;
+      card.innerHTML =
+        '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:var(--primary,#0d3b2e);text-transform:uppercase;margin-bottom:6px">LANGKAH ' + (idx + 1) + ' DARI ' + steps.length + '</div>' +
+        '<div style="font-size:17px;font-weight:700;margin-bottom:8px;line-height:1.3">' + GS.esc(s.title) + '</div>' +
+        '<p style="font-size:13.5px;color:var(--muted,#4b5563);margin:0 0 18px;line-height:1.55">' + GS.esc(s.desc) + '</p>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+          '<button type="button" id="gs-tour-skip" style="background:none;border:none;color:var(--muted,#6b7280);font-size:13px;font-weight:600;cursor:pointer;padding:6px 4px">Lewati</button>' +
+          '<div style="display:flex;gap:8px">' +
+            (!isFirst ? '<button type="button" id="gs-tour-prev" class="btn btn-outline btn-sm">Sebelumnya</button>' : '') +
+            '<button type="button" id="gs-tour-next" class="btn btn-primary btn-sm">' + (isFirst ? 'Mulai Tur' : (isLast ? 'Selesai' : 'Lanjut →')) + '</button>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('gs-tour-skip').onclick = closeTour;
+      const prevBtn = document.getElementById('gs-tour-prev');
+      if (prevBtn) prevBtn.onclick = function () { if (idx > 0) { idx--; renderStep(); } };
+      document.getElementById('gs-tour-next').onclick = function () {
+        if (isLast) closeTour();
+        else { idx++; renderStep(); }
+      };
+    }
+
+    overlay.onclick = function (e) { if (e.target === overlay) closeTour(); };
+    renderStep();
+  };
 })(window.GS);
