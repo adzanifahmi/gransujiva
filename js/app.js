@@ -71,7 +71,7 @@
       labaBersih: pemasukan - pengeluaran,
       tunggakan: tunggakan,
       antreanBooking: bookings.filter(function (b) { return b.status_booking === 'Menunggu Verifikasi' || b.status_booking === 'Menunggu Bayar'; }).length,
-      antreanKontrak: contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
+      antreanKontrak: contracts.filter(function (c) { return c.status_kontrak === 'Pengajuan Offline' || c.status_kontrak === 'Pengajuan Perpanjang' || c.status_kontrak === 'Pengajuan Pindah'; }).length,
       antreanSurvey: surveys.filter(function (s) { return s.status_survey === 'Menunggu'; }).length,
       antreanKeluhan: complaints.filter(function (c) { return c.status !== 'Selesai'; }).length,
       antreanMasukan: (adm.feedbacks || []).filter(function (f) { return f.status === 'Baru'; }).length,
