@@ -41,7 +41,9 @@
       return b.status_bayar === 'Lunas' && String(b.jenis_tagihan || '').indexOf('Pelunasan') !== -1;
     });
     const hasFullUpfront = kBills.length > 0 && kBills.every(function (b) { return b.status_bayar === 'Lunas'; });
-    return hasPaidPelunasan || hasFullUpfront;
+    const isRenewalContract = String(k.catatan_pengajuan || '').indexOf('Perpanjangan') !== -1 ||
+      kBills.some(function (b) { return String(b.jenis_tagihan || '').indexOf('Perpanjangan') === 0; });
+    return hasPaidPelunasan || hasFullUpfront || isRenewalContract;
   }
 
   function renderResidentShell_(activeTab, contentHtml) {
