@@ -1228,7 +1228,21 @@
           });
         }
         GS.toast(res.message, 'success');
-        GS.refreshAdmin(false);
+        const targetUid = id || (res.data && res.data.id_user) || '';
+        if (payload.no_kamar_aktif && targetUid) {
+          const rm = (adm.rooms || []).find(function (x) { return String(x.no_kamar) === String(payload.no_kamar_aktif); });
+          await GS.api('adminContractAction', {
+            mode: 'ASSIGN_MANUAL',
+            id_user: targetUid,
+            no_kamar: payload.no_kamar_aktif,
+            tgl_mulai: payload.tgl_mulai_huni || '',
+            durasi_bulan: 1,
+            harga_flat_bulanan: rm ? (rm.harga_promo || rm.harga_asli || 0) : 0
+          });
+          GS.refreshAdmin(true);
+        } else {
+          GS.refreshAdmin(false);
+        }
         GS.refreshPublic(false);
       } else {
         GS.toast(res.message || 'Gagal menerapkan pengaturan lantai.', 'error');
@@ -2195,7 +2209,21 @@
       const res = await GS.api('adminCancelBill', { id_tagihan: idTagihan, alasan: alasan, permanent: permanent });
       if (res.success) {
         GS.toast(res.message, 'success');
-        GS.refreshAdmin(false);
+        const targetUid = id || (res.data && res.data.id_user) || '';
+        if (payload.no_kamar_aktif && targetUid) {
+          const rm = (adm.rooms || []).find(function (x) { return String(x.no_kamar) === String(payload.no_kamar_aktif); });
+          await GS.api('adminContractAction', {
+            mode: 'ASSIGN_MANUAL',
+            id_user: targetUid,
+            no_kamar: payload.no_kamar_aktif,
+            tgl_mulai: payload.tgl_mulai_huni || '',
+            durasi_bulan: 1,
+            harga_flat_bulanan: rm ? (rm.harga_promo || rm.harga_asli || 0) : 0
+          });
+          GS.refreshAdmin(true);
+        } else {
+          GS.refreshAdmin(false);
+        }
       } else {
         GS.toast(res.message || 'Gagal membatalkan tagihan.', 'error');
         GS.refreshAdmin(true);
@@ -2693,7 +2721,21 @@
           GS.renderAdminPanel('akun');
         }
         GS.toast(res.message, 'success');
-        GS.refreshAdmin(false);
+        const targetUid = id || (res.data && res.data.id_user) || '';
+        if (payload.no_kamar_aktif && targetUid) {
+          const rm = (adm.rooms || []).find(function (x) { return String(x.no_kamar) === String(payload.no_kamar_aktif); });
+          await GS.api('adminContractAction', {
+            mode: 'ASSIGN_MANUAL',
+            id_user: targetUid,
+            no_kamar: payload.no_kamar_aktif,
+            tgl_mulai: payload.tgl_mulai_huni || '',
+            durasi_bulan: 1,
+            harga_flat_bulanan: rm ? (rm.harga_promo || rm.harga_asli || 0) : 0
+          });
+          GS.refreshAdmin(true);
+        } else {
+          GS.refreshAdmin(false);
+        }
       } else {
         GS.toast(res.message, 'error');
         if (!id || kendB64) { this.disabled = false; this.textContent = 'Simpan Akun'; }
