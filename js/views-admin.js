@@ -144,6 +144,7 @@
   function ensureAdminShell_(activeMenu) {
     document.body.classList.remove('has-mobile-bar');
     const adm = getAdm_();
+    if (typeof GS.recomputeAdminKpi === 'function') GS.recomputeAdminKpi();
     const menus = adminMenus_(adm.kpi || {});
     const existing = document.getElementById('admin-main-view');
 
