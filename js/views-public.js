@@ -65,6 +65,7 @@
             '<a href="#/" onclick="GS.scrollToSection(event,\'sec-paket\')">Paket &amp; Promo</a>' +
             '<a href="#/" onclick="GS.scrollToSection(event,\'sec-lokasi\')">Lokasi Sekitar</a>' +
             '<a href="#/survey" class="' + (activeRoute === 'survey' ? 'active' : '') + '">Tata Tertib &amp; Survey</a>' +
+            '<a href="javascript:void(0)" onclick="GS.openGuideCenterModal()">Panduan</a>' +
           '</nav>' +
           '<div class="flex items-center gap-xs pub-header-actions">' +
             '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data" onclick="GS.refreshPublic(true)">' + GS.icon('refresh', 16) + '</button>' +
@@ -736,6 +737,37 @@
         renderReviewsWindow_('next');
       }, 7300);
     }
+  };
+
+  GS.openGuideCenterModal = function () {
+    const guides = [
+      {
+        no: 1,
+        title: 'Panduan Integrasi Akun Penghuni Lama',
+        desc: 'Khusus penghuni yang sudah menempati kamar sebelum integrasi website (7 langkah sampai akun aktif & TTD E-Kontrak).',
+        url: 'panduan-penghuni-lama.html',
+        badge: 'Tersedia • PDF Siap Cetak'
+      }
+    ];
+    GS.openModal(
+      'Pusat Panduan & Tutorial Grand Sujiva',
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+        guides.map(function (g) {
+          return '<a href="' + GS.esc(g.url) + '" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1.5px solid var(--outline);border-radius:12px;background:var(--surface);text-decoration:none;color:inherit">' +
+            '<div>' +
+              '<div style="font-weight:700;font-size:14.5px;color:var(--primary)">' + g.no + '. ' + GS.esc(g.title) + '</div>' +
+              '<div class="text-muted" style="font-size:12.5px;margin-top:3px">' + GS.esc(g.desc) + '</div>' +
+              '<span class="badge badge-avail" style="margin-top:6px">' + GS.esc(g.badge) + '</span>' +
+            '</div>' +
+            '<span class="btn btn-primary btn-sm" style="flex-shrink:0">Buka →</span>' +
+          '</a>';
+        }).join('') +
+        '<div style="font-size:12px;color:var(--muted);padding:8px 12px;border-radius:10px;background:#fff;border:1px dashed var(--outline)">' +
+          'Panduan lainnya (seperti Cara Perpanjang Sewa, Lupa Kata Sandi, dll.) akan ditambahkan di daftar ini secara bertahap.' +
+        '</div>' +
+      '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>'
+    );
   };
 
   GS.getMyReviewCount = function (uid) {

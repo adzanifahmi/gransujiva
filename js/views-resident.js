@@ -588,7 +588,13 @@
         '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
           '<h3 style="margin:0;font-size:16px">Jadwal Survey &amp; Lapor Huni Offline</h3>' +
           '<div class="flex gap-xs flex-wrap">' +
-            (String((rd.settings && rd.settings.OFFLINE_BOOKING_ENABLED !== undefined) ? rd.settings.OFFLINE_BOOKING_ENABLED : 'true').toLowerCase() !== 'false'
+            ((function () {
+              const pubSt = GS.state.publicData && GS.state.publicData.settings;
+              const v1 = rd.settings && rd.settings.OFFLINE_BOOKING_ENABLED;
+              const v2 = pubSt && pubSt.OFFLINE_BOOKING_ENABLED;
+              const val = v1 !== undefined ? v1 : (v2 !== undefined ? v2 : 'true');
+              return String(val).toLowerCase() !== 'false' && val !== false;
+            })()
               ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openOfflineBookingModal()">📝 Pesan Secara Offline</button>'
               : '') +
             '<a href="#/survey" class="btn btn-outline-primary btn-sm">+ Jadwalkan Survey</a>' +
