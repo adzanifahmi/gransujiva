@@ -1004,7 +1004,7 @@ window.GS = window.GS || {};
     const maxW = opts.maxW || 1000;
     const quality = opts.quality || 0.78;
     const title = opts.title || 'Ambil Foto dari Kamera';
-    const guideFrame = opts.guideFrame || 'general';
+    const guideFrame = opts.guideFrame || 'none';
     let capturedDataUrl = '';
 
     const root = document.getElementById('camera-root');
@@ -1027,7 +1027,7 @@ window.GS = window.GS || {};
           '</div>' +
           '<div class="cam-stage">' +
             '<video id="gs-cam-video" class="cam-video" autoplay playsinline muted></video>' +
-            (guideFrame !== 'none'
+            ((guideFrame === 'ktp' || guideFrame === 'doc')
               ? '<div id="gs-cam-guide" class="cam-guide-wrap"><div class="' + guideCfg.cls + '"></div><div class="cam-guide-label">' + guideCfg.txt + '</div></div>'
               : '') +
             '<img id="gs-cam-prev" class="cam-preview hidden" alt="Hasil foto">' +
