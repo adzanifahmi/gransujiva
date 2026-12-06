@@ -548,6 +548,15 @@
     route_();
     startAdaptiveAdminPoll_();
   });
+  (function trackPublicVisit_() {
+    try {
+      if (sessionStorage.getItem('gs_visit_logged')) return;
+      sessionStorage.setItem('gs_visit_logged', '1');
+      const dev = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 'Mobile' : 'Desktop';
+      setTimeout(function () { GS.api('trackVisit', { device: dev }).catch(function () {}); }, 1200);
+    } catch (e) {}
+  })();
+
   // ==========================================================================
   // IDLE AUTO-LOGOUT (10 MENIT TANPA AKTIVITAS)
   // ==========================================================================

@@ -349,6 +349,36 @@
             }).join('') + '</div>') +
       '</div>' +
 
+      // Trafik Pengunjung & Perkembangan Web
+      (function () {
+        const tf = adm.traffic || { today: 0, last7: 0, last30: 0, mobile30: 0, desktop30: 0, days7: [] };
+        const days = Array.isArray(tf.days7) ? tf.days7 : [];
+        const maxV = Math.max(1, days.reduce(function (m, d) { return Math.max(m, Number(d.total) || 0); }, 0));
+        return '<div class="card mt-lg"><div class="card-body">' +
+          '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
+            '<div><h3 style="margin:0;font-size:16px">📈 Trafik Pengunjung &amp; Perkembangan Web</h3><div class="text-muted" style="font-size:12px">Pantau kunjungan calon penghuni &amp; penghuni dalam 30 hari terakhir.</div></div>' +
+            '<span class="badge badge-avail">Mobile: ' + (tf.mobile30 || 0) + ' • Desktop: ' + (tf.desktop30 || 0) + '</span>' +
+          '</div>' +
+          '<div class="kpi-grid kpi-grid-3" style="margin-bottom:14px">' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">HARI INI</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.today || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">7 HARI TERAKHIR</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.last7 || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">30 HARI TERAKHIR</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.last30 || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
+          '</div>' +
+          (days.length
+            ? '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:86px;padding-top:8px">' +
+                days.map(function (d) {
+                  const pct = Math.max(8, Math.round(((Number(d.total) || 0) / maxV) * 100));
+                  return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end">' +
+                    '<span style="font-size:10.5px;font-weight:700;color:var(--primary)">' + (d.total || 0) + '</span>' +
+                    '<div style="width:100%;max-width:32px;height:' + pct + '%;background:linear-gradient(180deg,#0D3B2E,#166534);border-radius:6px 6px 2px 2px"></div>' +
+                    '<span class="text-muted" style="font-size:10px">' + GS.esc(String(d.date || '').slice(5)) + '</span>' +
+                  '</div>';
+                }).join('') +
+              '</div>'
+            : '') +
+        '</div></div>';
+      })() +
+
       // Kontrol Cepat Fitur Mendesak (Pesan Secara Offline Penghuni Lama)
       '<div class="card mt-lg"><div class="card-body flex items-center justify-between flex-wrap gap-sm">' +
         '<div>' +
