@@ -210,7 +210,7 @@
           '<div class="room-title-row">' +
             '<h3 class="room-name">Kamar ' + GS.esc(r.no_kamar) + '</h3>' +
             '<div class="flex gap-xs">' +
-              '<span class="badge badge-sand">' + GS.tipeLantai(r.lantai) + '</span>' +
+              '<span class="badge badge-sand">Lantai ' + GS.esc(String(r.no_kamar || '').charAt(0) || String(r.lantai || '1')) + ' • ' + GS.tipeLantai(r.lantai) + '</span>' +
               '<span class="badge ' + (String(r.ukuran).indexOf('3,5') > -1 ? 'badge-promo' : 'badge-sand') + '">' + GS.esc(r.ukuran) + '</span>' +
             '</div>' +
           '</div>' +
@@ -1046,7 +1046,7 @@
             '<div class="card mt-md"><div class="card-body">' +
               '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
                 '<h1 class="font-display" style="margin:0;font-size:30px">Kamar ' + GS.esc(room.no_kamar) + '</h1>' +
-                  '<div class="flex gap-xs"><span class="badge badge-sand">' + GS.tipeLantai(room.lantai) + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
+                  '<div class="flex gap-xs"><span class="badge badge-sand">Lantai ' + GS.esc(String(room.no_kamar || '').charAt(0) || String(room.lantai || '1')) + ' • ' + GS.tipeLantai(room.lantai) + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
               '</div>' +
               '<p class="text-muted" style="margin:0 0 16px">' + GS.esc(room.deskripsi) + '</p>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Lengkap Kamar</h3>' +
