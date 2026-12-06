@@ -492,7 +492,7 @@
             '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
               '<div>' +
                 '<div class="sec-kicker" style="text-align:left;margin-bottom:2px">PENGALAMAN WARGA SUJIVA</div>' +
-                '<h2 class="font-display" style="margin:0;font-size:24px;color:var(--dark)">Ulasan Penghuni Grand Sujiva</h2>' +
+                '<h2 class="font-display" style="margin:0;font-size:24px;color:var(--dark)">Ulasan Keluarga Grand Sujiva</h2>' +
               '</div>' +
               '<div class="flex items-center gap-xs flex-wrap">' +
                 (revList.length > 5
