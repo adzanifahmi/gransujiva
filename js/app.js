@@ -548,4 +548,24 @@
     route_();
     startAdaptiveAdminPoll_();
   });
+  // ==========================================================================
+  // IDLE AUTO-LOGOUT (10 MENIT TANPA AKTIVITAS)
+  // ==========================================================================
+  (function initIdleLogout_() {
+    let lastAct = Date.now();
+    const bump_ = function () { lastAct = Date.now(); };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function (ev) {
+      window.addEventListener(ev, bump_, { passive: true });
+    });
+    setInterval(function () {
+      const auth = GS.Store && GS.Store.getAuth && GS.Store.getAuth();
+      if (!auth || !auth.token) { lastAct = Date.now(); return; }
+      if ((Date.now() - lastAct) >= 10 * 60 * 1000) {
+        lastAct = Date.now();
+        if (typeof GS.logout === 'function') GS.logout();
+        if (typeof GS.toast === 'function') GS.toast('Sesi berakhir otomatis karena tidak ada aktivitas selama 10 menit.', 'info');
+      }
+    }, 30000);
+  })();
+
 })(window.GS);
