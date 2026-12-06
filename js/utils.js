@@ -914,7 +914,7 @@ window.GS = window.GS || {};
         if (el) GS.renderQrInto(el, t.text, t.size || 96);
       });
     }
-    setTimeout(function () { window.print(); }, 250);
+    window.print();
   };
 
   // Build Printable Kwitansi Digital PDF + QR Verifikasi HMAC
