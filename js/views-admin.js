@@ -1007,10 +1007,6 @@
       if (selectedLt === 'all' || String(r.lantai) === String(selectedLt)) selectedRoomsSet[String(r.no_kamar)] = true;
     });
 
-    const curOcc = (getAdm_().users || []).find(function (u) { return String(u.no_kamar_aktif || '') === String(r.no_kamar); });
-    const curContract = (getAdm_().contracts || []).find(function (c) { return String(c.no_kamar) === String(r.no_kamar) && c.status_kontrak !== 'Selesai'; });
-    const initMulai = (curContract && curContract.tgl_mulai) ? String(curContract.tgl_mulai).slice(0, 10) : ((curOcc && curOcc.tgl_mulai_huni) ? String(curOcc.tgl_mulai_huni).slice(0, 10) : new Date().toISOString().slice(0, 10));
-
     GS.openDrawer(
       'Atur Massal Kamar per Tipe',
       '<form id="form-bulk-floor">' +
