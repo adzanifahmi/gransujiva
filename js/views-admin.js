@@ -1475,10 +1475,12 @@
           });
           if (!cRes || !cRes.success) {
             GS.toast((cRes && cRes.message) || 'Gagal mengaktifkan kontrak di server.', 'error');
+          } else {
+            GS.refreshAdmin(true);
           }
         }
         GS.toast(res.message, 'success');
-        GS.refreshAdmin(false);
+        if (!uid) GS.refreshAdmin(false);
         GS.refreshPublic(false);
       } else {
         GS.toast(res.message, 'error');
