@@ -1268,6 +1268,17 @@
     }
   };
 
+  GS.syncErDates = function () {
+    const mEl = document.getElementById('er-mulai');
+    const dEl = document.getElementById('er-durasi');
+    const sEl = document.getElementById('er-selesai');
+    if (!mEl || !mEl.value || !sEl) return;
+    const d = new Date(mEl.value + 'T00:00:00');
+    if (isNaN(d.getTime())) return;
+    d.setMonth(d.getMonth() + (Number(dEl && dEl.value) || 1));
+    sEl.value = d.toISOString().slice(0, 10);
+  };
+
   GS.admEditRoom = function (idKamar) {
     const r = (getAdm_().rooms || []).find(function (x) { return x.id_kamar === idKamar; });
     if (!r) return;
@@ -1299,6 +1310,15 @@
             '</select>' +
           '</div>' +
           '<div class="field"><label>Ukuran Kamar</label><input id="er-uk" class="input" value="' + GS.esc(r.ukuran) + '"></div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Tanggal Mulai Masuk</label><input id="er-mulai" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '" onchange="GS.syncErDates()"></div>' +
+          '<div class="field"><label>Durasi &amp; Berakhir (Otomatis)</label>' +
+            '<div class="flex gap-xs">' +
+              '<select id="er-durasi" class="select" style="width:110px" onchange="GS.syncErDates()"><option value="1">1 Bln</option><option value="3">3 Bln</option><option value="6">6 Bln</option><option value="12">12 Bln</option></select>' +
+              '<input id="er-selesai" type="date" class="input" value="' + (function () { const d = new Date(); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 10); })() + '">' +
+            '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Harga Asli (/bln)</label><input id="er-asli" type="number" class="input" value="' + r.harga_asli + '"></div>' +
