@@ -88,24 +88,24 @@
     rows().forEach(function (c) { c.onchange = sync_; });
 
     delBtn.onclick = async function () {
-      const ids = rows().filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      const checkedCbs = rows().filter(function (c) { return c.checked; });
+      const ids = checkedCbs.map(function (c) { return c.value; });
       if (!ids.length) return;
       if (!confirm('Hapus permanen ' + ids.length + ' data ' + (opts.label || '') + ' yang dipilih?')) return;
-      delBtn.disabled = true;
-      delBtn.textContent = 'Menghapus...';
-      // Optimistic UI 0ms: hilangkan baris terpilih seketika di layar
-      ids.forEach(function (id) {
-        const cb = el.querySelector('.chk-row[value="' + id.replace(/"/g, '\\"') + '"]');
-        const tr = cb && cb.closest('tr');
+      // Optimistic UI 0ms: langsung hapus baris dari layar tanpa menunggu lock server
+      checkedCbs.forEach(function (cb) {
+        const tr = cb.closest('tr');
         if (tr) tr.remove();
       });
+      chkAll.checked = false;
       bar.classList.add('hidden');
+      GS.toast('Menghapus permanen ' + ids.length + ' data...', 'info');
       const results = await Promise.all(ids.map(function (id) {
         return Promise.resolve(opts.onDeleteOne(id)).catch(function () { return null; });
       }));
       const okCnt = results.filter(function (r) { return r && r.success; }).length;
-      GS.toast(okCnt + ' dari ' + ids.length + ' data berhasil dihapus.', okCnt ? 'success' : 'error');
-      await GS.refreshAdmin(false);
+      GS.toast(okCnt + ' dari ' + ids.length + ' data dihapus permanen.', okCnt ? 'success' : 'error');
+      await GS.refreshAdmin(true);
       if (opts.refreshPublic) GS.refreshPublic(false);
       GS.renderAdminPanel(opts.menu);
     };
