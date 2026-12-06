@@ -519,11 +519,23 @@
         case 'residentBootstrap':
           return { success: true, data: DemoEngine.buildRes(db, me || db.users[1]) };
 
-        case 'adminBootstrap':
+        case 'adminBootstrap': {
+          const demoDays = [
+            { offset: 6, m: 7, d: 3 }, { offset: 5, m: 9, d: 4 }, { offset: 4, m: 8, d: 5 },
+            { offset: 3, m: 11, d: 4 }, { offset: 2, m: 10, d: 5 }, { offset: 1, m: 12, d: 6 }, { offset: 0, m: 13, d: 5 }
+          ].map(function (it) {
+            const dt = new Date(Date.now() - it.offset * 86400000).toISOString().slice(0, 10);
+            return { date: dt, total: it.m + it.d, mobile: it.m, desktop: it.d };
+          });
           return {
             success: true, ms: 5,
-            data: Object.assign({ kpi: computeAdminKpi_(db), currentAdmin: { is_darurat: true, can_delete_user: true, id_user: 'DARURAT' } }, db)
+            data: Object.assign({
+              kpi: computeAdminKpi_(db),
+              traffic: { today: 18, last7: 102, prev7: 78, growth7Pct: 31, thisMonth: 285, prevMonth: 210, growthPct: 36, mobile30: 198, desktop30: 87, days7: demoDays },
+              currentAdmin: { is_darurat: true, can_delete_user: true, id_user: 'DARURAT' }
+            }, db)
           };
+        }
 
         case 'createSurvey': {
           const row = { id_survey: 'SRV-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'GUEST', nama: data.nama, no_wa: GS.normalizeWa(data.no_wa), no_kamar_minat: data.no_kamar_minat || 'Rekomendasi', tgl_survey: data.tgl_survey, jam_survey: data.jam_survey, status_survey: 'Menunggu', catatan: data.catatan || '', created_at: new Date().toISOString() };
