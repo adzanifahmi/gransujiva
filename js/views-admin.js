@@ -435,7 +435,8 @@
     const res = await GS.api('adminSaveSettings', { OFFLINE_BOOKING_ENABLED: nextOn ? 'true' : 'false' });
     if (res && res.success) {
       GS.toast(nextOn ? 'Tombol Pesan Secara Offline diaktifkan!' : 'Tombol Pesan Secara Offline disembunyikan.', 'success');
-      GS.refreshPublic(false);
+      GS.refreshPublic(true);
+      if (typeof GS.broadcastSync === 'function') GS.broadcastSync('adminSaveSettings');
     } else {
       GS.toast((res && res.message) || 'Gagal menyimpan pengaturan.', 'error');
     }
