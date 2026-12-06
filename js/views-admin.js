@@ -1266,6 +1266,17 @@
         }
       });
     }
+    if (nextStatus === 'Kosong') {
+      const removedIds = {};
+      adm.contracts = (adm.contracts || []).filter(function (c) {
+        if (String(c.no_kamar) === String(r.no_kamar) && String(c.status_kontrak) !== 'Selesai') {
+          removedIds[String(c.id_kontrak)] = true;
+          return false;
+        }
+        return true;
+      });
+      adm.bills = (adm.bills || []).filter(function (b) { return !removedIds[String(b.id_kontrak)]; });
+    }
     GS.recomputeAdminKpi();
     GS.closeDrawer();
     GS.renderAdminPanel(admState.curMenu || 'kamar');
