@@ -1226,7 +1226,7 @@
     GS.closeDrawer();
     GS.renderAdminPanel(admState.curMenu || 'kamar');
     GS.toast('Kamar ' + r.no_kamar + ' diubah menjadi ' + nextStatus + '...', 'info');
-    const res = await GS.api('adminUpdateRoom', {
+    const res = await GS.api('adminSaveRoom', {
       id_kamar: r.id_kamar,
       status: nextStatus,
       ukuran: r.ukuran,
