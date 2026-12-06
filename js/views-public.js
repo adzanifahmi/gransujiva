@@ -748,6 +748,13 @@
         desc: 'Khusus penghuni yang sudah menempati kamar sebelum integrasi website (7 langkah sampai akun aktif & TTD E-Kontrak).',
         url: 'panduan-penghuni-lama.html',
         badge: 'Tersedia • PDF Siap Cetak'
+      },
+      {
+        no: 2,
+        title: 'Panduan Pasang Aplikasi di HP (Android & iOS)',
+        desc: 'Langkah mudah memasang Grand Sujiva ke layar utama HP Android (Chrome) dan iPhone/iPad (Safari).',
+        url: 'panduan-pasang-aplikasi.html',
+        badge: 'Tersedia • PDF Siap Cetak'
       }
     ];
     GS.openModal(

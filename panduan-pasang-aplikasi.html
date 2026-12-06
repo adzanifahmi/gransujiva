@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panduan Pasang Aplikasi di HP (Android &amp; iOS) — Grand Sujiva Malang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0D3B2E;
+      --primary-dark: #08281F;
+      --gold: #C6A463;
+      --gold-soft: #FBF6EA;
+      --surface: #FAF8F3;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2D9C8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      background: #EFECE4;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+    }
+    .toolbar {
+      max-width: 840px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-print {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(13, 59, 46, 0.22);
+    }
+    .btn-print:hover { background: var(--primary-dark); }
+    .sheet {
+      max-width: 840px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(13, 59, 46, 0.12);
+      border: 1px solid var(--border);
+    }
+    .hero {
+      background: linear-gradient(135deg, #0D3B2E 0%, #145341 100%);
+      color: #fff;
+      padding: 34px 36px 30px;
+      border-bottom: 4px solid var(--gold);
+    }
+    .kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 33px;
+      line-height: 1.15;
+      font-weight: 700;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 640px;
+    }
+    .content { padding: 28px 36px 34px; }
+    .intro-box {
+      background: var(--gold-soft);
+      border: 1px solid #E8D7B4;
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 13px;
+      margin-bottom: 24px;
+      color: #4A3B1E;
+    }
+    .os-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .os-card {
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      background: var(--surface);
+    }
+    .os-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .os-head h2 {
+      margin: 0;
+      font-size: 17px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .os-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: var(--gold);
+    }
+    .steps { display: flex; flex-direction: column; gap: 12px; }
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step strong { color: var(--primary); }
+    .step p { margin: 0; font-size: 13px; color: var(--text); }
+    .footer-note {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; border: none; border-radius: 0; max-width: 100%; }
+      .os-card, .step { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div style="font-size:13px;color:#475569"><strong>Panduan Pasang Aplikasi di HP</strong> • Android &amp; iOS</div>
+    <button type="button" class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan sebagai PDF</button>
+  </div>
+
+  <article class="sheet">
+    <header class="hero">
+      <div class="kicker">GRAND SUJIVA • KOS PUTRI EKSKLUSIF MALANG</div>
+      <h1>Panduan Pasang Aplikasi Grand Sujiva di HP</h1>
+      <p>Pasang Grand Sujiva langsung ke layar utama HP Android maupun iPhone Anda agar bisa dibuka 1 klik layar penuh seperti aplikasi resmi.</p>
+    </header>
+
+    <div class="content">
+      <div class="intro-box">
+        <strong>Keunggulan Aplikasi Layar Utama (PWA):</strong> Ringan tanpa perlu unduh file besar, tidak memakan memori HP, dan selalu otomatis mendapatkan pembaruan fitur terbaru.
+      </div>
+
+      <div class="os-grid">
+        <section class="os-card">
+          <div class="os-head">
+            <h2>Pengguna Android</h2>
+            <span class="os-badge">Google Chrome</span>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <p>Buka website <strong>gransujiva.vercel.app</strong> menggunakan browser <strong>Google Chrome</strong> di HP Android Anda.</p>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <p>Ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas layar Chrome.</p>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <p>Pilih menu <strong>Tambahkan ke layar utama</strong> (<em>Add to Home screen</em>) atau <strong>Instal aplikasi</strong>.</p>
+            </div>
+            <div class="step">
+              <div class="step-num">4</div>
+              <p>Ketuk <strong>Instal / Tambah</strong> — ikon <strong>Grand Sujiva</strong> langsung muncul di layar utama HP Anda!</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="os-card">
+          <div class="os-head">
+            <h2>Pengguna iPhone / iPad</h2>
+            <span class="os-badge">iOS Safari</span>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <p>Buka website <strong>gransujiva.vercel.app</strong> wajib menggunakan browser <strong>Safari</strong> bawaan iPhone/iPad.</p>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <p>Ketuk tombol <strong>Bagikan (Share) ⬆️</strong> (ikon kotak dengan panah ke atas) di bagian bawah layar Safari.</p>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <p>Gulir ke bawah lalu pilih <strong>Tambah ke Layar Utama</strong> (<em>Add to Home Screen</em>).</p>
+            </div>
+            <div class="step">
+              <div class="step-num">4</div>
+              <p>Ketuk <strong>Tambah (Add)</strong> di pojok kanan atas — ikon <strong>Grand Sujiva</strong> siap dibuka layar penuh!</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="footer-note">
+        <div><strong>Grand Sujiva Malang</strong> • Jl. Indah Dieng D No. 6, Malang</div>
+        <div>Website: <strong>gransujiva.vercel.app</strong></div>
+      </div>
+    </div>
+  </article>
+</body>
+</html>
