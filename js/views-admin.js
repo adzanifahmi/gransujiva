@@ -565,6 +565,7 @@
           '<div class="field"><label>Tarif Flat Bulanan (Rp)</label><input id="act-flat" type="number" class="input" required value="' + defFlat + '"></div>' +
           '<div class="field"><label>Nominal Total Invoice (Rp)</label><input id="act-total" type="number" class="input" required value="' + defTotal + '"></div>' +
         '</div>' +
+        '<div class="field" id="act-dp-wrap" style="display:' + (defBayar.indexOf('Lunas') === -1 ? 'block' : 'none') + '"><label>Nominal DP yang Sudah Dibayar (Rp)</label><input id="act-dp" type="number" class="input" value="' + (Number(meta.nominal_dp) || Math.round(defTotal * 0.5)) + '"></div>' +
       '</form>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
       '<button type="button" class="btn btn-primary" id="btn-act-offline">Simpan &amp; Aktifkan Kamar</button>'
@@ -593,6 +594,7 @@
         tgl_selesai: document.getElementById('act-selesai').value,
         harga_flat_bulanan: Number(document.getElementById('act-flat').value) || 0,
         nominal_total: Number(document.getElementById('act-total').value) || 0,
+        nominal_dp: Number(document.getElementById('act-dp') && document.getElementById('act-dp').value) || 0,
         status_pembayaran: document.getElementById('act-bayar').value
       });
       if (res && res.success) {

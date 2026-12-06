@@ -703,12 +703,21 @@
             '</select>' +
           '</div>' +
         '</div>' +
+        '<div class="field" id="off-dp-wrap" style="display:none"><label>Nominal DP yang Sudah Dibayar (Rp)</label><input id="off-dp" type="number" class="input" min="0" placeholder="Misal: 500000"></div>' +
         '<div class="field"><label>Nomor WhatsApp Aktif</label><input id="off-wa" class="input" required placeholder="08xxxxxxxxxx" value="' + GS.esc(p.no_wa || '') + '"></div>' +
         '<div class="field" style="margin-bottom:0"><label>Catatan Tambahan (Opsional)</label><textarea id="off-catatan" class="textarea" rows="2" placeholder="Misal: sudah bayar via transfer / tunai ke pengelola..."></textarea></div>' +
       '</form>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
       '<button type="button" class="btn btn-primary" id="btn-save-offline">Kirim Data ke Admin</button>'
     );
+
+    const bayarSel = document.getElementById('off-bayar');
+    const dpWrap = document.getElementById('off-dp-wrap');
+    if (bayarSel && dpWrap) {
+      bayarSel.onchange = function () {
+        dpWrap.style.display = bayarSel.value.indexOf('Lunas') === -1 ? 'block' : 'none';
+      };
+    }
 
     document.getElementById('btn-save-offline').onclick = async function () {
       const kamar = document.getElementById('off-kamar').value.trim();
@@ -729,6 +738,7 @@
         durasi_bulan: Number(durasi) || 1,
         tgl_mulai: tgl,
         status_pembayaran: bayar,
+        nominal_dp: bayar.indexOf('Lunas') === -1 ? (Number(document.getElementById('off-dp') && document.getElementById('off-dp').value) || 0) : 0,
         no_wa: wa,
         catatan: catatan
       });
