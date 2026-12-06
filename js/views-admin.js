@@ -358,6 +358,9 @@
         const gBadge = tf.prevMonth > 0
           ? '<span class="badge ' + (gPct >= 0 ? 'badge-avail' : 'badge-over') + '">' + (gPct >= 0 ? ('+' + gPct + '% ↑') : (gPct + '% ↓')) + ' vs bln lalu</span>'
           : (tf.thisMonth > 0 ? '<span class="badge badge-avail">+100% ↑ Baru</span>' : '<span class="badge badge-draft">0%</span>');
+        const g7Badge = tf.prev7 > 0
+          ? '<span class="badge ' + ((tf.growth7Pct || 0) >= 0 ? 'badge-avail' : 'badge-over') + '">' + ((tf.growth7Pct || 0) >= 0 ? ('+' + (tf.growth7Pct || 0) + '% ↑') : ((tf.growth7Pct || 0) + '% ↓')) + ' vs 7hr lalu</span>'
+          : ((tf.last7 || 0) > 0 ? '<span class="badge badge-avail">+100% ↑ Baru</span>' : '<span class="badge badge-draft">0%</span>');
         return '<div class="card mt-lg"><div class="card-body">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
             '<div><h3 style="margin:0;font-size:16px">📈 Trafik Pengunjung &amp; Perkembangan Web</h3><div class="text-muted" style="font-size:12px">Perbandingan harian (Mobile vs Desktop) &amp; progres bulanan.</div></div>' +
@@ -368,7 +371,7 @@
           '</div>' +
           '<div class="kpi-grid kpi-grid-3" style="margin-bottom:14px">' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">HARI INI</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.today || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
-            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">7 HARI TERAKHIR</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.last7 || 0) + ' <span style="font-size:12px;font-weight:500">kunjungan</span></div></div>' +
+            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">7 HARI TERAKHIR</div><div class="flex items-center gap-xs flex-wrap"><span style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.last7 || 0) + '</span>' + g7Badge + '</div></div>' +
             '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px"><div class="text-muted" style="font-size:11px;font-weight:700">BULAN INI</div><div class="flex items-center gap-xs flex-wrap"><span style="font-size:20px;font-weight:700;color:var(--primary)">' + (tf.thisMonth || tf.last30 || 0) + '</span>' + gBadge + '</div></div>' +
           '</div>' +
           (days.length
