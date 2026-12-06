@@ -431,7 +431,7 @@
 
     bindBulkTable_(el, {
       menu: 'tagihan', label: 'tagihan',
-      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, permanent: true }); }
     });
     bindBulkTable_(el, {
       menu: 'kontrak', label: 'kontrak', refreshPublic: true,
@@ -1424,7 +1424,7 @@
 
     bindBulkTable_(el, {
       menu: 'tagihan', label: 'tagihan',
-      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, permanent: true }); }
     });
     bindBulkTable_(el, {
       menu: 'survey', label: 'jadwal survey',
@@ -1780,7 +1780,7 @@
 
     bindBulkTable_(el, {
       menu: 'tagihan', label: 'tagihan',
-      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, permanent: true }); }
     });
 
     const qEl = document.getElementById('adm-bill-q');
@@ -2080,7 +2080,7 @@
 
     bindBulkTable_(el, {
       menu: 'tagihan', label: 'tagihan',
-      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, hard_delete: true }); }
+      onDeleteOne: function (id) { return GS.api('adminCancelBill', { id_tagihan: id, permanent: true }); }
     });
     bindBulkTable_(el, {
       menu: 'keluhan', label: 'keluhan',
