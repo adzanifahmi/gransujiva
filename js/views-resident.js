@@ -923,6 +923,15 @@
       '<div class="split-50-50">' +
         '<div class="card"><div class="card-body">' +
           '<form id="form-profile">' +
+            '<div style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--surface);border:1px solid var(--outline);border-radius:12px;margin-bottom:14px;flex-wrap:wrap">' +
+              (p.foto_profil_url
+                ? '<img src="' + GS.esc(p.foto_profil_url) + '" alt="Foto Profil" style="width:64px;height:64px;border-radius:999px;object-fit:cover;border:2px solid var(--gold);flex-shrink:0">'
+                : '<div style="width:64px;height:64px;border-radius:999px;background:var(--primary-tint);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;border:2px dashed var(--primary);flex-shrink:0">' + GS.esc((p.nama_lengkap || 'P').charAt(0).toUpperCase()) + '</div>') +
+              '<div style="flex:1;min-width:200px">' +
+                '<div style="font-weight:700;font-size:13.5px;color:var(--primary);margin-bottom:4px">Foto Profil Penghuni ' + (p.foto_profil_url ? '<span class="badge badge-avail">✓ Terpasang</span>' : '<span class="badge badge-over">Wajib Saat Upload KTP</span>') + '</div>' +
+                GS.mediaInputHtml({ id: 'pr-avatar', accept: 'image/*', hint: 'Wajib diisi saat verifikasi e-KTP. Bisa diganti kapan saja.' }) +
+              '</div>' +
+            '</div>' +
             '<div class="form-grid-2">' +
               '<div class="field">' +
                 '<label>Nama Lengkap ' + ((!isAdminUser && (p.has_ktp || p.ktp_verified)) ? '<span class="badge badge-sand">' + GS.icon('lock', 11) + ' Terkunci e-KTP</span>' : '<span class="badge badge-avail">Bisa Diubah Sebelum Upload KTP</span>') + '</label>' +
@@ -1225,15 +1234,21 @@
 
       const btn = document.getElementById('btn-pr-save');
       btn.disabled = true; btn.textContent = 'Memproses file...';
-      await Promise.all([ktpMedia.waitReady(), doc2Media.waitReady(), kendMedia.waitReady()]);
+      const avatarMedia = GS.bindMediaInput('pr-avatar', { maxW: 600, quality: 0.82 });
+      await Promise.all([ktpMedia.waitReady(), doc2Media.waitReady(), kendMedia.waitReady(), avatarMedia.waitReady()]);
 
       const ktpB64 = ktpMedia.getValue();
       const doc2B64 = doc2Media.getValue();
       const kendB64 = kendMedia.getValue();
+      const avatarB64 = avatarMedia.getValue();
 
       if (!p.has_ktp && !ktpB64) {
         btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
         return GS.toast('Dokumen 1 (Foto e-KTP Asli) wajib diunggah!', 'error');
+      }
+      if (!isAdminUser && !p.foto_profil_url && !avatarB64) {
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
+        return GS.toast('Foto Profil wajib diunggah saat melengkapi verifikasi e-KTP!', 'error');
       }
 
       btn.textContent = 'Mengunggah ke Drive Privat...';
@@ -1248,7 +1263,8 @@
         plat_nomor: document.getElementById('pr-plat').value.trim().toUpperCase(),
         ktp_base64: ktpB64,
         doc2_base64: doc2B64,
-        kendaraan_base64: kendB64
+        kendaraan_base64: kendB64,
+        foto_profil_base64: avatarB64
       });
       if (res.success) {
         if (doc2B64 && !(res.data && res.data.profile && res.data.profile.has_doc2)) {
