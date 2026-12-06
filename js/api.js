@@ -691,6 +691,7 @@
               if (roomNums.indexOf(String(r.no_kamar)) === -1) return;
             } else if (lt !== 'all' && String(r.lantai) !== lt) return;
             cnt++;
+            if (lt !== 'all') r.lantai = Number(lt);
             if (data.apply_price) { r.harga_asli = Number(data.harga_asli); r.harga_promo = Number(data.harga_promo); r.is_promo_aktif = !!data.is_promo_aktif; }
             if (data.apply_size) r.ukuran = data.ukuran;
             if (data.apply_desc) { r.fasilitas = data.fasilitas; r.deskripsi = data.deskripsi; }
@@ -739,6 +740,7 @@
             const net = rm && rm.is_promo_aktif ? rm.harga_promo : asli;
             db.bills.unshift({ id_tagihan: 'INV-' + Math.floor(100000 + Math.random() * 900000), id_kontrak: c.id_kontrak, id_user: c.id_user, nama_penghuni: c.nama_penghuni, no_kamar: c.no_kamar, periode_bulan: per, jenis_tagihan: 'Sewa Bulanan', harga_asli: asli, potongan_promo_voucher: asli - net, nominal_tagihan: net, jatuh_tempo: jt, status_bayar: 'Belum Lunas', url_bukti_bayar: '', tgl_lunas: '', qr_token_hmac: '', terakhir_reminder_at: '', catatan: 'Terbit massal 1-klik ' + per });
             cnt++;
+            if (lt !== 'all') r.lantai = Number(lt);
           });
           saveDemo_(db);
           return { success: true, message: cnt ? ('Berhasil menerbitkan ' + cnt + ' tagihan periode ' + per + '!') : ('Semua penghuni aktif sudah memiliki tagihan untuk ' + per + '.') };

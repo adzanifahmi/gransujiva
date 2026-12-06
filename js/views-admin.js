@@ -979,6 +979,7 @@
       rooms.forEach(function (rm) {
         if (selectedRooms.indexOf(String(rm.no_kamar)) === -1) return;
         cntUpd++;
+        if (lt !== 'all') { rm.lantai = Number(lt); }
         if (payload.apply_price) { rm.harga_asli = payload.harga_asli; rm.harga_promo = payload.harga_promo; rm.is_promo_aktif = payload.is_promo_aktif; }
         if (payload.apply_size) { rm.ukuran = payload.ukuran; }
         if (payload.apply_desc) { rm.fasilitas = payload.fasilitas; rm.deskripsi = payload.deskripsi; }
