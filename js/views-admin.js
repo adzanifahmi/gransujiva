@@ -409,20 +409,29 @@
                   b.status_bayar !== 'Dibatalkan' &&
                   String(b.catatan || '').indexOf('||REN:') !== -1;
               }).slice().reverse();
-              if (!rBills.length) return '';
-              const items = rBills.map(function (b, idx) {
-                let meta = null;
-                try {
-                  const raw = String(b.catatan || '');
-                  meta = JSON.parse(raw.slice(raw.indexOf('||REN:') + 6).split(' | ')[0].trim());
-                } catch (e) {}
-                if (!meta || !meta.prev_end || !meta.new_end) return '';
-                const dStart = new Date(meta.prev_end + 'T00:00:00');
-                dStart.setDate(dStart.getDate() + 1);
-                const startIso = isNaN(dStart.getTime()) ? meta.prev_end : dStart.toISOString().slice(0, 10);
-                return '<div style="font-size:11px;color:var(--muted);margin-top:2px">• Perpanjang #' + (idx + 1) + ': <strong>' + GS.fmtDate(startIso) + '</strong> – <strong>' + GS.fmtDate(meta.new_end) + '</strong></div>';
-              }).filter(Boolean).join('');
-              return items ? '<div style="margin-top:5px;padding-top:4px;border-top:1px dashed var(--outline)">' + items + '</div>' : '';
+              if (rBills.length) {
+                const items = rBills.map(function (b, idx) {
+                  let meta = null;
+                  try {
+                    const raw = String(b.catatan || '');
+                    meta = JSON.parse(raw.slice(raw.indexOf('||REN:') + 6).split(' | ')[0].trim());
+                  } catch (e) {}
+                  if (!meta || !meta.prev_end || !meta.new_end) return '';
+                  const dStart = new Date(meta.prev_end + 'T00:00:00');
+                  dStart.setDate(dStart.getDate() + 1);
+                  const startIso = isNaN(dStart.getTime()) ? meta.prev_end : dStart.toISOString().slice(0, 10);
+                  return '<div style="font-size:11px;color:var(--muted);margin-top:2px">• Perpanjang #' + (idx + 1) + ': <strong>' + GS.fmtDate(startIso) + '</strong> – <strong>' + GS.fmtDate(meta.new_end) + '</strong></div>';
+                }).filter(Boolean).join('');
+                if (items) return '<div style="margin-top:5px;padding-top:4px;border-top:1px dashed var(--outline)">' + items + '</div>';
+              }
+              const userContracts = (adm.contracts || []).filter(function (x) {
+                return String(x.id_user || '') === String(c.id_user || '') && String(x.id_kontrak) !== String(c.id_kontrak);
+              });
+              if (!userContracts.length) return '';
+              const histItems = userContracts.map(function (x, idx) {
+                return '<div style="font-size:11px;color:var(--muted);margin-top:2px">• Periode #' + (idx + 1) + ' (Kamar ' + GS.esc(x.no_kamar) + '): <strong>' + GS.fmtDate(x.tgl_mulai) + '</strong> – <strong>' + GS.fmtDate(x.tgl_selesai) + '</strong></div>';
+              }).join('');
+              return '<div style="margin-top:5px;padding-top:4px;border-top:1px dashed var(--outline)">' + histItems + '</div>';
             })();
             return '<tr>' +
               '<td><input type="checkbox" class="chk-row" value="' + GS.esc(c.id_kontrak) + '"></td>' +
