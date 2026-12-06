@@ -443,7 +443,7 @@
 
   function renderResBills_(rd) {
     const bills = rd.bills || [];
-    const rek = (rd.settings && rd.settings.REKENING_BANK) || 'BCA 1234-567-890 a.n. Manajemen Grand Sujiva';
+    const rek = GS.fmtRekening((rd.settings && rd.settings.REKENING_BANK) || '');
 
     const body =
       '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +

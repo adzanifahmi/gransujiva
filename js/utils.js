@@ -998,6 +998,12 @@ window.GS = window.GS || {};
     if (root) root.innerHTML = '';
   };
 
+  GS.fmtRekening = function (rek) {
+    const s = String(rek || 'BCA 4400297270 a.n. Muhammad Syifaul Khoiri').trim();
+    if (/1260007272593|mandiri/i.test(s)) return s;
+    return s + '  •  Bank Mandiri 1260007272593 a.n. Muhammad Syifaul Khoiri';
+  };
+
   GS.openCameraModal = function (onCapture, opts) {
     opts = opts || {};
     let facing = opts.facingMode || 'environment';
