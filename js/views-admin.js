@@ -1349,6 +1349,7 @@
         '</div>' +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Tanggal Mulai Masuk</label><input id="er-mulai" type="date" class="input" value="' + GS.esc(initMulai) + '" onchange="GS.syncErDates()"></div>' +
+          '<div class="field" style="grid-column:1/-1"><label>Nominal DP (Rp) — Opsional</label><input id="er-dp" type="number" class="input" placeholder="Misal: 500000 (kosongkan jika tidak ada DP)"><small class="text-muted">Jika diisi &gt; 0, otomatis terbit kwitansi DP (Lunas) &amp; tagihan pelunasan sisa.</small></div>' +
           '<div class="field"><label>Durasi &amp; Berakhir (Otomatis)</label>' +
             '<div class="flex gap-xs">' +
               '<select id="er-durasi" class="select" style="width:110px" onchange="GS.syncErDates()"><option value="1">1 Bln</option><option value="3">3 Bln</option><option value="6">6 Bln</option><option value="12">12 Bln</option></select>' +
@@ -1486,6 +1487,7 @@
       if (res.success) {
         if (res.data && Array.isArray(res.data.fotos)) r.fotos = res.data.fotos;
         if (uid) {
+          const nominalDp = document.getElementById('er-dp') ? (Number(document.getElementById('er-dp').value) || 0) : 0;
           const cRes = await GS.api('adminContractAction', {
             mode: 'ASSIGN_MANUAL',
             id_user: uid,
@@ -1493,7 +1495,8 @@
             tgl_mulai: tglMulai,
             tgl_selesai: tglSelesai,
             durasi_bulan: durasiBulan,
-            harga_flat_bulanan: payload.harga_promo || payload.harga_asli
+            harga_flat_bulanan: payload.harga_promo || payload.harga_asli,
+            nominal_dp: nominalDp
           });
           if (!cRes || !cRes.success) {
             GS.toast((cRes && cRes.message) || 'Gagal mengaktifkan kontrak di server.', 'error');
