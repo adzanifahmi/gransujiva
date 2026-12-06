@@ -3131,7 +3131,10 @@
         '</tbody></table>' +
         '<div class="nb" style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;gap:20px">' +
           '<div style="font-size:9.5px;color:#64748B;max-width:60%;line-height:1.5">Laporan ini dihasilkan otomatis oleh sistem Grand Sujiva berdasarkan transaksi berstatus <strong>Lunas</strong> (dikelompokkan menurut tanggal pembayaran diterima) dan catatan pengeluaran operasional.</div>' +
-          '<div style="text-align:center;font-size:11px"><div>Mengetahui,</div><div style="font-weight:700">Manajemen Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:170px;font-size:10px;color:#64748B">Tanda tangan &amp; nama terang</div></div>' +
+          '<div style="display:flex;gap:28px;flex-wrap:wrap">' +
+            '<div style="text-align:center;font-size:11px"><div>Mengetahui,</div><div style="font-weight:700">Manajemen Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:165px;font-size:10.5px;font-weight:600;color:#0F172A">(Admin)</div></div>' +
+            '<div style="text-align:center;font-size:11px"><div>Disetujui,</div><div style="font-weight:700">Owner Grand Sujiva</div><div style="height:46px"></div><div style="border-top:1px solid #334155;padding-top:3px;min-width:175px;font-size:10.5px;font-weight:600;color:#0F172A">Muhamad Syifa\'ul Khoiri</div></div>' +
+          '</div>' +
         '</div>' +
       '</div>';
   }
