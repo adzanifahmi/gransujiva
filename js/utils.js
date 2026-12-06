@@ -1004,6 +1004,76 @@ window.GS = window.GS || {};
     return s + '  •  Bank Mandiri 1260007272593 a.n. Muhammad Syifaul Khoiri';
   };
 
+  GS.openAvatarCropModal = function (dataUrl, onDone) {
+    GS.openModal(
+      'Atur Posisi & Zoom Foto Profil',
+      '<div style="display:flex;flex-direction:column;align-items:center;gap:14px">' +
+        '<div id="av-crop-box" style="width:240px;height:240px;border-radius:50%;overflow:hidden;position:relative;border:3px solid var(--gold);background:#0f172a;touch-action:none;cursor:grab;user-select:none">' +
+          '<img id="av-crop-img" src="' + dataUrl + '" alt="Crop" draggable="false" style="position:absolute;left:50%;top:50%;transform-origin:center center;max-width:none;pointer-events:none">' +
+        '</div>' +
+        '<div style="width:100%;max-width:280px">' +
+          '<div class="flex items-center justify-between" style="font-size:12px;margin-bottom:4px"><span>Zoom</span><strong id="av-zoom-lbl">1.0x</strong></div>' +
+          '<input id="av-zoom-rng" type="range" min="1" max="3" step="0.05" value="1" style="width:100%;accent-color:var(--primary)">' +
+          '<div class="text-muted" style="font-size:11.5px;text-align:center;margin-top:4px">Geser foto dengan jari/mouse &amp; atur zoom sesuai keinginan.</div>' +
+        '</div>' +
+      '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-av-crop-ok">✓ Gunakan Foto Ini</button>'
+    );
+
+    const box = document.getElementById('av-crop-box');
+    const img = document.getElementById('av-crop-img');
+    const rng = document.getElementById('av-zoom-rng');
+    const lbl = document.getElementById('av-zoom-lbl');
+    let scale = 1, dx = 0, dy = 0, dragging = false, sx = 0, sy = 0, baseScale = 1;
+
+    function apply_() {
+      const s = baseScale * scale;
+      img.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(' + s + ')';
+    }
+    img.onload = function () {
+      const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+      baseScale = Math.max(240 / nw, 240 / nh);
+      apply_();
+    };
+    if (img.complete) img.onload();
+
+    rng.oninput = function () {
+      scale = Number(rng.value) || 1;
+      lbl.textContent = scale.toFixed(1) + 'x';
+      apply_();
+    };
+    box.onpointerdown = function (e) {
+      dragging = true; sx = e.clientX - dx; sy = e.clientY - dy;
+      box.style.cursor = 'grabbing';
+      try { box.setPointerCapture(e.pointerId); } catch (er) {}
+    };
+    box.onpointermove = function (e) {
+      if (!dragging) return;
+      dx = e.clientX - sx; dy = e.clientY - sy;
+      apply_();
+    };
+    box.onpointerup = box.onpointercancel = function () {
+      dragging = false; box.style.cursor = 'grab';
+    };
+
+    document.getElementById('btn-av-crop-ok').onclick = function () {
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 400;
+      const ctx = c.getContext('2d');
+      const s = baseScale * scale * (400 / 240);
+      const nw = img.naturalWidth || 400, nh = img.naturalHeight || 400;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 400, 400);
+      ctx.translate(200 + dx * (400 / 240), 200 + dy * (400 / 240));
+      ctx.scale(s, s);
+      ctx.drawImage(img, -nw / 2, -nh / 2, nw, nh);
+      const out = c.toDataURL('image/jpeg', 0.85);
+      GS.closeModal();
+      if (typeof onDone === 'function') onDone(out);
+    };
+  };
+
   GS.openCameraModal = function (onCapture, opts) {
     opts = opts || {};
     let facing = opts.facingMode || 'environment';

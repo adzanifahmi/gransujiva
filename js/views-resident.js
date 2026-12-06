@@ -936,19 +936,7 @@
               })() +
               '<div style="flex:1;min-width:200px">' +
                 '<div style="font-weight:700;font-size:13.5px;color:var(--primary);margin-bottom:4px">Foto Profil Penghuni ' + (p.foto_profil_url ? '<span class="badge badge-avail">✓ Terpasang</span>' : '<span class="badge badge-over">Wajib Saat Upload KTP</span>') + '</div>' +
-                GS.mediaInputHtml({ id: 'pr-avatar', accept: 'image/*', hint: 'Wajib diisi saat verifikasi e-KTP. Bisa diganti kapan saja.' }) +
-                '<div class="flex items-center gap-xs flex-wrap" style="margin-top:6px">' +
-                  '<span class="text-muted" style="font-size:11.5px">Posisi Foto:</span>' +
-                  [
-                    { lbl: 'Tengah', val: 'center center' },
-                    { lbl: 'Atas', val: 'center top' },
-                    { lbl: 'Bawah', val: 'center bottom' },
-                    { lbl: 'Kiri', val: 'left center' },
-                    { lbl: 'Kanan', val: 'right center' }
-                  ].map(function (pt) {
-                    return '<button type="button" class="btn btn-outline btn-sm pr-av-pos" data-pos="' + pt.val + '" style="height:24px;padding:0 8px;font-size:11px">' + pt.lbl + '</button>';
-                  }).join('') +
-                '</div>' +
+                GS.mediaInputHtml({ id: 'pr-avatar', accept: 'image/*', hint: 'Wajib diisi saat verifikasi e-KTP. Bisa diganti, digeser &amp; di-zoom kapan saja.' }) +
               '</div>' +
             '</div>' +
             '<div class="form-grid-2">' +
@@ -1227,16 +1215,20 @@
     });
     const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', guideFrame: 'doc', maxW: 1000, quality: 0.76 });
     const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', guideFrame: 'vehicle', maxW: 1000, quality: 0.76 });
-    const avatarMedia = GS.bindMediaInput('pr-avatar', null, { cameraTitle: 'Foto Profil Penghuni', facingMode: 'user', maxW: 600, quality: 0.82 });
-    document.querySelectorAll('.pr-av-pos').forEach(function (btn) {
-      btn.onclick = function () {
-        const pos = btn.getAttribute('data-pos') || 'center center';
-        try { localStorage.setItem('gs_avatar_pos_' + (p.id_user || ''), pos); } catch (e) {}
+    let croppedAvatarB64 = '';
+    const avatarMedia = GS.bindMediaInput('pr-avatar', function (dataUrl) {
+      if (!dataUrl || typeof GS.openAvatarCropModal !== 'function') return;
+      GS.openAvatarCropModal(dataUrl, function (cropped) {
+        croppedAvatarB64 = cropped;
         const pv = document.getElementById('pr-avatar-preview');
-        if (pv && pv.tagName === 'IMG') pv.style.objectPosition = pos;
-        GS.toast('Posisi foto diatur: ' + btn.textContent, 'info');
-      };
-    });
+        if (pv) {
+          if (pv.tagName === 'IMG') { pv.src = cropped; }
+          else {
+            pv.outerHTML = '<img id="pr-avatar-preview" src="' + cropped + '" alt="Foto Profil" style="width:68px;height:68px;border-radius:999px;object-fit:cover;border:2px solid var(--gold);flex-shrink:0">';
+          }
+        }
+      });
+    }, { cameraTitle: 'Foto Profil Penghuni', facingMode: 'user', maxW: 900, quality: 0.88 });
 
     document.getElementById('form-profile').onsubmit = async function (e) {
       e.preventDefault();
@@ -1268,7 +1260,7 @@
       const ktpB64 = ktpMedia.getValue();
       const doc2B64 = doc2Media.getValue();
       const kendB64 = kendMedia.getValue();
-      const avatarB64 = avatarMedia.getValue();
+      const avatarB64 = croppedAvatarB64 || avatarMedia.getValue();
 
       if (!p.has_ktp && !ktpB64) {
         btn.disabled = false; btn.innerHTML = GS.icon('check', 16) + ' Simpan Profil, Dokumen &amp; Kendaraan';
