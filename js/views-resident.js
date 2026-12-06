@@ -86,8 +86,9 @@
             '<button type="button" data-tour="menu-katalog" class="nav-item" onclick="location.hash=\'#/\'">' +
               '<span class="nav-item-left">' + GS.icon('building', 16) + '<span>Lihat Katalog 42 Kamar</span></span>' +
             '</button>' +
-            '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);if(location.hash!==\'#/penghuni/beranda\'&&location.hash!==\'#/penghuni\'){location.hash=\'#/penghuni/beranda\';setTimeout(function(){GS.startTour(true);},350);}else{GS.startTour(true);}">' +
-              '<span class="nav-item-left"><span>🧭</span><span>Tur Panduan</span></span>' +
+            '<button type="button" class="nav-item" style="background:#0D3B2E;color:#FFFFFF;border:1px solid rgba(212,168,83,0.65);border-radius:10px;margin:6px 0;font-weight:700;box-shadow:0 3px 10px rgba(13,59,46,0.22)" onclick="GS.toggleSidebar(false);if(location.hash!==\'#/penghuni/beranda\'&&location.hash!==\'#/penghuni\'){location.hash=\'#/penghuni/beranda\';setTimeout(function(){GS.startTour(true);},350);}else{GS.startTour(true);}">' +
+              '<span class="nav-item-left"><span>🧭</span><span style="color:#FFFFFF">Tur Panduan</span></span>' +
+              '<span style="font-size:10px;font-weight:700;background:#D4A853;color:#0D3B2E;padding:2px 7px;border-radius:999px">Mulai</span>' +
             '</button>' +
             (!GS.isStandaloneApp()
               ? '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);GS.promptInstallApp()">' +

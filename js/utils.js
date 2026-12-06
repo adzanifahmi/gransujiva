@@ -2005,7 +2005,7 @@ window.GS = window.GS || {};
 
     // Kartu popover tur
     const card = document.createElement('div');
-    card.style.cssText = 'position:fixed;background:#0F2922;color:#F8FAFC;border:1px solid rgba(212,168,83,0.45);border-radius:16px;width:350px;max-width:calc(100vw - 24px);padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.45);z-index:10000;pointer-events:auto;transition:top 0.22s ease,left 0.22s ease;';
+    card.style.cssText = 'position:fixed;background:#0D3B2E;color:#F8FAFC;border:1.5px solid rgba(212,168,83,0.6);border-radius:16px;width:350px;max-width:calc(100vw - 24px);padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.45);z-index:10000;pointer-events:auto;transition:top 0.22s ease,left 0.22s ease;';
 
     root.appendChild(pTop);
     root.appendChild(pBot);
