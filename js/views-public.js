@@ -831,39 +831,31 @@
       if (asal.length < 2) return GS.toast('Asal / kampus / kota wajib diisi.', 'warning');
       if (kesan.length < 8) return GS.toast('Kesan minimal 8 karakter.', 'warning');
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kesan); } catch (e) {}
-      // Buka tab Google Maps secara sinkron saat klik agar tidak diblokir popup-blocker laptop/desktop
-      let mapsTab = null;
-      try { mapsTab = window.open('about:blank', '_blank'); } catch (e) {}
+      const pub = getPub_();
+      const mapsUrl = (pub.settings && pub.settings.MAPS_LINK_URL) || 'https://maps.google.com/?q=Jl.+Indah+Dieng+D+No.+6,+Malang';
       const btn = this;
       btn.disabled = true; btn.textContent = 'Mengirim...';
-      const res = await GS.api('createReview', { nama: nama, asal: asal, rating: pickedRating, kesan: kesan });
-      if (res && res.success) {
-        const pub = getPub_();
-        pub.reviews = [res.data || { id_ulasan: 'ULS-NEW', nama: nama, asal: asal, rating: pickedRating, kesan: kesan }].concat(pub.reviews || []);
-        GS.Store.set('public_boot', pub);
-        const mapsUrl = (pub.settings && pub.settings.MAPS_LINK_URL) || 'https://maps.google.com/?q=Jl.+Indah+Dieng+D+No.+6,+Malang';
-        GS.toast('Ulasan web tersimpan & teks disalin! Membuka Google Maps...', 'success');
-        if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
-        if (mapsTab && !mapsTab.closed) {
-          try { mapsTab.location.href = mapsUrl; } catch (e) { mapsTab = null; }
+
+      // Update tampilan beranda & tutup modal seketika, lalu buka Google Maps langsung (tanpa about:blank agar tombol Back tidak blank putih)
+      const tempRev = { id_ulasan: 'ULS-' + Date.now(), nama: nama, asal: asal, rating: pickedRating, kesan: kesan, created_at: new Date().toISOString() };
+      pub.reviews = [tempRev].concat(pub.reviews || []);
+      GS.Store.set('public_boot', pub);
+      GS.closeModal();
+      if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
+
+      let opened = null;
+      try { opened = window.open(mapsUrl, '_blank', 'noopener'); } catch (e) {}
+      GS.toast('Ulasan tersimpan & teks disalin!' + (opened ? ' Silakan tempel di Google Maps.' : ''), 'success');
+
+      GS.api('createReview', { nama: nama, asal: asal, rating: pickedRating, kesan: kesan }).then(function (res) {
+        if (res && res.success && res.data) {
+          const pNow = getPub_();
+          pNow.reviews = (pNow.reviews || []).map(function (r) { return r.id_ulasan === tempRev.id_ulasan ? res.data : r; });
+          GS.Store.set('public_boot', pNow);
+        } else if (res && !res.success) {
+          GS.toast(res.message || 'Gagal menyimpan ulasan ke server.', 'error');
         }
-        if (mapsTab && !mapsTab.closed) {
-          GS.closeModal();
-        } else {
-          GS.openModal(
-            'Lanjut ke Ulasan Google Maps',
-            '<p style="font-size:13.5px;margin:0 0 12px">Ulasan Anda sudah tampil di web Grand Sujiva dan <strong>teks ulasan otomatis disalin</strong> ke clipboard.</p>' +
-            '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:12px;font-size:13px;margin-bottom:12px">“' + GS.esc(kesan) + '”</div>' +
-            '<p class="text-muted" style="font-size:12px;margin:0">Klik tombol di bawah untuk membuka halaman ulasan Google Maps, lalu pilih bintang &amp; <strong>Tempel (Paste)</strong> ulasan Anda.</p>',
-            '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Selesai</button>' +
-            '<a href="' + GS.esc(mapsUrl) + '" target="_blank" rel="noopener" class="btn btn-gold" id="btn-rv-gmaps">★ Buka Ulasan Google Maps</a>'
-          );
-        }
-      } else {
-        if (mapsTab && !mapsTab.closed) try { mapsTab.close(); } catch (e) {}
-        GS.toast((res && res.message) || 'Gagal mengirim ulasan.', 'error');
-        btn.disabled = false; btn.textContent = '★ Kirim Ulasan';
-      }
+      });
     };
   };
 

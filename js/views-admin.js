@@ -121,7 +121,7 @@
       { id: 'banner', icon: 'image', label: 'Banner Promo Header' },
       { id: 'galeri', icon: 'camera', label: 'Galeri Sujiva' },
       { id: 'tempat', icon: 'mapPin', label: 'Tempat Kebutuhan' },
-      { id: 'pengumuman', icon: 'megaphone', label: 'Pengumuman Customer' },
+      { id: 'pengumuman', icon: 'megaphone', label: 'Pengumuman & Sapaan Pagi' },
       { id: 'laporan', icon: 'chart', label: 'Rekap & Laporan' },
       { id: 'tatib', icon: 'shield', label: 'Tata Tertib & Lokasi' },
       { id: 'promo', icon: 'tag', label: 'Promo, Voucher & WA' },
