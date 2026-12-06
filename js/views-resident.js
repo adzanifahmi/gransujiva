@@ -292,7 +292,30 @@
               ? '<div class="flex items-center justify-between flex-wrap gap-sm" style="background:var(--primary-tint);border:1px solid var(--primary-border);padding:14px 16px;border-radius:12px">' +
                   '<div><strong style="color:var(--primary)">E-Kontrak Resmi Aktif &amp; Terarsip</strong><div class="text-muted" style="font-size:12.5px">Disetujui pada ' + GS.fmtDateTime(k.setuju_tatib_at) + '</div></div>' +
                   '<button type="button" class="btn btn-gold" id="btn-dl-econtract">' + GS.icon('download', 15) + ' Unduh E-Kontrak PDF + QR</button>' +
-                '</div>'
+                '</div>' +
+                (function () {
+                  const kBills = (rd.bills || []).filter(function (b) {
+                    return String(b.id_kontrak || '') === String(k.id_kontrak || '') && b.status_bayar !== 'Dibatalkan';
+                  }).slice().reverse();
+                  const flatNom = Number(k.harga_flat_bulanan || (rd.profile && rd.profile.harga_flat_bulanan) || 0);
+                  if (!kBills.length && !flatNom) return '';
+                  return '<div style="margin-top:12px;padding:12px 14px;border:1px solid var(--outline);border-radius:12px;background:var(--surface)">' +
+                    '<div class="flex items-center justify-between flex-wrap gap-xs" style="margin-bottom:8px">' +
+                      '<strong style="font-size:13px;color:var(--primary)">Riwayat Periode &amp; Nominal Biaya E-Kontrak</strong>' +
+                      (flatNom > 0 ? '<span class="badge badge-promo">Tarif Flat: ' + GS.rp(flatNom) + '/bln</span>' : '') +
+                    '</div>' +
+                    (kBills.length
+                      ? '<div style="display:flex;flex-direction:column;gap:6px">' +
+                          kBills.map(function (b, idx) {
+                            return '<div class="flex items-center justify-between flex-wrap gap-xs" style="font-size:12.5px;padding:7px 10px;background:#fff;border:1px solid var(--outline);border-radius:8px">' +
+                              '<div><strong>#' + (idx + 1) + ' • ' + GS.esc(b.jenis_tagihan) + '</strong> <span class="text-muted">(' + GS.fmtDate(k.tgl_mulai) + ' – ' + GS.fmtDate(k.tgl_selesai) + ')</span></div>' +
+                              '<div class="flex items-center gap-xs"><strong class="tabular-nums">' + GS.rp(b.nominal_tagihan) + '</strong>' + GS.statusBadge(b.status_bayar) + '</div>' +
+                            '</div>';
+                          }).join('') +
+                        '</div>'
+                      : '<div class="text-muted" style="font-size:12.5px">Periode aktif: ' + GS.fmtDate(k.tgl_mulai) + ' – ' + GS.fmtDate(k.tgl_selesai) + '</div>') +
+                  '</div>';
+                })()
               : '<label class="flex items-center gap-sm mb-md" style="cursor:pointer;font-size:13.5px">' +
                   '<input type="checkbox" id="chk-tatib" style="width:18px;height:18px;accent-color:var(--primary)">' +
                   '<span>Saya telah membaca dan menyetujui seluruh <strong>Tata Tertib &amp; Kontrak Sewa Grand Sujiva</strong>.</span>' +
@@ -397,6 +420,15 @@
               '<div><strong>Unit Kamar:</strong> Kamar ' + GS.esc(k.no_kamar) + '</div>' +
               '<div><strong>Paket Sewa:</strong> ' + GS.esc(k.nama_paket) + '</div>' +
               '<div><strong>Masa Berlaku:</strong> ' + GS.fmtDate(k.tgl_mulai) + ' – ' + GS.fmtDate(k.tgl_selesai) + '</div>' +
+              (function () {
+                const flatNom = Number(k.harga_flat_bulanan || (rd.profile && rd.profile.harga_flat_bulanan) || 0);
+                const kBills = (rd.bills || []).filter(function (b) {
+                  return String(b.id_kontrak || '') === String(k.id_kontrak || '') && b.status_bayar !== 'Dibatalkan';
+                });
+                const totNom = kBills.reduce(function (a, b) { return a + (Number(b.nominal_tagihan) || 0); }, 0);
+                return (flatNom > 0 ? '<div><strong>Tarif Flat Bulanan:</strong> ' + GS.rp(flatNom) + '/bln</div>' : '') +
+                  (totNom > 0 ? '<div><strong>Total Nominal Biaya:</strong> ' + GS.rp(totNom) + '</div>' : '');
+              })() +
             '</div>' +
             '<strong>Tata Tertib yang Disetujui:</strong><ol style="font-size:12px;line-height:1.5">' + rules.map(function (r) { return '<li>' + GS.esc(r) + '</li>'; }).join('') + '</ol>' +
             '<div class="receipt-qr-box">' +
