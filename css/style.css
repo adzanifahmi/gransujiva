@@ -855,7 +855,10 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   .brand-sub { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pub-header-actions { flex-shrink: 0; gap: 6px; }
   .pub-header-actions .btn { padding: 7px 11px; font-size: 12px; }
-  .pub-nav { display: none; }
+  .pub-header-inner { flex-wrap: wrap; row-gap: 6px; padding-top: 10px; padding-bottom: 8px; }
+  .pub-nav { display: flex; order: 3; width: 100%; overflow-x: auto; gap: 16px; padding: 8px 0 2px; border-top: 1px solid var(--outline); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .pub-nav::-webkit-scrollbar { display: none; }
+  .pub-nav a { white-space: nowrap; font-size: 13px; flex-shrink: 0; }
 
   .hero-banner { min-height: 400px; }
   .hero-content { grid-template-columns: 1fr; padding-top: 32px; padding-bottom: 68px; gap: 20px; }

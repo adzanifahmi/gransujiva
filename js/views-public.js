@@ -69,6 +69,7 @@
           '</nav>' +
           '<div class="flex items-center gap-xs pub-header-actions">' +
             '<button type="button" class="btn btn-outline btn-icon" title="Segarkan Data" onclick="GS.refreshPublic(true)">' + GS.icon('refresh', 16) + '</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" title="Panduan & Tutorial" onclick="GS.openGuideCenterModal()">' + GS.icon('file', 14) + ' <span class="hide-xs">Panduan</span></button>' +
             '<a href="#/survey" class="btn btn-outline-primary btn-sm hide-xs">' + GS.icon('calendar', 14) + ' Survey</a>' +
             '<a href="' + portalHash + '" class="btn btn-gold btn-pill btn-sm">' + GS.icon('user', 14) + ' ' + GS.esc(portalLabel) + '</a>' +
           '</div>' +
@@ -105,6 +106,7 @@
               '<ul class="footer-links">' +
                 '<li><a href="#/">Katalog 42 Kamar</a></li>' +
                 '<li><a href="#/survey">Jadwal Survey &amp; Tata Tertib</a></li>' +
+                '<li><a href="javascript:void(0)" onclick="GS.openGuideCenterModal()">📖 Panduan &amp; Tutorial</a></li>' +
                 '<li><a href="#/masuk">Masuk / Daftar Akun</a></li>' +
                 '<li><a href="#/verifikasi">Verifikasi QR Kwitansi</a></li>' +
                 (!GS.isStandaloneApp() ? '<li><a href="javascript:void(0)" onclick="GS.promptInstallApp()" style="color:#C6A463;font-weight:700">📲 Pasang Aplikasi di HP</a></li>' : '') +
