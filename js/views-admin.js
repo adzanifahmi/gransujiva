@@ -493,7 +493,18 @@
                     '</div>'
                   : '<span class="badge badge-hold">Belum TTD</span>') +
               '</td>' +
-              '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) + '</td>' +
+              '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) +
+                (function () {
+                  const rawN = String(c.catatan_pengajuan || '');
+                  const mi = rawN.indexOf('||META:');
+                  if (mi === -1) return '';
+                  try {
+                    const mt = JSON.parse(rawN.slice(mi + 7)) || {};
+                    if (Number(mt.nominal_dp) > 0) return '<br><span class="badge badge-hold" style="margin-top:4px">DP User: ' + GS.rp(mt.nominal_dp) + '</span>';
+                  } catch (e) {}
+                  return '';
+                })() +
+              '</td>' +
               '<td><div class="flex gap-xs flex-wrap">' +
                 (c.status_kontrak === 'Pengajuan Offline' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admOpenActivateOfflineModal(\'' + GS.esc(c.id_kontrak) + '\')">⚙ Setting &amp; Aktifkan</button>' : '') +
                 (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
