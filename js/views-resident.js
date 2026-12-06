@@ -652,21 +652,22 @@
       const catatan = document.getElementById('off-catatan').value.trim();
       if (!kamar) return GS.toast('Masukkan nomor kamar yang Anda tempati.', 'warning');
       if (!tgl) return GS.toast('Pilih tanggal mulai masuk.', 'warning');
-      if (!GS.isValidIndoWa(wa)) return GS.toast('Masukkan nomor WhatsApp aktif yang valid (08/628...).', 'warning');
+      const waClean = wa.replace(/[\s\-\(\)]/g, '');
+      if (!/^(0|62|\+62)8[0-9]{8,12}$/.test(waClean)) return GS.toast('Masukkan nomor WhatsApp aktif yang valid (08/628...).', 'warning');
 
       const btn = this;
       btn.disabled = true; btn.textContent = 'Mengirim...';
-      const res = await GS.api('createSurvey', {
-        nama: p.nama_lengkap || 'Penghuni',
+      const res = await GS.api('submitOfflineResident', {
+        no_kamar: kamar,
+        durasi_bulan: Number(durasi) || 1,
+        tgl_mulai: tgl,
+        status_pembayaran: bayar,
         no_wa: wa,
-        no_kamar_minat: 'Kamar ' + kamar + ' (Huni Offline)',
-        tgl_survey: tgl,
-        jam_survey: durasi + ' • ' + bayar,
-        catatan: '[PESAN OFFLINE] Kamar ' + kamar + ' | Durasi: ' + durasi + ' | Masuk: ' + tgl + ' | Status: ' + bayar + (catatan ? (' | Catatan: ' + catatan) : '')
+        catatan: catatan
       });
       if (res && res.success) {
         GS.closeModal();
-        GS.toast('Data huni offline berhasil dikirim ke Admin! Silakan tunggu aktivasi kamar Anda.', 'success');
+        GS.toast(res.message || 'Data huni offline berhasil dikirim ke Admin!', 'success');
         await GS.refreshResident(false);
         GS.renderResidentPortal('booking');
       } else {

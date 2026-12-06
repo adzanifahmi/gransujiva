@@ -363,7 +363,7 @@
   // ==========================================================================
   function renderAdmKontrak_(el, adm) {
     const list = adm.contracts || [];
-    const tabs = ['Aktif', 'Pengajuan Perpanjang', 'Pengajuan Pindah', 'Selesai'];
+    const tabs = ['Aktif', 'Pengajuan Offline', 'Pengajuan Perpanjang', 'Pengajuan Pindah', 'Selesai'];
     const filtered = list.filter(function (c) { return c.status_kontrak === admState.contractTab; });
 
     el.innerHTML =
@@ -399,6 +399,7 @@
               '</td>' +
               '<td style="max-width:220px;font-size:12px">' + GS.esc(String(c.catatan_pengajuan || '-').split('||META:')[0].trim()) + '</td>' +
               '<td><div class="flex gap-xs flex-wrap">' +
+                (c.status_kontrak === 'Pengajuan Offline' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admOpenActivateOfflineModal(\'' + GS.esc(c.id_kontrak) + '\')">⚙ Setting &amp; Aktifkan</button>' : '') +
                 (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditContract(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('edit', 13) + ' Edit Masa Sewa</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(c.no_kamar) + '\',\'' + GS.esc(c.id_kontrak) + '\')">Inventaris</button>' : '') +
@@ -413,6 +414,71 @@
     });
   }
   GS.admSetContractTab = function (t) { admState.contractTab = t; GS.renderAdminPanel('kontrak'); };
+
+  GS.admOpenActivateOfflineModal = function (idKontrak) {
+    const adm = getAdm_();
+    const c = (adm.contracts || []).find(function (x) { return String(x.id_kontrak) === String(idKontrak); });
+    if (!c) return;
+    let meta = {};
+    const rawNote = String(c.catatan_pengajuan || '');
+    const mIdx = rawNote.indexOf('||META:');
+    if (mIdx > -1) { try { meta = JSON.parse(rawNote.slice(mIdx + 7)) || {}; } catch (e) {} }
+    const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
+    const defFlat = (rm && (rm.is_promo_aktif ? rm.harga_promo : rm.harga_asli)) || 1700000;
+    const durasi = Number(meta.durasi_bulan) || 1;
+    const defTotal = defFlat * durasi;
+    const defBayar = meta.status_pembayaran || 'Sudah Lunas';
+
+    GS.openModal(
+      'Setting & Aktifkan Penghuni Lama (' + GS.esc(c.nama_penghuni) + ')',
+      '<form id="form-act-offline">' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Nomor Kamar</label><input id="act-kamar" class="input" required value="' + GS.esc(c.no_kamar) + '"></div>' +
+          '<div class="field"><label>Status Pembayaran</label>' +
+            '<select id="act-bayar" class="select">' +
+              '<option value="Sudah Lunas"' + (defBayar.indexOf('Lunas') !== -1 ? ' selected' : '') + '>Sudah Lunas (Terbitkan Kwitansi Lunas)</option>' +
+              '<option value="Baru DP (Uang Muka)"' + (defBayar.indexOf('Lunas') === -1 ? ' selected' : '') + '>Baru DP (Terbitkan DP Lunas + Sisa Tagihan)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Tanggal Mulai Huni</label><input id="act-mulai" type="date" class="input" required value="' + GS.esc(String(c.tgl_mulai || '').slice(0, 10)) + '"></div>' +
+          '<div class="field"><label>Tanggal Berakhir Sewa</label><input id="act-selesai" type="date" class="input" required value="' + GS.esc(String(c.tgl_selesai || '').slice(0, 10)) + '"></div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Tarif Flat Bulanan (Rp)</label><input id="act-flat" type="number" class="input" required value="' + defFlat + '"></div>' +
+          '<div class="field"><label>Nominal Total Invoice (Rp)</label><input id="act-total" type="number" class="input" required value="' + defTotal + '"></div>' +
+        '</div>' +
+      '</form>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-act-offline">Simpan &amp; Aktifkan Kamar</button>'
+    );
+
+    document.getElementById('btn-act-offline').onclick = async function () {
+      const btn = this;
+      btn.disabled = true; btn.textContent = 'Mengaktifkan...';
+      const res = await GS.api('adminContractAction', {
+        id_kontrak: c.id_kontrak,
+        mode: 'ACTIVATE_OFFLINE',
+        no_kamar: document.getElementById('act-kamar').value.trim(),
+        tgl_mulai: document.getElementById('act-mulai').value,
+        tgl_selesai: document.getElementById('act-selesai').value,
+        harga_flat_bulanan: Number(document.getElementById('act-flat').value) || 0,
+        nominal_total: Number(document.getElementById('act-total').value) || 0,
+        status_pembayaran: document.getElementById('act-bayar').value
+      });
+      if (res && res.success) {
+        GS.closeModal();
+        GS.toast(res.message || 'Kamar berhasil diaktifkan!', 'success');
+        admState.contractTab = 'Aktif';
+        await GS.refreshAdmin(true);
+        GS.refreshPublic(false);
+      } else {
+        btn.disabled = false; btn.textContent = 'Simpan & Aktifkan Kamar';
+        GS.toast((res && res.message) || 'Gagal mengaktifkan kamar.', 'error');
+      }
+    };
+  };
   GS.admViewContract = async function (idKontrak) {
     const adm = getAdm_();
     const k = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
