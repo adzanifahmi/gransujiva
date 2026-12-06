@@ -1007,6 +1007,10 @@
       if (selectedLt === 'all' || String(r.lantai) === String(selectedLt)) selectedRoomsSet[String(r.no_kamar)] = true;
     });
 
+    const curOcc = (getAdm_().users || []).find(function (u) { return String(u.no_kamar_aktif || '') === String(r.no_kamar); });
+    const curContract = (getAdm_().contracts || []).find(function (c) { return String(c.no_kamar) === String(r.no_kamar) && c.status_kontrak !== 'Selesai'; });
+    const initMulai = (curContract && curContract.tgl_mulai) ? String(curContract.tgl_mulai).slice(0, 10) : ((curOcc && curOcc.tgl_mulai_huni) ? String(curOcc.tgl_mulai_huni).slice(0, 10) : new Date().toISOString().slice(0, 10));
+
     GS.openDrawer(
       'Atur Massal Kamar per Tipe',
       '<form id="form-bulk-floor">' +
@@ -1314,6 +1318,10 @@
     const newPhotos = [];
     let pendingUploadJob = Promise.resolve();
 
+    const curOcc = (getAdm_().users || []).find(function (u) { return String(u.no_kamar_aktif || '') === String(r.no_kamar); });
+    const curContract = (getAdm_().contracts || []).find(function (c) { return String(c.no_kamar) === String(r.no_kamar) && c.status_kontrak !== 'Selesai'; });
+    const initMulai = (curContract && curContract.tgl_mulai) ? String(curContract.tgl_mulai).slice(0, 10) : ((curOcc && curOcc.tgl_mulai_huni) ? String(curOcc.tgl_mulai_huni).slice(0, 10) : new Date().toISOString().slice(0, 10));
+
     GS.openDrawer(
       'Kelola Kamar ' + r.no_kamar + ' (' + GS.tipeLantai(r.lantai) + ')',
       '<form id="form-edit-room">' +
@@ -1340,7 +1348,7 @@
           '<div class="field"><label>Ukuran Kamar</label><input id="er-uk" class="input" value="' + GS.esc(r.ukuran) + '"></div>' +
         '</div>' +
         '<div class="form-grid-2">' +
-          '<div class="field"><label>Tanggal Mulai Masuk</label><input id="er-mulai" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '" onchange="GS.syncErDates()"></div>' +
+          '<div class="field"><label>Tanggal Mulai Masuk</label><input id="er-mulai" type="date" class="input" value="' + GS.esc(initMulai) + '" onchange="GS.syncErDates()"></div>' +
           '<div class="field"><label>Durasi &amp; Berakhir (Otomatis)</label>' +
             '<div class="flex gap-xs">' +
               '<select id="er-durasi" class="select" style="width:110px" onchange="GS.syncErDates()"><option value="1">1 Bln</option><option value="3">3 Bln</option><option value="6">6 Bln</option><option value="12">12 Bln</option></select>' +
