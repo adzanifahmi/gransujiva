@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panduan Penghuni Lama — Grand Sujiva Malang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0D3B2E;
+      --primary-dark: #08281F;
+      --gold: #C6A463;
+      --gold-soft: #FBF6EA;
+      --surface: #FAF8F3;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2D9C8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      background: #EFECE4;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.6;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-print {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(13, 59, 46, 0.22);
+    }
+    .btn-print:hover { background: var(--primary-dark); }
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(13, 59, 46, 0.12);
+      border: 1px solid var(--border);
+    }
+    .hero {
+      background: linear-gradient(135deg, #0D3B2E 0%, #145341 100%);
+      color: #fff;
+      padding: 34px 36px 30px;
+      position: relative;
+      border-bottom: 4px solid var(--gold);
+    }
+    .kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 700;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 13.5px;
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 620px;
+    }
+    .content { padding: 28px 36px 34px; }
+    .intro-box {
+      background: var(--gold-soft);
+      border: 1px solid #E8D7B4;
+      border-left: 4px solid var(--gold);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 13px;
+      margin-bottom: 24px;
+      color: #4A3B1E;
+    }
+    .steps { display: flex; flex-direction: column; gap: 16px; }
+    .step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step h2 {
+      margin: 0 0 4px;
+      font-size: 15.5px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .step p { margin: 0; font-size: 13.2px; color: var(--text); }
+    .pill-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 12.8px;
+      color: var(--muted);
+    }
+    .pill-list li { margin-bottom: 3px; }
+    .footer-note {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .sheet { box-shadow: none; border: none; border-radius: 0; max-width: 100%; }
+      .step { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div style="font-size:13px;color:#475569"><strong>Panduan Resmi Penghuni Lama</strong> • Siap Cetak / Simpan PDF</div>
+    <button type="button" class="btn-print" onclick="window.print()">🖨️ Cetak / Simpan sebagai PDF</button>
+  </div>
+
+  <article class="sheet">
+    <header class="hero">
+      <div class="kicker">GRAND SUJIVA • KOS PUTRI EKSKLUSIF MALANG</div>
+      <h1>Panduan Integrasi Akun Penghuni Lama</h1>
+      <p>Khusus bagi warga Grand Sujiva yang sudah menempati kamar sebelum integrasi ke sistem Website &amp; Portal Penghuni.</p>
+    </header>
+
+    <div class="content">
+      <div class="intro-box">
+        <strong>Selamat datang di Portal Digital Grand Sujiva!</strong> Ikuti 5 langkah singkat berikut agar data kamar, masa sewa, E-Kontrak, dan tagihan Anda terhubung otomatis ke akun Anda.
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h2>Buat Akun Baru di Website</h2>
+            <p>Buka website resmi <strong>gransujiva.vercel.app</strong>, lalu klik tombol <strong>Masuk / Daftar</strong> dan pilih tab <strong>Daftar</strong>. Isi data berikut:</p>
+            <ul class="pill-list">
+              <li><strong>Nama Lengkap</strong> (sesuai identitas/KTP)</li>
+              <li><strong>Username</strong> (tanpa spasi, mudah diingat)</li>
+              <li><strong>Password</strong> (kata sandi akun Anda)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h2>Masuk ke Portal Penghuni</h2>
+            <p>Setelah berhasil membuat akun dan masuk, tampilan awal akan otomatis mengarah ke halaman <strong>Jadwal Survey</strong>. Silakan klik tombol <strong>Portal Penghuni</strong> di <strong>pojok kanan atas</strong> layar.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h2>Wajib Mengisi Identitas</h2>
+            <p>Di dalam Portal Penghuni, buka menu <strong>Profil &amp; Verifikasi e-KTP</strong> untuk melengkapi data diri dan mengunggah foto <strong>e-KTP</strong> Anda agar akun terverifikasi.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">4</div>
+          <div>
+            <h2>Isi Form "Pesan Secara Offline"</h2>
+            <p>Buka menu <strong>Booking &amp; Survey Saya</strong>, lalu klik tombol <strong>📝 Pesan Secara Offline</strong> dan isi data singkat hunian Anda:</p>
+            <ul class="pill-list">
+              <li><strong>Nomor kamar</strong> yang sedang ditempati (contoh: 101 / 205)</li>
+              <li><strong>Durasi sewa</strong> (berapa bulan)</li>
+              <li><strong>Tanggal mulai masuk</strong> kamar</li>
+              <li><strong>Status pembayaran</strong> (Sudah Lunas atau Baru DP)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">5</div>
+          <div>
+            <h2>Aktivasi oleh Admin &amp; Cek Portal Anda</h2>
+            <p>Data yang Anda kirim akan langsung diproses dan disettingkan oleh <strong>Admin Grand Sujiva</strong>. Setelah aktif, Anda dapat mengecek status kamar, E-Kontrak Digital, serta riwayat tagihan langsung dari Portal Penghuni.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <div><strong>Grand Sujiva Malang</strong> • Jl. Indah Dieng D No. 6, Malang</div>
+        <div>Website: <strong>gransujiva.vercel.app</strong></div>
+      </div>
+    </div>
+  </article>
+</body>
+</html>

@@ -585,7 +585,13 @@
             }).join('') + '</div>') +
       '</div></div>' +
       '<div class="card"><div class="card-body">' +
-        '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm"><h3 style="margin:0;font-size:16px">Jadwal Survey Saya</h3><a href="#/survey" class="btn btn-outline-primary btn-sm">+ Jadwalkan Survey</a></div>' +
+        '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+          '<h3 style="margin:0;font-size:16px">Jadwal Survey &amp; Lapor Huni Offline</h3>' +
+          '<div class="flex gap-xs flex-wrap">' +
+            '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openOfflineBookingModal()">📝 Pesan Secara Offline</button>' +
+            '<a href="#/survey" class="btn btn-outline-primary btn-sm">+ Jadwalkan Survey</a>' +
+          '</div>' +
+        '</div>' +
         (!srvs.length ? '<p class="text-muted">Belum ada jadwal survey.</p>'
           : '<div style="display:flex;flex-direction:column;gap:10px">' +
             srvs.map(function (s) {
@@ -600,6 +606,75 @@
       '</div></div>';
     renderResidentShell_('booking', body);
   }
+
+  GS.openOfflineBookingModal = function () {
+    const rd = getRes_();
+    const p = rd.profile || {};
+    GS.openModal(
+      'Pesan Secara Offline (Penghuni Lama)',
+      '<form id="form-offline-booking">' +
+        '<div style="background:linear-gradient(135deg,#ECFDF5,#FEF9E7);border:1px solid var(--primary);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#0D3B2E;margin-bottom:12px">' +
+          'Khusus bagi Anda yang <strong>sudah menempati kamar lebih dulu</strong> sebelum integrasi ke website Grand Sujiva. Data ini akan disinkronkan oleh Admin.' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Nomor Kamar yang Ditempati</label><input id="off-kamar" class="input" required maxlength="10" placeholder="Misal: 101 / 205"></div>' +
+          '<div class="field"><label>Durasi Sewa (Berapa Bulan)</label>' +
+            '<select id="off-durasi" class="select">' +
+              '<option value="1 Bulan">1 Bulan</option>' +
+              '<option value="3 Bulan">3 Bulan</option>' +
+              '<option value="6 Bulan">6 Bulan</option>' +
+              '<option value="12 Bulan">12 Bulan (1 Tahun)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-grid-2">' +
+          '<div class="field"><label>Tanggal Mulai Masuk</label><input id="off-tgl" type="date" class="input" required value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+          '<div class="field"><label>Status Pembayaran</label>' +
+            '<select id="off-bayar" class="select">' +
+              '<option value="Sudah Lunas">Sudah Lunas</option>' +
+              '<option value="Baru DP (Uang Muka)">Baru DP (Uang Muka)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field"><label>Nomor WhatsApp Aktif</label><input id="off-wa" class="input" required placeholder="08xxxxxxxxxx" value="' + GS.esc(p.no_wa || '') + '"></div>' +
+        '<div class="field" style="margin-bottom:0"><label>Catatan Tambahan (Opsional)</label><textarea id="off-catatan" class="textarea" rows="2" placeholder="Misal: sudah bayar via transfer / tunai ke pengelola..."></textarea></div>' +
+      '</form>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-save-offline">Kirim Data ke Admin</button>'
+    );
+
+    document.getElementById('btn-save-offline').onclick = async function () {
+      const kamar = document.getElementById('off-kamar').value.trim();
+      const durasi = document.getElementById('off-durasi').value;
+      const tgl = document.getElementById('off-tgl').value;
+      const bayar = document.getElementById('off-bayar').value;
+      const wa = document.getElementById('off-wa').value.trim();
+      const catatan = document.getElementById('off-catatan').value.trim();
+      if (!kamar) return GS.toast('Masukkan nomor kamar yang Anda tempati.', 'warning');
+      if (!tgl) return GS.toast('Pilih tanggal mulai masuk.', 'warning');
+      if (!GS.isValidIndoWa(wa)) return GS.toast('Masukkan nomor WhatsApp aktif yang valid (08/628...).', 'warning');
+
+      const btn = this;
+      btn.disabled = true; btn.textContent = 'Mengirim...';
+      const res = await GS.api('createSurvey', {
+        nama: p.nama_lengkap || 'Penghuni',
+        no_wa: wa,
+        no_kamar_minat: 'Kamar ' + kamar + ' (Huni Offline)',
+        tgl_survey: tgl,
+        jam_survey: durasi + ' • ' + bayar,
+        catatan: '[PESAN OFFLINE] Kamar ' + kamar + ' | Durasi: ' + durasi + ' | Masuk: ' + tgl + ' | Status: ' + bayar + (catatan ? (' | Catatan: ' + catatan) : '')
+      });
+      if (res && res.success) {
+        GS.closeModal();
+        GS.toast('Data huni offline berhasil dikirim ke Admin! Silakan tunggu aktivasi kamar Anda.', 'success');
+        await GS.refreshResident(false);
+        GS.renderResidentPortal('booking');
+      } else {
+        btn.disabled = false; btn.textContent = 'Kirim Data ke Admin';
+        GS.toast((res && res.message) || 'Gagal mengirim data.', 'error');
+      }
+    };
+  };
 
   GS.openUploadDpModal = function (idBooking) {
     GS.openModal(
