@@ -556,9 +556,14 @@
           };
         case 'createReview': {
           db.reviews = db.reviews || [];
-          const rv = { id_ulasan: 'ULS-' + Math.floor(100 + Math.random() * 900), id_user: me ? me.id_user : 'USR-001', nama: data.nama, asal: data.asal, rating: Number(data.rating) || 5, kesan: data.kesan, is_aktif: true, created_at: new Date().toISOString() };
+          const uid = me ? me.id_user : 'USR-001';
+          const myCount = db.reviews.filter(function (x) { return String(x.id_user || '') === String(uid); }).length;
+          if (myCount >= 2) {
+            return { success: false, message: 'Batas maksimal tercapai! Setiap akun hanya dapat mengisi ulasan maksimal 2 kali.' };
+          }
+          const rv = { id_ulasan: 'ULS-' + Math.floor(100 + Math.random() * 900), id_user: uid, nama: data.nama, asal: data.asal, rating: Number(data.rating) || 5, kesan: data.kesan, is_aktif: true, created_at: new Date().toISOString() };
           db.reviews.unshift(rv); saveDemo_(db);
-          return { success: true, message: 'Terima kasih! Ulasan Anda sudah tampil di beranda Grand Sujiva.', data: rv };
+          return { success: true, message: 'Terima kasih! Ulasan Anda sudah tampil di beranda Grand Sujiva.', data: Object.assign({}, rv, { my_review_count: myCount + 1 }), my_review_count: myCount + 1 };
         }
         case 'adminReviewAction': {
           db.reviews = db.reviews || [];
@@ -959,6 +964,7 @@
         complaints: db.complaints.filter(function (c) { return c.id_user === u.id_user; }),
         feedbacks: (db.feedbacks || []).filter(function (f) { return f.id_user === u.id_user; }),
         pengumuman: db.announcements.filter(function (a) { return a.is_aktif; }),
+        my_review_count: (db.reviews || []).filter(function (r) { return String(r.id_user || '') === String(u.id_user || ''); }).length,
         settings: db.settings
       };
     }

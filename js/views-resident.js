@@ -24,6 +24,13 @@
     return !!(k && k.status_kontrak !== 'Selesai');
   }
 
+  function getResReviewCount_(rd) {
+    if (rd && typeof rd.my_review_count === 'number') return rd.my_review_count;
+    const uid = (rd && rd.profile && rd.profile.id_user) || '';
+    if (typeof GS.getMyReviewCount === 'function') return GS.getMyReviewCount(uid);
+    return 0;
+  }
+
   function needsMandatorySign_(rd) {
     const p = (rd && rd.profile) || {};
     if (p.role === 'Admin') return false;
@@ -225,6 +232,17 @@
           '</div>'
         : '') +
 
+      // Wajib Isi Ulasan saat Kamar Aktif (minimal 1x, maksimal 2x per akun)
+      ((k && getResReviewCount_(rd) === 0)
+        ? '<div style="background:linear-gradient(135deg,#FEF9E7,#ECFDF5);border:2px solid #D97706;border-radius:14px;padding:15px 18px;margin-top:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
+            '<div style="font-size:13.5px;color:#0D3B2E">' +
+              '<strong style="font-size:15px;color:#92400E">★ Wajib Isi Ulasan — Kamar ' + GS.esc(k.no_kamar) + ' Sudah Aktif!</strong><br>' +
+              'Selamat atas kamar aktif Anda! Silakan isi ulasan pengalaman Anda di Grand Sujiva (kuota maksimal 2x per akun).' +
+            '</div>' +
+            '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal({mandatory:true})">★ Isi Ulasan Sekarang</button>' +
+          '</div>'
+        : '') +
+
       // Pengumuman (auto-rotate jika > 1 pengumuman)
       ((rd.pengumuman && rd.pengumuman.length)
         ? '<div class="notice-strip mt-md" id="res-ann-box">' +
@@ -235,10 +253,14 @@
               (rd.pengumuman.length > 1
                 ? '<div class="notice-dots" id="res-ann-dots">' + rd.pengumuman.map(function (_, i) { return '<button type="button" class="notice-dot' + (i === 0 ? ' active' : '') + '" data-rann-idx="' + i + '" aria-label="Pengumuman ' + (i + 1) + '"></button>'; }).join('') + '</div>'
                 : '') +
-              (k ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan</button>' : '') +
+              (k ? (getResReviewCount_(rd) >= 2
+                ? '<span class="badge badge-avail">✓ Ulasan Lengkap (2/2)</span>'
+                : '<button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan (' + getResReviewCount_(rd) + '/2)</button>') : '') +
             '</div>' +
           '</div>'
-        : (k ? '<div class="notice-strip mt-md" style="background:#fff;border-color:var(--outline)"><div class="notice-strip-sub">Punya pengalaman berkesan tinggal di Grand Sujiva? Bagikan ulasan Anda!</div><button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan</button></div>' : '')) +
+        : (k ? (getResReviewCount_(rd) >= 2
+            ? '<div class="notice-strip mt-md" style="background:#fff;border-color:var(--outline)"><div class="notice-strip-sub">Terima kasih! Kuota ulasan Anda sudah lengkap (2/2).</div><span class="badge badge-avail">✓ Ulasan Lengkap (2/2)</span></div>'
+            : '<div class="notice-strip mt-md" style="background:#fff;border-color:var(--outline)"><div class="notice-strip-sub">Punya pengalaman berkesan tinggal di Grand Sujiva? Bagikan ulasan Anda!</div><button type="button" class="btn btn-gold btn-sm" onclick="GS.openWriteReviewModal()">★ Tulis Ulasan (' + getResReviewCount_(rd) + '/2)</button></div>') : '')) +
 
       // E-Kontrak & Persetujuan Tata Tertib Digital
       '<div class="card mt-lg" id="card-econtract"' + (needsMandatorySign_(rd) ? ' style="border:2px solid var(--primary);box-shadow:0 8px 28px rgba(13,59,46,0.14)"' : '') + '><div class="card-body">' +
@@ -319,6 +341,13 @@
         const ec = document.getElementById('card-econtract');
         if (ec) ec.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 180);
+    } else if (k && getResReviewCount_(rd) === 0 && !GS._mandatoryRevAutoPrompted) {
+      GS._mandatoryRevAutoPrompted = true;
+      setTimeout(function () {
+        if (!document.getElementById('gs-modal-bg') && typeof GS.openWriteReviewModal === 'function') {
+          GS.openWriteReviewModal({ mandatory: true });
+        }
+      }, 320);
     }
 
     if (k && !k.setuju_tatib_at) {
@@ -340,7 +369,10 @@
         if (res.success) {
           if (res.data && res.data.qr_sig) k.qr_sig = res.data.qr_sig;
           GS.toast(res.message, 'success');
-          GS.refreshResident(false);
+          await GS.refreshResident(false);
+          if (getResReviewCount_(getRes_()) === 0 && typeof GS.openWriteReviewModal === 'function') {
+            GS.openWriteReviewModal({ mandatory: true });
+          }
         } else {
           GS.toast(res.message, 'error');
           GS.refreshResident(true);

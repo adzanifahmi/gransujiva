@@ -738,18 +738,49 @@
     }
   };
 
-  GS.openWriteReviewModal = function () {
+  GS.getMyReviewCount = function (uid) {
+    const rd = GS.state && GS.state.residentData;
+    if (rd && typeof rd.my_review_count === 'number') return rd.my_review_count;
+    const id = uid || (GS.Store.getAuth() && GS.Store.getAuth().user && GS.Store.getAuth().user.id_user) || '';
+    if (!id) return 0;
+    try { return Math.max(0, Number(localStorage.getItem('gs_my_rev_cnt_' + id) || 0) || 0); } catch (e) { return 0; }
+  };
+
+  function setMyReviewCount_(uid, cnt) {
+    const val = Math.max(0, Number(cnt) || 0);
+    if (GS.state && GS.state.residentData) GS.state.residentData.my_review_count = val;
+    if (uid) {
+      try { localStorage.setItem('gs_my_rev_cnt_' + uid, String(val)); } catch (e) {}
+    }
+  }
+
+  GS.openWriteReviewModal = function (opts) {
+    opts = opts || {};
+    const mandatory = !!opts.mandatory;
     const auth = GS.Store.getAuth();
     if (!auth || !auth.user) {
       GS.toast('Silakan masuk terlebih dahulu untuk menulis ulasan.', 'warning');
       location.hash = '#/masuk';
       return;
     }
+    const uid = auth.user.id_user || '';
+    const usedCount = GS.getMyReviewCount(uid);
+    if (usedCount >= 2) {
+      GS.toast('Kuota ulasan Anda sudah habis (maksimal 2 kali per akun). Terima kasih!', 'info');
+      return;
+    }
+    const remaining = Math.max(1, 2 - usedCount);
     let pickedRating = 5;
     const isCalonDef = auth.user.role === 'Calon' || !auth.user.no_kamar_aktif;
     GS.openModal(
-      'Tulis Ulasan Warga Grand Sujiva',
+      mandatory ? 'Wajib Isi Ulasan — Kamar Aktif!' : 'Tulis Ulasan Warga Grand Sujiva',
       '<form id="form-pub-review">' +
+        (mandatory
+          ? '<div style="background:linear-gradient(135deg,#ECFDF5,#FEF9E7);border:1.5px solid var(--primary);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#0D3B2E">' +
+              '<strong>🌟 Selamat! Kamar Anda Telah Aktif</strong><br>' +
+              'Anda wajib mengisi ulasan pengalaman di Grand Sujiva terlebih dahulu. (Maksimal <strong>2x</strong> per akun • tersisa <strong>' + remaining + 'x</strong>)' +
+            '</div>'
+          : '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Kuota ulasan akun Anda: <strong>' + usedCount + '/2</strong> (tersisa <strong>' + remaining + 'x</strong> lagi).</div>') +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Nama Anda</label><input id="rv-nama" class="input" required maxlength="80" value="' + GS.esc(auth.user.nama_lengkap || '') + '"></div>' +
           '<div class="field"><label>Asal / Kampus / Kota</label><input id="rv-asal" class="input" required maxlength="80" placeholder="Misal: Mahasiswi UB • Surabaya"></div>' +
@@ -775,9 +806,17 @@
           '</div>' +
         '</div>' +
       '</form>',
-      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
-      '<button type="button" class="btn btn-primary" id="btn-rv-send">★ Kirim Ulasan</button>'
+      (mandatory ? '' : '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>') +
+      '<button type="button" class="btn btn-primary" id="btn-rv-send">' + (mandatory ? '★ Kirim Ulasan &amp; Lanjutkan' : '★ Kirim Ulasan') + '</button>'
     );
+
+    if (mandatory) {
+      const xBtn = document.getElementById('gs-modal-x');
+      const bgEl = document.getElementById('gs-modal-bg');
+      const warnMandatory_ = function () { GS.toast('Kamar Anda telah aktif — silakan isi & kirim ulasan terlebih dahulu.', 'warning'); };
+      if (xBtn) xBtn.style.display = 'none';
+      if (bgEl) bgEl.onclick = function (e) { if (e.target.id === 'gs-modal-bg') warnMandatory_(); };
+    }
 
     const lblMap = { 1: '1 / 5 — Kurang', 2: '2 / 5 — Cukup', 3: '3 / 5 — Baik', 4: '4 / 5 — Memuaskan', 5: '5 / 5 — Sangat Memuaskan' };
     const paintStars_ = function () {
@@ -840,8 +879,10 @@
       const tempRev = { id_ulasan: 'ULS-' + Date.now(), nama: nama, asal: asal, rating: pickedRating, kesan: kesan, created_at: new Date().toISOString() };
       pub.reviews = [tempRev].concat(pub.reviews || []);
       GS.Store.set('public_boot', pub);
+      setMyReviewCount_(uid, usedCount + 1);
       GS.closeModal();
       if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
+      else if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal();
 
       let opened = null;
       try { opened = window.open(mapsUrl, '_blank', 'noopener'); } catch (e) {}
@@ -852,7 +893,16 @@
           const pNow = getPub_();
           pNow.reviews = (pNow.reviews || []).map(function (r) { return r.id_ulasan === tempRev.id_ulasan ? res.data : r; });
           GS.Store.set('public_boot', pNow);
+          const srvCnt = res.data.my_review_count !== undefined ? res.data.my_review_count : res.my_review_count;
+          if (srvCnt !== undefined) setMyReviewCount_(uid, srvCnt);
+          if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal();
         } else if (res && !res.success) {
+          const pNow = getPub_();
+          pNow.reviews = (pNow.reviews || []).filter(function (r) { return r.id_ulasan !== tempRev.id_ulasan; });
+          GS.Store.set('public_boot', pNow);
+          if (String(res.message || '').indexOf('maksimal 2 kali') !== -1) setMyReviewCount_(uid, 2);
+          else setMyReviewCount_(uid, usedCount);
+          if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal();
           GS.toast(res.message || 'Gagal menyimpan ulasan ke server.', 'error');
         }
       });
