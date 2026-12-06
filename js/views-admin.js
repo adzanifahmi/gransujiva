@@ -1229,8 +1229,9 @@
         '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px;margin-bottom:12px">' +
           '<div style="font-size:11.5px;font-weight:700;color:var(--primary);margin-bottom:6px">Tindakan Cepat Manual (Kamar ' + GS.esc(r.no_kamar) + ')</div>' +
           '<div class="flex gap-xs flex-wrap">' +
-            '<button type="button" class="btn btn-outline-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Kosong\';}document.getElementById(\'btn-save-er\').click()">🔓 Kosongkan Kamar</button>' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Terisi\';}document.getElementById(\'btn-save-er\').click()">🔑 Jadikan Terisi</button>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Kosong\';}document.getElementById(\'btn-save-er\').click()">🔓 Kosongkan</button>' +
+            '<button type="button" class="btn btn-gold btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Dipesan\';}document.getElementById(\'btn-save-er\').click()">📌 Dipesan</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="var el=document.getElementById(\'er-st\');if(el){el.value=\'Terisi\';}document.getElementById(\'btn-save-er\').click()">🔑 Terisi</button>' +
             (r.status === 'Dipesan' ? '<a href="#/admin/booking" onclick="GS.closeDrawer()" class="btn btn-gold btn-sm">📋 Verifikasi Booking →</a>' : '') +
           '</div>' +
         '</div>' +
