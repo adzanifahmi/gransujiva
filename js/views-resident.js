@@ -1294,12 +1294,24 @@
                   '<div id="rn-room-picked" style="background:var(--surface);border:1.5px solid var(--primary);border-radius:10px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"></div>' +
                   '<span class="field-hint">Kamar lama akan otomatis dilepas dan dialihkan ke kamar baru setelah perpanjangan disetujui Admin.</span>' +
                 '</div>' +
-                '<div class="field"><label>Pilih Paket Perpanjangan</label><select id="rn-pkt" class="select">' +
-                  pakets.map(function (p) {
-                    const pr = calcPaketPrice_(p);
-                    return '<option value="' + GS.esc(p.id_paket) + '">' + GS.esc(pr.nama) + ' — ' + GS.rp(pr.hargaSetelahPromo) + (pr.effFlat > 0 ? ' (Harga Flat)' : '') + '</option>';
-                  }).join('') +
-                '</select></div>' +
+                '<div class="field"><label>Pilih Paket Perpanjangan</label>' +
+                  (function () {
+                    const has1B = pakets.some(function (p) { return Number(p.durasi_bulan) === 1; });
+                    const listPkt = has1B ? pakets : [{ id_paket: 'PKT-1B', nama_paket: 'Sewa 1 Bulan', durasi_bulan: 1, harga_asli: 1700000, harga_promo: 1700000, is_aktif: true }].concat(pakets);
+                    const defId = (listPkt[0] && listPkt[0].id_paket) || 'PKT-1B';
+                    return '<input type="hidden" id="rn-pkt" value="' + GS.esc(defId) + '">' +
+                      '<div id="rn-pkt-btns" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">' +
+                        listPkt.map(function (p, idx) {
+                          const pr = calcPaketPrice_(p);
+                          const active = idx === 0;
+                          return '<button type="button" class="rn-pkt-btn" data-pkt-id="' + GS.esc(p.id_paket) + '" style="text-align:left;padding:11px 13px;border-radius:12px;cursor:pointer;transition:all .15s;border:1.5px solid ' + (active ? '#0D3B2E' : 'var(--outline)') + ';background:' + (active ? '#0D3B2E' : '#fff') + ';color:' + (active ? '#fff' : 'var(--dark)') + '">' +
+                            '<div style="font-weight:700;font-size:13.5px">' + GS.esc(pr.nama) + '</div>' +
+                            '<div style="font-size:12.5px;margin-top:2px;opacity:' + (active ? '0.92' : '0.8') + '">' + GS.rp(pr.hargaSetelahPromo) + (pr.effFlat > 0 ? ' • Flat' : '') + '</div>' +
+                          '</button>';
+                        }).join('') +
+                      '</div>';
+                  })() +
+                '</div>' +
                 '<div class="field">' +
                   '<label>Kode Voucher Promo <span class="text-muted" style="font-weight:400">(Opsional)</span></label>' +
                   '<div class="flex gap-xs">' +
@@ -1328,6 +1340,19 @@
     const fR = document.getElementById('form-renew');
     if (fR && k) {
       const pktEl = document.getElementById('rn-pkt');
+      document.querySelectorAll('.rn-pkt-btn').forEach(function (btn) {
+        btn.onclick = function () {
+          const id = btn.getAttribute('data-pkt-id');
+          if (pktEl) pktEl.value = id;
+          document.querySelectorAll('.rn-pkt-btn').forEach(function (b) {
+            const on = b.getAttribute('data-pkt-id') === id;
+            b.style.borderColor = on ? '#0D3B2E' : 'var(--outline)';
+            b.style.background = on ? '#0D3B2E' : '#fff';
+            b.style.color = on ? '#fff' : 'var(--dark)';
+          });
+          if (pktEl && typeof pktEl.onchange === 'function') pktEl.onchange();
+        };
+      });
       const vcEl = document.getElementById('rn-vc');
       const vcMsgEl = document.getElementById('rn-vc-msg');
       const sumEl = document.getElementById('rn-summary');
