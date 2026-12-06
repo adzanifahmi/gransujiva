@@ -73,7 +73,7 @@
               const isSignLocked = mustSign && m.id !== 'beranda';
               const isRoomLocked = !locked && !mustSign && noRoom && (m.id === 'keluhan' || m.id === 'masukan');
               const isItemLocked = (locked && m.id !== 'profil' && m.id !== 'booking') || isSignLocked || isRoomLocked;
-              return '<button type="button" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
+              return '<button type="button" data-tour="menu-' + m.id + '" class="nav-item ' + (activeTab === m.id ? 'active' : '') + '" ' +
                 (isSignLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib tanda tangan E-Kontrak terlebih dahulu" onclick="GS.toast(\'Pelunasan Anda sudah diverifikasi Admin! Silakan tanda tangani E-Kontrak terlebih dahulu untuk membuka semua menu.\',\'warning\')"'
                 : isRoomLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Tersedia setelah Anda memiliki kamar aktif" onclick="GS.toast(\'Menu ' + m.label + ' hanya tersedia bagi penghuni yang memiliki kamar aktif.\',\'warning\')"'
                 : isItemLocked ? 'style="opacity:0.5;cursor:not-allowed" title="Wajib verifikasi foto e-KTP terlebih dahulu" onclick="GS.toast(\'Menu ini terbuka setelah Anda mengunggah foto e-KTP asli di menu Profil. Jadwal Survey sudah bisa langsung digunakan!\',\'warning\')"'
@@ -83,10 +83,10 @@
               '</button>';
             }).join('') +
             '<div style="border-top:1px solid var(--outline);margin:12px 0"></div>' +
-            '<button type="button" class="nav-item" onclick="location.hash=\'#/\'">' +
+            '<button type="button" data-tour="menu-katalog" class="nav-item" onclick="location.hash=\'#/\'">' +
               '<span class="nav-item-left">' + GS.icon('building', 16) + '<span>Lihat Katalog 42 Kamar</span></span>' +
             '</button>' +
-            '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);GS.startTour(true)">' +
+            '<button type="button" class="nav-item" onclick="GS.toggleSidebar(false);if(location.hash!==\'#/penghuni/beranda\'&&location.hash!==\'#/penghuni\'){location.hash=\'#/penghuni/beranda\';setTimeout(function(){GS.startTour(true);},350);}else{GS.startTour(true);}">' +
               '<span class="nav-item-left"><span>🧭</span><span>Tur Panduan</span></span>' +
             '</button>' +
             (!GS.isStandaloneApp()
@@ -110,7 +110,7 @@
                 '<div class="topbar-sub">' + (locked ? 'Siap Survey • Unggah e-KTP untuk Booking' : (u.no_kamar_aktif ? ('Kamar ' + GS.esc(u.no_kamar_aktif) + ' • Penghuni Aktif') : 'Calon Penghuni Terverifikasi')) + '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="topbar-actions">' +
+            '<div class="topbar-actions" data-tour="topbar-actions">' +
               (locked ? '<span class="badge badge-hold">' + GS.icon('calendar', 12) + ' Siap Survey (Booking: e-KTP)</span>' : (u.no_kamar_aktif ? '<span class="badge badge-avail">' + GS.icon('key', 12) + ' Kamar ' + GS.esc(u.no_kamar_aktif) + '</span>' : '<span class="badge badge-avail">' + GS.icon('check', 12) + ' e-KTP Terverifikasi</span>')) +
               '<a href="https://wa.me/6281333665524?text=' + encodeURIComponent('Halo Bu Ella, saya ' + (u.nama_lengkap || 'Penghuni') + (u.no_kamar_aktif ? (' (Kamar ' + u.no_kamar_aktif + ')') : '') + ' dari Grand Sujiva, izin bertanya...') + '" target="_blank" rel="noopener" class="btn btn-sm" style="background:#16A34A;color:#fff;border-color:#16A34A" title="Chat WhatsApp Bu Ella (Ibu Kos Grand Sujiva)">' + GS.icon('phone', 14) + ' WA Bu Ella</a>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="GS.openBiometricModal()">' + GS.icon('fingerprint', 14) + ' Face ID</button>' +
@@ -188,7 +188,7 @@
     const waManajemen = (rd.settings && rd.settings.WA_ADMIN) || (GS.state.publicData && GS.state.publicData.settings && GS.state.publicData.settings.WA_ADMIN) || '6281234567890';
 
     const body =
-      '<div class="kpi-grid kpi-grid-3">' +
+      '<div class="kpi-grid kpi-grid-3" data-tour="res-kpi">' +
         '<div class="kpi-card kpi-navy">' +
           '<div class="kpi-label">UNIT KAMAR AKTIF</div>' +
           '<div class="kpi-val">' + (rd.profile.no_kamar_aktif ? ('Kamar ' + GS.esc(rd.profile.no_kamar_aktif)) : 'Belum Ada') + '</div>' +

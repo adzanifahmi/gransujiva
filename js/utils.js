@@ -1909,69 +1909,237 @@ window.GS = window.GS || {};
   };
 
   // ============================================================================
-  // TUR PANDUAN INTERAKTIF (6 LANGKAH)
+  // TUR PANDUAN SPOTLIGHT INTERAKTIF (10 LANGKAH — MENYOROT TIAP BAGIAN)
   // ============================================================================
   GS.startTour = function (force) {
     if (!force) {
-      try { if (localStorage.getItem('gs_tour_done_v1') === '1') return; } catch (e) {}
+      try { if (localStorage.getItem('gs_tour_done_v2') === '1') return; } catch (e) {}
     }
-    if (document.getElementById('gs-tour-overlay')) return;
+    if (document.getElementById('gs-tour-root')) return;
 
-    const steps = [
+    const userName = (GS.state && GS.state.auth && GS.state.auth.user && GS.state.auth.user.nama_lengkap)
+      ? String(GS.state.auth.user.nama_lengkap).trim().split(/\s+/)[0]
+      : 'Penghuni';
+
+    const rawSteps = [
       {
-        title: 'Selamat datang di Grand Sujiva! 👋',
-        desc: 'Ikuti tur singkat (±1 menit) untuk mengenal fitur utama portal kos putri eksklusif ini. Anda bisa melewatinya kapan saja.'
+        selector: null,
+        title: 'Selamat datang, ' + userName + '! 👋',
+        desc: 'Ikuti tur singkat (±1 menit) untuk mengenal letak & fungsi setiap menu di Portal Grand Sujiva. Kami akan menyorot tiap bagiannya langsung di layar Anda.'
       },
       {
-        title: '1. Katalog 42 Kamar Real-Time 🏠',
-        desc: 'Lihat ketersediaan 42 unit kamar (Kosong, Dipesan, Terisi) beserta tipe, ukuran, fasilitas, foto, dan harga promo secara langsung.'
+        selector: '[data-tour="res-kpi"]',
+        title: 'Ringkasan Hunian Anda 🏠',
+        desc: 'Di sini tampil 3 info terpenting secara real-time: nomor kamar aktif, sisa masa sewa & kontrak berjalan, serta total tagihan yang belum lunas.'
       },
       {
-        title: '2. Booking Online & Jadwal Survey 📅',
-        desc: 'Ajukan jadwal survey lokasi terlebih dahulu atau langsung kunci kamar pilihan Anda secara online dari katalog.'
+        selector: '#card-econtract',
+        title: 'E-Kontrak & Tata Tertib Digital 📝',
+        desc: 'Setelah booking atau pengajuan disetujui Admin, baca tata tertib dan bubuhkan tanda tangan digital di kotak ini untuk membuka seluruh menu portal.'
       },
       {
-        title: '3. Verifikasi e-KTP Aman (AI) 🪪',
-        desc: 'Demi keamanan hunian putri, calon penghuni wajib mengunggah foto e-KTP asli untuk verifikasi otomatis sebelum transaksi.'
+        selector: '[data-tour="menu-tagihan"]',
+        inSidebar: true,
+        title: 'Tagihan & Kwitansi QR 🧾',
+        desc: 'Cek tagihan sewa bulanan, pelunasan DP, atau cicilan Anda di sini. Anda bisa langsung unggah bukti transfer dan mengunduh kwitansi resmi ber-QR.'
       },
       {
-        title: '4. E-Kontrak Digital 📝',
-        desc: 'Setelah booking atau pengajuan disetujui Admin, Anda dapat membaca tata tertib dan menandatangani E-Kontrak langsung di layar.'
+        selector: '[data-tour="menu-booking"]',
+        inSidebar: true,
+        title: 'Booking & Survey Saya 📅',
+        desc: 'Pantau seluruh riwayat pengajuan jadwal survey lokasi, pesanan kamar online, hingga pengajuan penghuni lama (offline) dalam satu tempat.'
       },
       {
-        title: '5. Tagihan & Kwitansi QR Resmi 🧾',
-        desc: 'Pantau tagihan bulanan atau pelunasan DP, unggah bukti transfer, dan unduh kwitansi resmi ber-QR kapan saja.'
+        selector: '[data-tour="menu-profil"]',
+        inSidebar: true,
+        title: 'Profil & Verifikasi e-KTP 🪪',
+        desc: 'Lengkapi foto profil, unggah e-KTP asli (otomatis dipindai AI untuk keamanan kos putri), kontak darurat wali, dan data kendaraan Anda di menu ini.'
+      },
+      {
+        selector: '[data-tour="menu-keluhan"]',
+        inSidebar: true,
+        title: 'Keluhan Fasilitas & Masukan 🔧',
+        desc: 'Ada kendala AC, WiFi, atau air di kamar? Laporkan langsung lewat menu Keluhan Fasilitas atau kirim saran lewat Masukan Pengembangan.'
+      },
+      {
+        selector: '[data-tour="menu-perpanjangan"]',
+        inSidebar: true,
+        title: 'Perpanjang Sewa / Check-out 🔄',
+        desc: 'Menjelang masa sewa berakhir, ajukan perpanjangan kamar (tarif flat tetap) atau konfirmasi rencana pindah (check-out) secara praktis di sini.'
+      },
+      {
+        selector: '[data-tour="menu-katalog"]',
+        inSidebar: true,
+        title: 'Lihat Katalog 42 Kamar 🏢',
+        desc: 'Klik menu ini kapan saja untuk melihat denah & ketersediaan 42 kamar Grand Sujiva (Tipe A, B, C), foto tiap kamar, dan promo terbaru.'
+      },
+      {
+        selector: '[data-tour="topbar-actions"]',
+        title: 'Aksi Cepat & Keamanan Akun 🔐',
+        desc: 'Gunakan tombol di pojok kanan atas untuk chat WhatsApp langsung ke Bu Ella, mengaktifkan login cepat Face ID / Sidik Jari, ubah sandi, atau segarkan data.'
       }
     ];
 
-    let idx = 0;
-    const overlay = document.createElement('div');
-    overlay.id = 'gs-tour-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(13,59,46,0.55);backdrop-filter:blur(3px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+    // Saring hanya langkah yang cocok (langkah intro selalu masuk; langkah ber-selector masuk jika ada di DOM atau berada di sidebar)
+    const steps = rawSteps.filter(function (s) {
+      if (!s.selector) return true;
+      return !!document.querySelector(s.selector);
+    });
+    if (!steps.length) return;
 
+    let idx = 0;
+    const root = document.createElement('div');
+    root.id = 'gs-tour-root';
+    root.style.cssText = 'position:fixed;inset:0;z-index:9998;pointer-events:none;';
+
+    // 4 panel penutup gelap agar area target tetap 100% terang & tajam
+    const panelStyle = 'position:fixed;background:rgba(10,36,28,0.68);transition:all 0.22s ease;pointer-events:auto;';
+    const pTop = document.createElement('div'); pTop.style.cssText = panelStyle;
+    const pBot = document.createElement('div'); pBot.style.cssText = panelStyle;
+    const pLeft = document.createElement('div'); pLeft.style.cssText = panelStyle;
+    const pRight = document.createElement('div'); pRight.style.cssText = panelStyle;
+
+    // Bingkai sorotan bercahaya di sekeliling target
+    const ring = document.createElement('div');
+    ring.style.cssText = 'position:fixed;border:2.5px solid #D4A853;border-radius:12px;box-shadow:0 0 0 4px rgba(212,168,83,0.28),0 8px 28px rgba(0,0,0,0.32);transition:all 0.22s ease;pointer-events:none;display:none;z-index:9999;';
+
+    // Kartu popover tur
     const card = document.createElement('div');
-    card.style.cssText = 'background:#fff;border:1px solid var(--outline,#e5e7eb);border-radius:16px;max-width:400px;width:100%;padding:20px 22px;box-shadow:0 20px 45px rgba(0,0,0,0.22);color:var(--ink,#1f2937);';
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
+    card.style.cssText = 'position:fixed;background:#0F2922;color:#F8FAFC;border:1px solid rgba(212,168,83,0.45);border-radius:16px;width:350px;max-width:calc(100vw - 24px);padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.45);z-index:10000;pointer-events:auto;transition:top 0.22s ease,left 0.22s ease;';
+
+    root.appendChild(pTop);
+    root.appendChild(pBot);
+    root.appendChild(pLeft);
+    root.appendChild(pRight);
+    root.appendChild(ring);
+    root.appendChild(card);
+    document.body.appendChild(root);
+
+    function setFullDim() {
+      pTop.style.cssText = panelStyle + 'top:0;left:0;right:0;bottom:0;backdrop-filter:blur(2px);';
+      pBot.style.display = 'none';
+      pLeft.style.display = 'none';
+      pRight.style.display = 'none';
+      ring.style.display = 'none';
+    }
+
+    function positionCardCenter() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const cw = Math.min(370, vw - 24);
+      card.style.width = cw + 'px';
+      const ch = card.offsetHeight || 200;
+      card.style.left = Math.max(12, Math.round((vw - cw) / 2)) + 'px';
+      card.style.top = Math.max(12, Math.round((vh - ch) / 2)) + 'px';
+    }
+
+    function positionSpotlight(el) {
+      const pad = 6;
+      const r = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const top = Math.max(0, r.top - pad);
+      const left = Math.max(0, r.left - pad);
+      const right = Math.min(vw, r.right + pad);
+      const bottom = Math.min(vh, r.bottom + pad);
+      const w = Math.max(0, right - left);
+      const h = Math.max(0, bottom - top);
+
+      pTop.style.cssText = panelStyle + 'top:0;left:0;width:100vw;height:' + top + 'px;';
+      pBot.style.cssText = panelStyle + 'top:' + bottom + 'px;left:0;width:100vw;height:' + Math.max(0, vh - bottom) + 'px;';
+      pLeft.style.cssText = panelStyle + 'top:' + top + 'px;left:0;width:' + left + 'px;height:' + h + 'px;';
+      pRight.style.cssText = panelStyle + 'top:' + top + 'px;left:' + right + 'px;width:' + Math.max(0, vw - right) + 'px;height:' + h + 'px;';
+
+      ring.style.display = 'block';
+      ring.style.top = top + 'px';
+      ring.style.left = left + 'px';
+      ring.style.width = w + 'px';
+      ring.style.height = h + 'px';
+
+      // Posisikan kartu popover di dekat elemen tanpa keluar layar
+      const cw = Math.min(350, vw - 24);
+      card.style.width = cw + 'px';
+      const ch = card.offsetHeight || 190;
+      const gap = 14;
+      let cx, cy;
+
+      if (vw > 768 && left < 280 && w < 320 && (right + gap + cw <= vw - 12)) {
+        // Elemen di sidebar kiri desktop → taruh kartu di sebelah kanan elemen
+        cx = right + gap;
+        cy = Math.min(Math.max(12, top - 10), vh - ch - 12);
+      } else if (bottom + gap + ch <= vh - 12) {
+        // Muat di bawah elemen
+        cx = Math.min(Math.max(12, left), vw - cw - 12);
+        cy = bottom + gap;
+      } else if (top - gap - ch >= 12) {
+        // Muat di atas elemen
+        cx = Math.min(Math.max(12, left), vw - cw - 12);
+        cy = top - gap - ch;
+      } else {
+        // Fallback aman di bawah layar
+        cx = Math.max(12, Math.round((vw - cw) / 2));
+        cy = Math.max(12, vh - ch - 16);
+      }
+      card.style.left = Math.round(cx) + 'px';
+      card.style.top = Math.round(cy) + 'px';
+    }
+
+    function updatePosition() {
+      const s = steps[idx];
+      if (!s || !s.selector) {
+        setFullDim();
+        positionCardCenter();
+        return;
+      }
+      const el = document.querySelector(s.selector);
+      if (!el) {
+        setFullDim();
+        positionCardCenter();
+        return;
+      }
+      positionSpotlight(el);
+    }
+
+    function onKey(e) {
+      if (e.key === 'Escape') closeTour();
+      else if (e.key === 'ArrowRight') {
+        if (idx >= steps.length - 1) closeTour();
+        else { idx++; renderStep(); }
+      } else if (e.key === 'ArrowLeft' && idx > 0) {
+        idx--; renderStep();
+      }
+    }
 
     function closeTour() {
+      try { localStorage.setItem('gs_tour_done_v2', '1'); } catch (e) {}
       try { localStorage.setItem('gs_tour_done_v1', '1'); } catch (e) {}
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      if (window.innerWidth <= 900 && GS.toggleSidebar) GS.toggleSidebar(false);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+      document.removeEventListener('keydown', onKey);
+      if (root.parentNode) root.parentNode.removeChild(root);
     }
 
     function renderStep() {
       const s = steps[idx];
       const isFirst = idx === 0;
       const isLast = idx === steps.length - 1;
+      const dots = steps.map(function (_, i) {
+        return '<span style="width:' + (i === idx ? '16px' : '6px') + ';height:6px;border-radius:999px;background:' + (i === idx ? '#D4A853' : 'rgba(255,255,255,0.22)') + ';transition:all 0.2s"></span>';
+      }).join('');
+
       card.innerHTML =
-        '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:var(--primary,#0d3b2e);text-transform:uppercase;margin-bottom:6px">LANGKAH ' + (idx + 1) + ' DARI ' + steps.length + '</div>' +
-        '<div style="font-size:17px;font-weight:700;margin-bottom:8px;line-height:1.3">' + GS.esc(s.title) + '</div>' +
-        '<p style="font-size:13.5px;color:var(--muted,#4b5563);margin:0 0 18px;line-height:1.55">' + GS.esc(s.desc) + '</p>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">' +
+          '<div style="font-size:11px;font-weight:700;letter-spacing:0.07em;color:#D4A853;text-transform:uppercase">LANGKAH ' + (idx + 1) + ' DARI ' + steps.length + '</div>' +
+          '<div style="display:flex;gap:4px;align-items:center">' + dots + '</div>' +
+        '</div>' +
+        '<div style="font-size:16.5px;font-weight:700;margin-bottom:8px;line-height:1.35;color:#FFFFFF">' + GS.esc(s.title) + '</div>' +
+        '<p style="font-size:13px;color:rgba(241,245,249,0.85);margin:0 0 16px;line-height:1.55">' + GS.esc(s.desc) + '</p>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-          '<button type="button" id="gs-tour-skip" style="background:none;border:none;color:var(--muted,#6b7280);font-size:13px;font-weight:600;cursor:pointer;padding:6px 4px">Lewati</button>' +
+          '<button type="button" id="gs-tour-skip" style="background:none;border:none;color:rgba(241,245,249,0.68);font-size:13px;font-weight:600;cursor:pointer;padding:6px 4px">Lewati</button>' +
           '<div style="display:flex;gap:8px">' +
-            (!isFirst ? '<button type="button" id="gs-tour-prev" class="btn btn-outline btn-sm">Sebelumnya</button>' : '') +
-            '<button type="button" id="gs-tour-next" class="btn btn-primary btn-sm">' + (isFirst ? 'Mulai Tur' : (isLast ? 'Selesai' : 'Lanjut →')) + '</button>' +
+            (!isFirst ? '<button type="button" id="gs-tour-prev" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer">← Kembali</button>' : '') +
+            '<button type="button" id="gs-tour-next" style="background:#D4A853;color:#0B261E;border:none;border-radius:8px;padding:7px 15px;font-size:12.5px;font-weight:700;cursor:pointer">' + (isFirst ? 'Mulai Tur' : (isLast ? 'Selesai ✓' : 'Lanjut →')) + '</button>' +
           '</div>' +
         '</div>';
 
@@ -1982,9 +2150,27 @@ window.GS = window.GS || {};
         if (isLast) closeTour();
         else { idx++; renderStep(); }
       };
+
+      const isMobile = window.innerWidth <= 900;
+      if (isMobile && GS.toggleSidebar) {
+        GS.toggleSidebar(!!s.inSidebar);
+      }
+
+      if (s.selector) {
+        const el = document.querySelector(s.selector);
+        if (el) {
+          try { el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); } catch (e) {}
+          setTimeout(updatePosition, isMobile ? 280 : 120);
+          return;
+        }
+      }
+      setTimeout(updatePosition, 20);
     }
 
-    overlay.onclick = function (e) { if (e.target === overlay) closeTour(); };
+    pTop.onclick = pBot.onclick = pLeft.onclick = pRight.onclick = closeTour;
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    document.addEventListener('keydown', onKey);
     renderStep();
   };
 })(window.GS);
