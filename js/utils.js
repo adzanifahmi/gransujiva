@@ -935,7 +935,7 @@ window.GS = window.GS || {};
           }
           if (window.html2pdf) {
             const wrap = document.createElement('div');
-            wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:760px;background:#fff;padding:16px;z-index:-1';
+            wrap.style.cssText = 'position:fixed;left:0;top:0;width:760px;background:#fff;padding:16px;z-index:-1;pointer-events:none';
             wrap.innerHTML = '<style>.pdf-kpi-row,.kpi-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}table{width:100%!important;border-collapse:collapse}td:last-child,th:last-child{white-space:nowrap!important}</style>' + pr.innerHTML;
             document.body.appendChild(wrap);
             const pdfBlob = await window.html2pdf().set({
