@@ -106,10 +106,7 @@ window.GS = window.GS || {};
   };
 
   GS.daysUntil = function (dateStr) {
-    if (!dateStr) return null;
-    const d = new Date(String(dateStr).slice(0, 10) + 'T23:59:59');
-    if (isNaN(d.getTime())) return null;
-    return Math.ceil((d.getTime() - Date.now()) / 86400000);
+    return GS.calendarDayDiff(dateStr);
   };
 
   GS.calendarDayDiff = function (dateStr) {
