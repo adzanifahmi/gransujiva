@@ -713,12 +713,14 @@
       }
       const animCls = dir === 'prev' ? ' is-sliding-prev' : (dir === 'next' ? ' is-sliding' : '');
       wrap.innerHTML = '<div class="review-grid-5' + animCls + '">' +
-        shown.map(function (r) {
+        shown.map(function (r, idx) {
           const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
           const stars = '★'.repeat(st) + '☆'.repeat(5 - st);
-          return '<div class="review-card">' +
+          const isLong = String(r.kesan || '').length > 105;
+          return '<div class="review-card" data-rev-idx="' + idx + '" style="cursor:pointer" title="Klik untuk membaca ulasan lengkap">' +
             '<div class="review-stars" title="' + st + ' dari 5 bintang">' + stars + '</div>' +
             '<div class="review-text">“' + GS.esc(r.kesan) + '”</div>' +
+            (isLong ? '<div style="font-size:11px;font-weight:700;color:var(--primary);margin-top:4px">Baca selengkapnya →</div>' : '') +
             '<div class="review-author">' +
               '<div class="review-name">' + GS.esc(r.nama) + '</div>' +
               '<div class="review-origin">' + GS.esc(r.asal) + '</div>' +
@@ -726,6 +728,12 @@
           '</div>';
         }).join('') +
       '</div>';
+      Array.prototype.forEach.call(wrap.querySelectorAll('.review-card[data-rev-idx]'), function (cardEl) {
+        cardEl.onclick = function () {
+          const r = shown[Number(cardEl.getAttribute('data-rev-idx'))];
+          if (r && typeof GS.openReviewDetailModal === 'function') GS.openReviewDetailModal(r);
+        };
+      });
     };
     renderReviewsWindow_('');
     if (revList.length > 5) {
@@ -738,6 +746,27 @@
         renderReviewsWindow_('next');
       }, 7300);
     }
+  };
+
+  GS.openReviewDetailModal = function (r) {
+    if (!r) return;
+    const st = Math.min(5, Math.max(1, Number(r.rating) || 5));
+    const stars = '★'.repeat(st) + '☆'.repeat(5 - st);
+    GS.openModal(
+      'Ulasan Warga Grand Sujiva',
+      '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:14px;padding:16px 18px">' +
+        '<div style="color:#D97706;font-size:18px;letter-spacing:2px;margin-bottom:10px">' + stars + '</div>' +
+        '<p style="font-size:14.5px;line-height:1.65;color:var(--ink);margin:0 0 14px;white-space:pre-line">“' + GS.esc(r.kesan || '') + '”</p>' +
+        '<div style="border-top:1px solid var(--outline);padding-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">' +
+          '<div>' +
+            '<div style="font-weight:700;font-size:14px;color:var(--primary)">' + GS.esc(r.nama || 'Warga Sujiva') + '</div>' +
+            '<div class="text-muted" style="font-size:12.5px">' + GS.esc(r.asal || '') + '</div>' +
+          '</div>' +
+          (r.created_at ? '<span class="text-muted" style="font-size:12px">' + GS.fmtDate(r.created_at) + '</span>' : '') +
+        '</div>' +
+      '</div>',
+      '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Tutup</button>'
+    );
   };
 
   GS.openGuideCenterModal = function () {
