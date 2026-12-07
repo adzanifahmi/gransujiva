@@ -1187,6 +1187,85 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 .idcard-actions {
   display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
 }
+.idcard-carousel-wrap {
+  overflow: hidden; border-radius: 3.6cqw;
+  touch-action: pan-y;
+}
+.idcard-track {
+  display: flex; width: 200%;
+  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.idcard-track.is-back {
+  transform: translateX(-50%);
+}
+.idcard-slide {
+  width: 50%; flex-shrink: 0;
+}
+.idcard-back-title {
+  font-size: 2.35cqw; font-weight: 800; letter-spacing: 0.08em;
+  color: #EBD29B; text-transform: uppercase;
+}
+.idcard-benefit-grid {
+  position: relative; z-index: 2;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2.2cqw;
+  flex: 1; align-items: stretch; margin: 1.4cqw 0;
+}
+.idcard-benefit-box {
+  background: rgba(7, 38, 29, 0.56);
+  border: 1px solid rgba(198, 164, 99, 0.42);
+  border-radius: 2.2cqw;
+  padding: 2cqw 2.4cqw;
+  display: flex; flex-direction: column; justify-content: flex-start;
+}
+.idcard-benefit-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1cqw;
+  padding-bottom: 1.1cqw; margin-bottom: 1.2cqw;
+  border-bottom: 1px solid rgba(198, 164, 99, 0.28);
+}
+.idcard-benefit-tier {
+  font-size: 2.4cqw; font-weight: 800; color: #FFFFFF; letter-spacing: 0.02em;
+}
+.idcard-benefit-badge {
+  font-size: 1.9cqw; font-weight: 800; padding: 0.45cqw 1.4cqw;
+  border-radius: 999px; background: rgba(212, 168, 83, 0.22);
+  color: #F5E6C4; border: 1px solid rgba(212, 168, 83, 0.6);
+  white-space: nowrap;
+}
+.idcard-benefit-badge.full {
+  background: #D4A853; color: #07261D; border-color: #EBD29B;
+}
+.idcard-benefit-list {
+  margin: 0; padding: 0 0 0 3.2cqw;
+  font-size: 2.05cqw; line-height: 1.48; color: rgba(248, 245, 238, 0.94);
+}
+.idcard-benefit-list li {
+  margin-bottom: 0.55cqw;
+}
+.idcard-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; margin-top: 8px; padding: 0 2px;
+}
+.idcard-dots {
+  display: flex; align-items: center; gap: 6px;
+}
+.idcard-dot {
+  width: 8px; height: 8px; border-radius: 999px; border: none; padding: 0;
+  background: rgba(13, 59, 46, 0.22); cursor: pointer; transition: all 0.25s;
+}
+.idcard-dot.active {
+  width: 22px; background: #0D3B2E;
+}
+.idcard-flip-btn {
+  background: none; border: 1px solid rgba(13, 59, 46, 0.25);
+  color: #0D3B2E; border-radius: 999px; padding: 4px 11px;
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: all 0.18s;
+}
+.idcard-flip-btn:hover {
+  background: rgba(13, 59, 46, 0.08);
+}
 
 /* PWA Install Floating Banner */
 .pwa-banner {

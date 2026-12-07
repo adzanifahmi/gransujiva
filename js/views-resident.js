@@ -1067,6 +1067,9 @@
       '</div>';
 
     renderResidentShell_('profil', body);
+    if (typeof GS.initIdCardCarousel === 'function') {
+      GS.initIdCardCarousel('gs-resident-idcard', { autoPreview: true });
+    }
 
     let liveRawNik = rawNikInit;
     let showFullNik = false;

@@ -2727,6 +2727,9 @@
       const qrText = u.id_qr_url || (location.origin + '/#/id/' + encodeURIComponent(u.id_user || '') + (u.id_qr_sig ? ('?sig=' + encodeURIComponent(u.id_qr_sig)) : ''));
       GS.renderQrInto(admQrEl, qrText, 78);
     }
+    if (typeof GS.initIdCardCarousel === 'function') {
+      GS.initIdCardCarousel('adm-eu-idcard', { autoPreview: false });
+    }
 
     const euRl = document.getElementById('eu-rl');
     const euVehWrap = document.getElementById('eu-veh-wrap');

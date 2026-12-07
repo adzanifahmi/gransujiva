@@ -477,12 +477,11 @@ window.GS = window.GS || {};
   GS.renderLuxuryIdCardHtml = function (opts) {
     opts = opts || {};
     const verified = !!opts.verified;
-    const cardIdAttr = opts.cardId ? ' id="' + GS.esc(opts.cardId) + '"' : '';
-    const qrSlotId = opts.qrSlotId || 'idc-qr-slot';
-    const allowEye = !!opts.allowEye;
-    return '' +
-      '<div class="idcard-stage">' +
-        '<div class="idcard"' + cardIdAttr + '>' +
+    const cardId = opts.cardId || 'gs-idcard-' + Math.random().toString(36).slice(2, 7);
+    const stageId = cardId + '-stage';
+    const withBack = opts.withBack !== false;
+    const frontHtml =
+        '<div class="idcard" id="' + GS.esc(cardId) + '">' +
           '<div class="idcard-head">' +
             '<div class="idcard-brand">' +
               '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="idcard-logo">' +
@@ -526,8 +525,132 @@ window.GS = window.GS || {};
             '<span>Jl. Indah Dieng D No. 6, Malang</span>' +
             '<strong>Kos Putri Eksklusif • 42 Unit</strong>' +
           '</div>' +
+        '</div>';
+
+    if (!withBack) {
+      return '<div class="idcard-stage">' + frontHtml + '</div>';
+    }
+
+    const backHtml =
+      '<div class="idcard idcard-back">' +
+        '<div class="idcard-head">' +
+          '<div class="idcard-brand">' +
+            '<img src="assets/logo.png" alt="Logo Grand Sujiva" class="idcard-logo">' +
+            '<div>' +
+              '<div class="idcard-bname">GRAND SUJIVA</div>' +
+              '<div class="idcard-bsub">BENEFIT KARTU MEMBER E-SUJIVA</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="idcard-pill">MEMBER PRIVILEGE</span>' +
+        '</div>' +
+        '<div class="idcard-benefit-grid">' +
+          '<div class="idcard-benefit-box">' +
+            '<div class="idcard-benefit-head">' +
+              '<span class="idcard-benefit-tier">Kos 6 Bulan</span>' +
+              '<span class="idcard-benefit-badge">FREE 50%</span>' +
+            '</div>' +
+            '<ol class="idcard-benefit-list">' +
+              '<li>Trip Bromo / Pantai / Tumpak Sewu</li>' +
+              '<li>Foto Graduation / Sidang 1 Jam</li>' +
+              '<li>Papan Bunga Ucapan Sidang</li>' +
+            '</ol>' +
+          '</div>' +
+          '<div class="idcard-benefit-box">' +
+            '<div class="idcard-benefit-head">' +
+              '<span class="idcard-benefit-tier">Kos 12 Bulan</span>' +
+              '<span class="idcard-benefit-badge full">FREE 100%</span>' +
+            '</div>' +
+            '<ol class="idcard-benefit-list">' +
+              '<li>Trip Bromo / Pantai / Tumpak Sewu</li>' +
+              '<li>Trip Wisata Lain</li>' +
+              '<li>Foto Graduation / Sidang 1 Jam</li>' +
+              '<li>Papan Bunga Ucapan Sidang</li>' +
+              '<li>Kado Ulang Tahun</li>' +
+            '</ol>' +
+          '</div>' +
+        '</div>' +
+        '<div class="idcard-foot">' +
+          '<span>Berlaku khusus pemegang kartu aktif</span>' +
+          '<strong>E-Sujiva • Grand Sujiva Malang</strong>' +
         '</div>' +
       '</div>';
+
+    return '' +
+      '<div class="idcard-stage" id="' + GS.esc(stageId) + '">' +
+        '<div class="idcard-carousel-wrap">' +
+          '<div class="idcard-track">' +
+            '<div class="idcard-slide">' + frontHtml + '</div>' +
+            '<div class="idcard-slide">' + backHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="idcard-nav">' +
+          '<div class="idcard-dots">' +
+            '<button type="button" class="idcard-dot active" data-side="0" aria-label="Sisi Depan"></button>' +
+            '<button type="button" class="idcard-dot" data-side="1" aria-label="Sisi Belakang Benefit"></button>' +
+          '</div>' +
+          '<button type="button" class="idcard-flip-btn" data-flip="1">⇄ Lihat Benefit Member (Belakang)</button>' +
+        '</div>' +
+      '</div>';
+  };
+
+  GS.initIdCardCarousel = function (cardId, opts) {
+    opts = opts || {};
+    const stage = document.getElementById(cardId + '-stage');
+    if (!stage) return;
+    const wrap = stage.querySelector('.idcard-carousel-wrap');
+    const track = stage.querySelector('.idcard-track');
+    const dots = stage.querySelectorAll('.idcard-dot');
+    const flipBtn = stage.querySelector('.idcard-flip-btn');
+    if (!track) return;
+
+    let isBack = false;
+    let t1 = null, t2 = null;
+    function cancelAuto_() {
+      if (t1) { clearTimeout(t1); t1 = null; }
+      if (t2) { clearTimeout(t2); t2 = null; }
+    }
+    function setSide_(back, userInitiated) {
+      if (userInitiated) cancelAuto_();
+      isBack = !!back;
+      track.classList.toggle('is-back', isBack);
+      if (dots[0]) dots[0].classList.toggle('active', !isBack);
+      if (dots[1]) dots[1].classList.toggle('active', isBack);
+      if (flipBtn) {
+        flipBtn.textContent = isBack ? '⇄ Kembali ke Depan E-Sujiva' : '⇄ Lihat Benefit Member (Belakang)';
+      }
+    }
+
+    if (dots[0]) dots[0].onclick = function () { setSide_(false, true); };
+    if (dots[1]) dots[1].onclick = function () { setSide_(true, true); };
+    if (flipBtn) flipBtn.onclick = function () { setSide_(!isBack, true); };
+
+    if (wrap) {
+      let sx = 0, sy = 0;
+      wrap.addEventListener('touchstart', function (e) {
+        if (!e.touches || !e.touches[0]) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }, { passive: true });
+      wrap.addEventListener('touchend', function (e) {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+          setSide_(dx < 0, true);
+        }
+      }, { passive: true });
+    }
+
+    if (opts.autoPreview) {
+      t1 = setTimeout(function () {
+        if (!document.body.contains(stage)) return;
+        setSide_(true, false);
+        t2 = setTimeout(function () {
+          if (!document.body.contains(stage)) return;
+          setSide_(false, false);
+        }, 3000);
+      }, 3000);
+    }
   };
 
   // Ekspor langsung gambar PNG E-Sujiva bersudut lengkung modern (CR80 85.6 : 54) dengan latar bingkai Ivory & bayangan elegan (aman dikirim via WhatsApp tanpa sudut putih kasar!)
