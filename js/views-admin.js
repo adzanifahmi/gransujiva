@@ -131,7 +131,13 @@
       { id: 'laporan', icon: 'chart', label: 'Rekap & Laporan' },
       { id: 'tatib', icon: 'shield', label: 'Tata Tertib & Lokasi' },
       { id: 'promo', icon: 'tag', label: 'Promo, Voucher & WA' },
-      { id: 'reward', icon: 'tag', label: 'Sujiva Reward' },
+      { id: 'reward', icon: 'tag', label: 'Sujiva Reward', badge: (function () {
+        const s = (getAdm_().settings || {}).REWARD_CLAIMS_JSON;
+        let arr = [];
+        if (Array.isArray(s)) arr = s;
+        else { try { arr = JSON.parse(s || '[]') || []; } catch (e) { arr = []; } }
+        return arr.filter(function (c) { return c.status !== 'Sudah Diberikan' && c.status !== 'Ditolak'; }).length;
+      })() },
       { id: 'pengeluaran', icon: 'wallet', label: 'Pengeluaran' },
       { id: 'migrasi', icon: 'database', label: 'Migrasi Database' }
     ];
@@ -4041,10 +4047,10 @@
     if (res && res.success) {
       const adm = getAdm_();
       if (res.data && res.data.claims) {
-        adm.settings = Object.assign({}, adm.settings || {}, { REWARD_CLAIMS_JSON: JSON.stringify(res.data.claims) });
+        adm.settings = Object.assign({}, adm.settings || {}, { REWARD_CLAIMS_JSON: res.data.claims });
       }
       GS.toast(res.message || 'Status klaim diperbarui!', 'success');
-      renderAdmReward_(document.getElementById('admin-main-view'), adm);
+      GS.renderAdminPanel('reward');
     } else {
       GS.toast((res && res.message) || 'Gagal memperbarui status klaim.', 'error');
     }
