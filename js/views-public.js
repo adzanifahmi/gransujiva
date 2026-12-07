@@ -991,7 +991,7 @@
     if (!chosen) return;
     pubState.selectedPaketId = chosen.id_paket;
     const pk = GS.formatPaketAuto(chosen);
-    const availRooms = (pub.rooms || []).filter(function (r) { return r.status === 'Kosong'; });
+    let availRooms = (pub.rooms || []).filter(function (r) { return r.status === 'Kosong'; });
     let curFloor = 'all';
 
     function renderModalList_() {
@@ -1030,7 +1030,7 @@
       (!availRooms.length
         ? '<div class="empty-state" style="padding:20px"><p class="text-muted">Saat ini seluruh 42 unit sedang terisi/dipesan. Silakan jadwalkan survey atau hubungi Admin untuk waiting list.</p><a href="#/survey" onclick="GS.closeModal()" class="btn btn-primary btn-sm">Jadwalkan Survey</a></div>'
         : '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
-            '<span style="font-size:12.5px;font-weight:700;color:var(--dark)">Pilih Kamar Tersedia (' + availRooms.length + ' Unit Kosong):</span>' +
+            '<span style="font-size:12.5px;font-weight:700;color:var(--dark)">Pilih Kamar Tersedia (<span id="pk-avail-cnt">' + availRooms.length + '</span> Unit Kosong):</span>' +
             '<div class="flex gap-xs" id="pk-fl-tabs">' +
               ['all', '1', '2', '3'].map(function (fl) {
                 return '<button type="button" class="btn btn-sm ' + (fl === 'all' ? 'btn-primary' : 'btn-outline') + '" data-pkfl="' + fl + '">' + (fl === 'all' ? 'Semua' : GS.tipeLantai(fl)) + '</button>';
@@ -1053,6 +1053,19 @@
           });
           renderModalList_();
         };
+      });
+    }
+
+    // Sinkronkan status kamar terbaru dari server agar tidak tabrakan dengan booking/penghuni lain
+    if (!GS.isDemoMode()) {
+      GS.api('publicBootstrap', { force: true, _silent: true }).then(function (r) {
+        if (r && r.success && r.data && Array.isArray(r.data.rooms)) {
+          GS.Store.set('public_boot', r.data);
+          availRooms = r.data.rooms.filter(function (x) { return x.status === 'Kosong'; });
+          const cntEl = document.getElementById('pk-avail-cnt');
+          if (cntEl) cntEl.textContent = String(availRooms.length);
+          renderModalList_();
+        }
       });
     }
   };
