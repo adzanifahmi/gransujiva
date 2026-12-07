@@ -1324,11 +1324,17 @@
   }
 
   function addMonthsIso_(isoDate, addM) {
-    const base = String(isoDate || '').slice(0, 10);
+    if (!isoDate) return '';
+    const raw = String(isoDate).trim();
+    let base = raw.slice(0, 10);
+    if (raw.indexOf('T') !== -1) {
+      const dObj = new Date(raw);
+      if (!isNaN(dObj.getTime())) {
+        base = dObj.getFullYear() + '-' + String(dObj.getMonth() + 1).padStart(2, '0') + '-' + String(dObj.getDate()).padStart(2, '0');
+      }
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) return '';
-    const d = new Date(base + 'T00:00:00');
-    d.setMonth(d.getMonth() + (Number(addM) || 1));
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return GS.addMonthsYMD(base, Number(addM) || 1);
   }
 
   function renderResRenewal_(rd) {
