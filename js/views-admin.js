@@ -2028,7 +2028,7 @@
           '<td><div class="flex gap-xs flex-wrap">' +
             (b.url_bukti_bayar && !isCanc ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admViewBillProof(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('image', 13) + ' Bukti</button>' : '') +
             (!isPaid && !isCanc ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' : '') +
-            (!isPaid && !isCanc ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
+            (!isCanc ? '<button type="button" class="btn btn-outline btn-sm" title="' + (isPaid ? 'Kirim Konfirmasi Lunas via WA' : 'Kirim Pengingat Tagihan via WA') + '" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
             (isPaid ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admOpenReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Kwitansi QR</button>' : '') +
             (!isCanc
               ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('close', 13) + ' Batal</button>'
@@ -2323,6 +2323,11 @@
     const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
     if (!b) return;
     const u = (adm.users || []).find(function (x) { return x.id_user === b.id_user || String(x.no_kamar_aktif) === String(b.no_kamar); }) || {};
+    if (b.status_bayar === 'Lunas') {
+      const paidMsg = 'Halo Kak ' + b.nama_penghuni + ', terima kasih! Pembayaran tagihan Kamar ' + b.no_kamar + ' (' + b.jenis_tagihan + ' — ' + GS.fmtPeriode(b.periode_bulan) + ') sebesar ' + GS.rp(b.nominal_tagihan) + ' (Invoice: ' + b.id_tagihan + ') telah kami konfirmasi LUNAS. Kwitansi QR resmi sudah dapat diunduh di Portal Penghuni Grand Sujiva.';
+      window.open(GS.waLink(u.no_wa || adm.settings.WA_ADMIN, paidMsg), '_blank');
+      return GS.toast('Konfirmasi Lunas via WA terbuka.', 'success');
+    }
     const d = GS.daysUntil(b.jatuh_tempo);
     const h7Tpl = adm.settings.TEMPLATE_WA_H7 || (adm.settings.TEMPLATE_WA_H3 ? String(adm.settings.TEMPLATE_WA_H3).replace(/3 hari/gi, '7 hari') : '');
     const tpl = (d !== null && d <= 0 ? adm.settings.TEMPLATE_WA_H0 : h7Tpl) || 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} akan jatuh tempo pada {jatuh_tempo}. Terima kasih.';
