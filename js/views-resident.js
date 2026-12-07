@@ -1714,13 +1714,34 @@
     const vCode = GS.getRewardVoucherCode(p.id_user);
     const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
     const startRaw = (k && k.tgl_mulai) || p.tgl_mulai_huni || '';
-    const stayMonths = startRaw ? GS.calcStayMonths(startRaw) : 0;
-    const elig6 = !!startRaw && stayMonths >= 6;
-    const elig12 = !!startRaw && stayMonths >= 12;
-
     let allClaims = [];
     try { allClaims = JSON.parse((rd.settings && rd.settings.REWARD_CLAIMS_JSON) || '[]') || []; } catch (e) { allClaims = []; }
     const myClaims = allClaims.filter(function (c) { return String(c.id_user) === String(p.id_user); });
+
+    const contractsForCalc = (Array.isArray(rd.contracts) && rd.contracts.length)
+      ? rd.contracts.filter(function (c) { return c.status_kontrak !== 'Pengajuan Offline'; })
+      : (k ? [k] : []);
+    let totalMonths = 0;
+    contractsForCalc.forEach(function (c) {
+      const m1 = String(c.tgl_mulai || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const m2 = String(c.tgl_selesai || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m1 && m2) {
+        let diff = (Number(m2[1]) - Number(m1[1])) * 12 + (Number(m2[2]) - Number(m1[2]));
+        if (Number(m2[3]) < Number(m1[3])) diff -= 1;
+        totalMonths += Math.max(1, diff);
+      } else {
+        const pm = String(c.nama_paket || '').match(/(\d+)\s*bulan/i);
+        totalMonths += pm ? Number(pm[1]) : (/tahunan/i.test(String(c.nama_paket || '')) ? 12 : 1);
+      }
+    });
+    const usedMonths = myClaims.reduce(function (acc, c) {
+      return String(c.status) !== 'Ditolak' ? acc + (Number(c.tier) === 12 ? 12 : 6) : acc;
+    }, 0);
+    const sisaTabungan = Math.max(0, totalMonths - usedMonths);
+    const req6 = usedMonths === 0 ? 7 : 6;
+    const req12 = usedMonths === 0 ? 13 : 12;
+    const elig6 = sisaTabungan >= req6;
+    const elig12 = sisaTabungan >= req12;
 
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 6px;font-size:24px">' + GS.esc(cfg.title) + '</h2>' +
@@ -1733,16 +1754,16 @@
           '<div class="kpi-sub"><button type="button" class="btn btn-gold btn-sm" style="margin-top:4px;height:26px;padding:0 10px;font-size:11.5px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + GS.esc(vCode) + '\');GS.toast(\'Kode voucher disalin!\',\'success\')">Salin Kode Voucher</button></div>' +
         '</div>' +
         '<div class="kpi-card">' +
-          '<div class="kpi-label">LAMA MASA HUNI</div>' +
-          '<div class="kpi-val">' + stayMonths + ' Bulan</div>' +
-          '<div class="kpi-sub">' + (startRaw ? ('Mulai huni: ' + GS.fmtDate(startRaw)) : 'Belum memiliki kamar aktif') + '</div>' +
+          '<div class="kpi-label">TABUNGAN MASA HUNI</div>' +
+          '<div class="kpi-val">' + sisaTabungan + ' Bulan</div>' +
+          '<div class="kpi-sub">Total huni: ' + totalMonths + ' bln' + (usedMonths > 0 ? (' • Terpakai: ' + usedMonths + ' bln') : '') + (startRaw ? (' • Mulai: ' + GS.fmtDate(startRaw)) : '') + '</div>' +
         '</div>' +
         '<div class="kpi-card">' +
           '<div class="kpi-label">STATUS BENEFIT REWARD</div>' +
           '<div class="kpi-val" style="font-size:18px;color:' + (elig12 || elig6 ? 'var(--primary)' : 'var(--muted)') + '">' +
             (elig12 ? '✓ Aktif (6 &amp; 12 Bln)' : (elig6 ? '✓ Aktif (6 Bulan)' : 'Belum Aktif')) +
           '</div>' +
-          '<div class="kpi-sub">' + (elig12 ? 'Semua benefit Free 100% siap diklaim!' : (elig6 ? 'Benefit 6 Bln (50%) aktif • 12 Bln aktif di bln ke-13' : 'Aktif saat memasuki bulan ke-7 (6 bln) / ke-13 (12 bln)')) + '</div>' +
+          '<div class="kpi-sub">' + (elig12 ? 'Benefit Free 100% siap diklaim!' : (elig6 ? 'Benefit 6 Bln (50%) aktif • Perlu ' + Math.max(0, req12 - sisaTabungan) + ' bln lagi untuk 12 Bln' : 'Aktif setelah selesai 6 bln &amp; perpanjang masuk bln ke-7')) + '</div>' +
         '</div>' +
       '</div>' +
 
@@ -1786,6 +1807,14 @@
             '<div class="field"><label>Kode Voucher E-Sujiva</label>' +
               '<input id="rw-code" class="input" required placeholder="Contoh: ' + GS.esc(vCode) + '" style="text-transform:uppercase;font-family:monospace;font-weight:700">' +
             '</div>' +
+            '<div id="rw-inline-msg" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.45;' +
+              (elig6
+                ? 'background:#ECFDF5;border:1px solid #10B981;color:#065F46'
+                : 'background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B') + '">' +
+              (elig6
+                ? ('<strong>✓ Kode Voucher Aktif!</strong> Sisa tabungan masa huni Anda <strong>' + sisaTabungan + ' bulan</strong>. Silakan masukkan kode E-Sujiva Anda untuk klaim.')
+                : ('<strong>Kode Voucher Belum Aktif.</strong> Tabungan masa huni Anda saat ini <strong>' + sisaTabungan + ' bulan</strong>. Perlu selesai 6 bulan &amp; aktifkan perpanjangan masuk bulan ke-7 (kurang <strong>' + Math.max(1, req6 - sisaTabungan) + ' bulan</strong> lagi) agar voucher 50% aktif.')) +
+            '</div>' +
             '<button type="submit" id="btn-rw-submit" class="btn btn-primary w-full">' + GS.icon('check', 15) + ' Aktifkan &amp; Klaim Benefit</button>' +
           '</form>' +
         '</div></div>' +
@@ -1806,10 +1835,29 @@
 
     const tierEl = document.getElementById('rw-tier');
     const benEl = document.getElementById('rw-benefit');
+    const msgEl = document.getElementById('rw-inline-msg');
+    function updateInlineStatus_() {
+      if (!tierEl || !msgEl) return;
+      const t = Number(tierEl.value) === 12 ? 12 : 6;
+      const req = t === 12 ? req12 : req6;
+      const ok = sisaTabungan >= req;
+      if (ok) {
+        msgEl.style.background = '#ECFDF5';
+        msgEl.style.borderColor = '#10B981';
+        msgEl.style.color = '#065F46';
+        msgEl.innerHTML = '<strong>✓ Kode Voucher Aktif untuk Benefit ' + t + ' Bulan!</strong> Tabungan masa huni Anda <strong>' + sisaTabungan + ' bulan</strong> (memenuhi syarat minimal ' + req + ' bln).';
+      } else {
+        msgEl.style.background = '#FEF2F2';
+        msgEl.style.borderColor = '#FCA5A5';
+        msgEl.style.color = '#991B1B';
+        msgEl.innerHTML = '<strong>Kode Voucher Belum Aktif untuk Benefit ' + t + ' Bulan.</strong> Tabungan masa huni Anda saat ini <strong>' + sisaTabungan + ' bulan</strong>' + (usedMonths > 0 ? (' (terpotong ' + usedMonths + ' bln klaim sebelumnya)') : '') + '. Kurang <strong>' + (req - sisaTabungan) + ' bulan</strong> lagi agar voucher aktif.';
+      }
+    }
     if (tierEl && benEl) {
       tierEl.onchange = function () {
         const list = Number(tierEl.value) === 12 ? cfg.tier12 : cfg.tier6;
         benEl.innerHTML = list.map(function (it) { return '<option value="' + GS.esc(it) + '">' + GS.esc(it) + '</option>'; }).join('');
+        updateInlineStatus_();
       };
     }
 
@@ -1830,7 +1878,15 @@
           await GS.refreshResident(true);
           renderResReward_(getRes_());
         } else {
-          GS.toast((res && res.message) || 'Kode voucher belum aktif atau tidak valid.', 'error');
+          const errTxt = (res && res.message) || 'Kode voucher belum aktif atau tidak valid.';
+          if (msgEl) {
+            msgEl.style.background = '#FEF2F2';
+            msgEl.style.borderColor = '#EF4444';
+            msgEl.style.color = '#991B1B';
+            msgEl.innerHTML = '<strong>⚠️ ' + GS.esc(errTxt) + '</strong>';
+          } else {
+            GS.toast(errTxt, 'error');
+          }
         }
       };
     }
