@@ -2645,6 +2645,24 @@
       GS.refreshAdmin(true);
     }
   };
+  GS.admPreviewPhoto = function (url, title) {
+    if (!url) return;
+    const old = document.getElementById('gs-adm-photo-lb');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    const lb = document.createElement('div');
+    lb.id = 'gs-adm-photo-lb';
+    lb.style.cssText = 'position:fixed;inset:0;z-index:10020;background:rgba(10,20,16,0.88);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px;';
+    lb.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:680px;color:#fff">' +
+        '<strong style="font-size:15px">' + GS.esc(title || 'Foto Profil Penghuni') + '</strong>' +
+        '<button type="button" id="gs-lb-close" style="background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.3);color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer">✕ Tutup</button>' +
+      '</div>' +
+      '<img src="' + GS.esc(url) + '" alt="Foto Ukuran Asli" style="max-width:min(94vw,680px);max-height:80vh;border-radius:14px;object-fit:contain;box-shadow:0 20px 50px rgba(0,0,0,0.5);background:#111">' +
+      '<a href="' + GS.esc(url) + '" target="_blank" rel="noopener" style="color:#EBD29B;font-size:12.5px;font-weight:600;text-decoration:underline">Buka Gambar di Tab Baru ↗</a>';
+    lb.onclick = function (e) { if (e.target === lb || e.target.id === 'gs-lb-close') lb.parentNode && lb.parentNode.removeChild(lb); };
+    document.body.appendChild(lb);
+  };
+
   GS.admEditUser = function (id) {
     const u = (getAdm_().users || []).find(function (x) { return x.id_user === id; }) || { id_user: '', nama_lengkap: '', username: '', email: '', no_wa: '', role: 'Penghuni', can_delete_user: false, no_kamar_aktif: '', tgl_mulai_huni: '', plat_nomor: '', url_foto_kendaraan: '', has_kendaraan: false, nama_wali: '', no_wa_wali: '' };
     const isAdminRole = u.role === 'Admin';
@@ -2659,7 +2677,7 @@
     const profileHeaderHtml = id
       ? '<div style="display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--outline);border-radius:14px;padding:12px 14px;margin-bottom:14px">' +
           (u.foto_profil_url
-            ? '<img src="' + GS.esc(u.foto_profil_url) + '" alt="Foto Profil" style="width:64px;height:64px;border-radius:999px;object-fit:cover;border:2.5px solid #0D3B2E;flex-shrink:0;box-shadow:0 2px 8px rgba(13,59,46,0.18)">'
+            ? '<img src="' + GS.esc(u.foto_profil_url) + '" alt="Foto Profil" title="Klik untuk melihat ukuran penuh" onclick="GS.admPreviewPhoto(\'' + GS.esc(u.foto_profil_url) + '\', \'Foto Profil — ' + GS.esc(u.nama_lengkap || '') + '\')" style="width:64px;height:64px;border-radius:999px;object-fit:cover;border:2.5px solid #0D3B2E;flex-shrink:0;box-shadow:0 2px 8px rgba(13,59,46,0.18);cursor:zoom-in">'
             : '<div style="width:64px;height:64px;border-radius:999px;background:#0D3B2E;color:#D4A853;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex-shrink:0;border:2px solid #D4A853">' + GS.esc(initials) + '</div>') +
           '<div style="min-width:0;flex:1">' +
             '<div style="font-weight:700;font-size:15.5px;color:var(--ink)">' + GS.esc(u.nama_lengkap || '-') + '</div>' +
