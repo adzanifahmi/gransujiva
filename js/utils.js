@@ -479,6 +479,8 @@ window.GS = window.GS || {};
     const verified = !!opts.verified;
     const cardId = opts.cardId || 'gs-idcard-' + Math.random().toString(36).slice(2, 7);
     const stageId = cardId + '-stage';
+    const qrSlotId = opts.qrSlotId || 'idc-qr-slot';
+    const allowEye = !!opts.allowEye;
     const withBack = opts.withBack !== false;
     const frontHtml =
         '<div class="idcard" id="' + GS.esc(cardId) + '">' +
