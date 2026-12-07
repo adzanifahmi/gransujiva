@@ -3969,7 +3969,11 @@
     const settings = adm.settings || {};
     const cfg = GS.getRewardConfig(settings);
     let claims = [];
-    try { claims = JSON.parse(settings.REWARD_CLAIMS_JSON || '[]') || []; } catch (e) { claims = []; }
+    if (Array.isArray(settings.REWARD_CLAIMS_JSON)) {
+      claims = settings.REWARD_CLAIMS_JSON;
+    } else {
+      try { claims = JSON.parse(settings.REWARD_CLAIMS_JSON || '[]') || []; } catch (e) { claims = []; }
+    }
 
     el.innerHTML =
       '<div class="split-50-50">' +

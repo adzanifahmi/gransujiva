@@ -1715,7 +1715,11 @@
     const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
     const startRaw = (k && k.tgl_mulai) || p.tgl_mulai_huni || '';
     let allClaims = [];
-    try { allClaims = JSON.parse((rd.settings && rd.settings.REWARD_CLAIMS_JSON) || '[]') || []; } catch (e) { allClaims = []; }
+    if (rd.settings && Array.isArray(rd.settings.REWARD_CLAIMS_JSON)) {
+      allClaims = rd.settings.REWARD_CLAIMS_JSON;
+    } else {
+      try { allClaims = JSON.parse((rd.settings && rd.settings.REWARD_CLAIMS_JSON) || '[]') || []; } catch (e) { allClaims = []; }
+    }
     const myClaims = allClaims.filter(function (c) { return String(c.id_user) === String(p.id_user); });
 
     const contractsForCalc = (Array.isArray(rd.contracts) && rd.contracts.length)
