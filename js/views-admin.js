@@ -131,6 +131,7 @@
       { id: 'laporan', icon: 'chart', label: 'Rekap & Laporan' },
       { id: 'tatib', icon: 'shield', label: 'Tata Tertib & Lokasi' },
       { id: 'promo', icon: 'tag', label: 'Promo, Voucher & WA' },
+      { id: 'reward', icon: 'tag', label: 'Sujiva Reward' },
       { id: 'pengeluaran', icon: 'wallet', label: 'Pengeluaran' },
       { id: 'migrasi', icon: 'database', label: 'Migrasi Database' }
     ];
@@ -254,6 +255,7 @@
       laporan: renderAdmLaporan_,
       tatib: renderAdmTatib_,
       promo: renderAdmPromoWa_,
+      reward: renderAdmReward_,
       pengeluaran: renderAdmPengeluaran_,
       migrasi: renderAdmMigrasi_,
       aktivitas: renderAdmAktivitas_
@@ -3962,4 +3964,85 @@
       fetchLogs_(false).finally(function () { admState.logsFetching = false; });
     }
   }
+
+  function renderAdmReward_(el, adm) {
+    const settings = adm.settings || {};
+    const cfg = GS.getRewardConfig(settings);
+    let claims = [];
+    try { claims = JSON.parse(settings.REWARD_CLAIMS_JSON || '[]') || []; } catch (e) { claims = []; }
+
+    el.innerHTML =
+      '<div class="split-50-50">' +
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 6px;font-size:17px">Pengaturan Info &amp; Benefit Sujiva Reward</h3>' +
+          '<p class="text-muted" style="font-size:12.5px;margin:0 0 14px">Atur informasi benefit yang tampil di menu <strong>Sujiva Reward</strong> penghuni (1 baris = 1 poin benefit).</p>' +
+          '<form id="form-adm-reward">' +
+            '<div class="field"><label>Judul Halaman Reward</label><input id="arw-title" class="input" value="' + GS.esc(cfg.title) + '"></div>' +
+            '<div class="field"><label>Keterangan Singkat</label><textarea id="arw-sub" class="input" rows="2">' + GS.esc(cfg.subtitle) + '</textarea></div>' +
+            '<div class="field"><label>Daftar Benefit 6 Bulan (Free 50%)</label><textarea id="arw-t6" class="input" rows="4">' + GS.esc(cfg.tier6.join('\n')) + '</textarea></div>' +
+            '<div class="field"><label>Daftar Benefit 12 Bulan (Free 100%)</label><textarea id="arw-t12" class="input" rows="5">' + GS.esc(cfg.tier12.join('\n')) + '</textarea></div>' +
+            '<button type="submit" id="btn-arw-save" class="btn btn-primary w-full">' + GS.icon('check', 15) + ' Simpan Pengaturan Sujiva Reward</button>' +
+          '</form>' +
+        '</div></div>' +
+
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 6px;font-size:17px">Daftar Pengguna Benefit Reward (' + claims.length + ')</h3>' +
+          '<p class="text-muted" style="font-size:12.5px;margin:0 0 14px">Penghuni yang telah mengaktifkan kode voucher E-Sujiva setelah genap 6 bulan (bln ke-7) atau 12 bulan (bln ke-13).</p>' +
+          (!claims.length
+            ? '<div class="empty-state" style="padding:28px"><p class="text-muted" style="margin:0">Belum ada penghuni yang mengklaim Sujiva Reward.</p></div>'
+            : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Penghuni &amp; Kamar</th><th>Tier &amp; Benefit</th><th>Kode &amp; Tgl</th><th>Status &amp; Aksi</th></tr></thead><tbody>' +
+                claims.map(function (c) {
+                  const isDone = c.status === 'Sudah Diberikan';
+                  return '<tr>' +
+                    '<td><strong>' + GS.esc(c.nama_penghuni) + '</strong><br><span class="text-muted" style="font-size:11.5px">Kamar ' + GS.esc(c.no_kamar) + ' • Huni ' + GS.esc(c.lama_huni_bulan || 0) + ' bln</span></td>' +
+                    '<td><span class="badge ' + (Number(c.tier) === 12 ? 'badge-promo' : 'badge-avail') + '">' + GS.esc(c.tier) + ' Bulan (' + (Number(c.tier) === 12 ? 'Free 100%' : 'Free 50%') + ')</span><div style="font-size:12.5px;margin-top:4px;font-weight:600">' + GS.esc(c.benefit) + '</div>' + (c.catatan ? '<div class="text-muted" style="font-size:11.5px">' + GS.esc(c.catatan) + '</div>' : '') + '</td>' +
+                    '<td><code>' + GS.esc(c.kode_voucher) + '</code><br><span class="text-muted" style="font-size:11.5px">' + GS.fmtDate(c.tgl_klaim) + '</span></td>' +
+                    '<td>' +
+                      GS.statusBadge(isDone ? 'Lunas' : 'Menunggu') + ' <span style="font-size:12px">' + GS.esc(c.status) + '</span>' +
+                      (!isDone ? '<div style="margin-top:6px"><button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkReward(\'' + GS.esc(c.id_klaim) + '\',\'Sudah Diberikan\')">✓ Tandai Diberikan</button></div>' : '') +
+                    '</td>' +
+                  '</tr>';
+                }).join('') +
+              '</tbody></table></div>') +
+        '</div></div>' +
+      '</div>';
+
+    const form = document.getElementById('form-adm-reward');
+    if (form) {
+      form.onsubmit = async function (e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-arw-save');
+        btn.disabled = true; btn.textContent = 'Menyimpan...';
+        const nextCfg = {
+          title: document.getElementById('arw-title').value.trim() || cfg.title,
+          subtitle: document.getElementById('arw-sub').value.trim() || cfg.subtitle,
+          tier6: document.getElementById('arw-t6').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean),
+          tier12: document.getElementById('arw-t12').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean)
+        };
+        const res = await GS.api('adminSaveSettings', { REWARD_CONFIG_JSON: JSON.stringify(nextCfg) });
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 15) + ' Simpan Pengaturan Sujiva Reward';
+        if (res && res.success) {
+          adm.settings = Object.assign({}, adm.settings || {}, { REWARD_CONFIG_JSON: JSON.stringify(nextCfg) });
+          GS.toast('Pengaturan Sujiva Reward tersimpan!', 'success');
+          GS.refreshAdmin(false);
+        } else {
+          GS.toast((res && res.message) || 'Gagal menyimpan pengaturan reward.', 'error');
+        }
+      };
+    }
+  }
+
+  GS.admMarkReward = async function (idKlaim, status) {
+    const res = await GS.api('adminUpdateRewardClaim', { id_klaim: idKlaim, status: status });
+    if (res && res.success) {
+      const adm = getAdm_();
+      if (res.data && res.data.claims) {
+        adm.settings = Object.assign({}, adm.settings || {}, { REWARD_CLAIMS_JSON: JSON.stringify(res.data.claims) });
+      }
+      GS.toast(res.message || 'Status klaim diperbarui!', 'success');
+      renderAdmReward_(document.getElementById('admin-main-view'), adm);
+    } else {
+      GS.toast((res && res.message) || 'Gagal memperbarui status klaim.', 'error');
+    }
+  };
 })(window.GS);

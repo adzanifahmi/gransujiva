@@ -56,6 +56,7 @@
       { id: 'keluhan', icon: 'wrench', label: 'Keluhan Fasilitas' },
       { id: 'masukan', icon: 'megaphone', label: 'Masukan Pengembangan' },
       { id: 'profil', icon: 'users', label: 'Profil & Verifikasi e-KTP' },
+      { id: 'reward', icon: 'tag', label: 'Sujiva Reward' },
       { id: 'perpanjangan', icon: 'file', label: 'Perpanjang / Check-out' }
     ];
 
@@ -162,6 +163,7 @@
       return renderResComplaints_(rd);
     }
     if (tab === 'profil') return renderResProfile_(rd);
+    if (tab === 'reward') return renderResReward_(rd);
     if (tab === 'perpanjangan') return renderResRenewal_(rd);
     return renderResHome_(rd);
   };
@@ -1703,6 +1705,137 @@
         const res = await GS.api('requestMoveOut', payload);
         if (res.success) { GS.toast(res.message, 'success'); GS.refreshResident(false); }
         else { GS.toast(res.message, 'error'); GS.refreshResident(true); }
+      };
+    }
+  }
+  function renderResReward_(rd) {
+    const p = rd.profile || {};
+    const cfg = GS.getRewardConfig(rd.settings);
+    const vCode = GS.getRewardVoucherCode(p.id_user);
+    const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
+    const startYmd = String((k && k.tgl_mulai) || p.tgl_mulai_huni || '').slice(0, 10);
+    const stayMonths = startYmd ? GS.calcStayMonths(startYmd) : 0;
+    const elig6 = !!startYmd && stayMonths >= 6;
+    const elig12 = !!startYmd && stayMonths >= 12;
+
+    let allClaims = [];
+    try { allClaims = JSON.parse((rd.settings && rd.settings.REWARD_CLAIMS_JSON) || '[]') || []; } catch (e) { allClaims = []; }
+    const myClaims = allClaims.filter(function (c) { return String(c.id_user) === String(p.id_user); });
+
+    const body =
+      '<h2 class="font-display mb-md" style="margin:0 0 6px;font-size:24px">' + GS.esc(cfg.title) + '</h2>' +
+      '<p class="text-muted" style="font-size:13.5px;margin:0 0 18px">' + GS.esc(cfg.subtitle) + '</p>' +
+
+      '<div class="kpi-grid kpi-grid-3 mb-lg">' +
+        '<div class="kpi-card kpi-navy">' +
+          '<div class="kpi-label">KODE VOUCHER E-SUJIVA ANDA</div>' +
+          '<div class="kpi-val" style="font-family:monospace;letter-spacing:1px">' + GS.esc(vCode) + '</div>' +
+          '<div class="kpi-sub"><button type="button" class="btn btn-gold btn-sm" style="margin-top:4px;height:26px;padding:0 10px;font-size:11.5px" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + GS.esc(vCode) + '\');GS.toast(\'Kode voucher disalin!\',\'success\')">Salin Kode Voucher</button></div>' +
+        '</div>' +
+        '<div class="kpi-card">' +
+          '<div class="kpi-label">LAMA MASA HUNI</div>' +
+          '<div class="kpi-val">' + stayMonths + ' Bulan</div>' +
+          '<div class="kpi-sub">' + (startYmd ? ('Mulai huni: ' + GS.fmtDate(startYmd)) : 'Belum memiliki kamar aktif') + '</div>' +
+        '</div>' +
+        '<div class="kpi-card">' +
+          '<div class="kpi-label">STATUS BENEFIT REWARD</div>' +
+          '<div class="kpi-val" style="font-size:18px;color:' + (elig12 || elig6 ? 'var(--primary)' : 'var(--muted)') + '">' +
+            (elig12 ? '✓ Aktif (6 &amp; 12 Bln)' : (elig6 ? '✓ Aktif (6 Bulan)' : 'Belum Aktif')) +
+          '</div>' +
+          '<div class="kpi-sub">' + (elig12 ? 'Semua benefit Free 100% siap diklaim!' : (elig6 ? 'Benefit 6 Bln (50%) aktif • 12 Bln aktif di bln ke-13' : 'Aktif saat memasuki bulan ke-7 (6 bln) / ke-13 (12 bln)')) + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="split-50-50">' +
+        '<div style="display:flex;flex-direction:column;gap:14px">' +
+          '<div class="card"><div class="card-body">' +
+            '<div class="flex items-center justify-between gap-xs mb-sm">' +
+              '<h3 style="margin:0;font-size:16.5px">Benefit Kos 6 Bulan</h3>' +
+              '<span class="badge ' + (elig6 ? 'badge-avail' : 'badge-hold') + '">' + (elig6 ? '✓ Aktif (Free 50%)' : 'Free 50% • Bln ke-7') + '</span>' +
+            '</div>' +
+            '<ol style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.65">' +
+              cfg.tier6.map(function (it) { return '<li>' + GS.esc(it) + '</li>'; }).join('') +
+            '</ol>' +
+          '</div></div>' +
+          '<div class="card"><div class="card-body">' +
+            '<div class="flex items-center justify-between gap-xs mb-sm">' +
+              '<h3 style="margin:0;font-size:16.5px">Benefit Kos 12 Bulan</h3>' +
+              '<span class="badge ' + (elig12 ? 'badge-avail' : 'badge-hold') + '">' + (elig12 ? '✓ Aktif (Free 100%)' : 'Free 100% • Bln ke-13') + '</span>' +
+            '</div>' +
+            '<ol style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.65">' +
+              cfg.tier12.map(function (it) { return '<li>' + GS.esc(it) + '</li>'; }).join('') +
+            '</ol>' +
+          '</div></div>' +
+        '</div>' +
+
+        '<div class="card"><div class="card-body">' +
+          '<h3 style="margin:0 0 8px;font-size:17px">Masukkan Kode Voucher Reward</h3>' +
+          '<p class="text-muted" style="font-size:12.5px;margin:0 0 14px">Lihat kode voucher di bagian <strong>atas QR Code kartu E-Sujiva</strong> (menu Profil). Kode otomatis aktif setelah Anda menyelesaikan 6 bulan (masuk bulan ke-7) atau 12 bulan (masuk bulan ke-13).</p>' +
+          '<form id="form-claim-reward">' +
+            '<div class="field"><label>Pilih Paket Benefit</label>' +
+              '<select id="rw-tier" class="select">' +
+                '<option value="6">Benefit Kos 6 Bulan (Free 50%)</option>' +
+                '<option value="12">Benefit Kos 12 Bulan (Free 100%)</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field"><label>Pilih Benefit yang Ingin Digunakan</label>' +
+              '<select id="rw-benefit" class="select">' +
+                cfg.tier6.map(function (it) { return '<option value="' + GS.esc(it) + '">' + GS.esc(it) + '</option>'; }).join('') +
+              '</select>' +
+            '</div>' +
+            '<div class="field"><label>Kode Voucher E-Sujiva</label>' +
+              '<input id="rw-code" class="input" required placeholder="Contoh: ' + GS.esc(vCode) + '" style="text-transform:uppercase;font-family:monospace;font-weight:700">' +
+            '</div>' +
+            '<div class="field"><label>Catatan / Tanggal Rencana Penggunaan (Opsional)</label>' +
+              '<input id="rw-note" class="input" placeholder="Misal: Rencana trip Bromo tgl 20...">' +
+            '</div>' +
+            '<button type="submit" id="btn-rw-submit" class="btn btn-primary w-full">' + GS.icon('check', 15) + ' Aktifkan &amp; Klaim Benefit</button>' +
+          '</form>' +
+        '</div></div>' +
+      '</div>' +
+
+      '<div class="card mt-lg"><div class="card-body">' +
+        '<h3 style="margin:0 0 12px;font-size:17px">Riwayat Klaim Sujiva Reward Saya</h3>' +
+        (!myClaims.length
+          ? '<p class="text-muted" style="margin:0">Belum ada riwayat klaim benefit.</p>'
+          : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Tier</th><th>Benefit Dipilih</th><th>Kode</th><th>Status</th></tr></thead><tbody>' +
+              myClaims.map(function (c) {
+                return '<tr><td>' + GS.fmtDate(c.tgl_klaim) + '</td><td><strong>' + GS.esc(c.tier) + ' Bulan</strong></td><td>' + GS.esc(c.benefit) + (c.catatan ? '<br><span class="text-muted" style="font-size:11.5px">' + GS.esc(c.catatan) + '</span>' : '') + '</td><td><code>' + GS.esc(c.kode_voucher) + '</code></td><td>' + GS.statusBadge(c.status === 'Sudah Diberikan' ? 'Lunas' : (c.status === 'Ditolak' ? 'Dibatalkan' : 'Menunggu')) + ' <span style="font-size:12px">' + GS.esc(c.status) + '</span></td></tr>';
+              }).join('') +
+            '</tbody></table></div>') +
+      '</div></div>';
+
+    renderResidentShell_('reward', body);
+
+    const tierEl = document.getElementById('rw-tier');
+    const benEl = document.getElementById('rw-benefit');
+    if (tierEl && benEl) {
+      tierEl.onchange = function () {
+        const list = Number(tierEl.value) === 12 ? cfg.tier12 : cfg.tier6;
+        benEl.innerHTML = list.map(function (it) { return '<option value="' + GS.esc(it) + '">' + GS.esc(it) + '</option>'; }).join('');
+      };
+    }
+
+    const form = document.getElementById('form-claim-reward');
+    if (form) {
+      form.onsubmit = async function (e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-rw-submit');
+        btn.disabled = true; btn.textContent = 'Memeriksa Kode...';
+        const res = await GS.api('claimSujivaReward', {
+          tier: Number(document.getElementById('rw-tier').value),
+          benefit: document.getElementById('rw-benefit').value,
+          kode_voucher: document.getElementById('rw-code').value.trim().toUpperCase(),
+          catatan: document.getElementById('rw-note').value.trim()
+        });
+        btn.disabled = false; btn.innerHTML = GS.icon('check', 15) + ' Aktifkan &amp; Klaim Benefit';
+        if (res && res.success) {
+          GS.toast(res.message || 'Benefit berhasil diklaim!', 'success');
+          await GS.refreshResident(true);
+          renderResReward_(getRes_());
+        } else {
+          GS.toast((res && res.message) || 'Kode voucher belum aktif atau tidak valid.', 'error');
+        }
       };
     }
   }

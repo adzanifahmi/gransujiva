@@ -467,6 +467,59 @@ window.GS = window.GS || {};
   };
 
   // Helper Kartu Identitas Digital Premium (dipakai di Profil Penghuni & Halaman Scan QR Verifikasi)
+  GS.getRewardVoucherCode = function (idUser) {
+    const clean = String(idUser || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    return 'SJV-' + (clean.slice(-6) || 'MEMBER');
+  };
+
+  GS.getDefaultRewardConfig = function () {
+    return {
+      title: 'Sujiva Reward — Benefit Eksklusif Member',
+      subtitle: 'Klaim hadiah & benefit spesial sesuai lama masa huni Anda menggunakan Kode Voucher pada kartu E-Sujiva.',
+      tier6: [
+        'Trip Bromo / Pantai / Tumpak Sewu (Free 50%)',
+        'Foto Graduation / Sidang 1 Jam (Free 50%)',
+        'Papan Bunga Ucapan Sidang (Free 50%)'
+      ],
+      tier12: [
+        'Trip Bromo / Pantai / Tumpak Sewu (Free 100%)',
+        'Trip Wisata Lain (Free 100%)',
+        'Foto Graduation / Sidang 1 Jam (Free 100%)',
+        'Papan Bunga Ucapan Sidang (Free 100%)',
+        'Kado Ulang Tahun (Free 100%)'
+      ]
+    };
+  };
+
+  GS.getRewardConfig = function (settings) {
+    const def = GS.getDefaultRewardConfig();
+    if (!settings || !settings.REWARD_CONFIG_JSON) return def;
+    try {
+      const parsed = typeof settings.REWARD_CONFIG_JSON === 'string'
+        ? JSON.parse(settings.REWARD_CONFIG_JSON)
+        : settings.REWARD_CONFIG_JSON;
+      return {
+        title: (parsed && parsed.title) || def.title,
+        subtitle: (parsed && parsed.subtitle) || def.subtitle,
+        tier6: (parsed && Array.isArray(parsed.tier6) && parsed.tier6.length) ? parsed.tier6 : def.tier6,
+        tier12: (parsed && Array.isArray(parsed.tier12) && parsed.tier12.length) ? parsed.tier12 : def.tier12
+      };
+    } catch (e) {
+      return def;
+    }
+  };
+
+  GS.calcStayMonths = function (tglMulai) {
+    const m = String(tglMulai || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return 0;
+    const now = new Date();
+    const sy = Number(m[1]), sm = Number(m[2]), sd = Number(m[3]);
+    const ny = now.getFullYear(), nm = now.getMonth() + 1, nd = now.getDate();
+    let months = (ny - sy) * 12 + (nm - sm);
+    if (nd < sd) months -= 1;
+    return Math.max(0, months);
+  };
+
   GS.maskNik = function (nikStr) {
     const s = String(nikStr || '').replace(/[^\d]/g, '');
     if (!s) return 'BELUM TERPINDAI';
@@ -519,6 +572,7 @@ window.GS = window.GS || {};
               '</div>' +
             '</div>' +
             '<div class="idcard-qr-col">' +
+              '<div class="idcard-qr-vcode" title="Kode Voucher Sujiva Reward">' + GS.esc(GS.getRewardVoucherCode(opts.idUser)) + '</div>' +
               '<div class="idcard-qr-box" id="' + GS.esc(qrSlotId) + '"></div>' +
               '<div class="idcard-qr-cap">VERIFIED QR</div>' +
             '</div>' +
