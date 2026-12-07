@@ -3669,7 +3669,8 @@
       '<div class="split-50-50">' +
         '<div class="card"><div class="card-body"><form id="form-wa-set">' +
           '<h3 style="margin:0 0 12px">WhatsApp Admin, Rekening &amp; Auto-Lock</h3>' +
-          '<div class="form-grid-2"><div class="field"><label>Nomor WA Admin (628...)</label><input id="ws-wa" class="input" value="' + GS.esc(s.WA_ADMIN || '') + '"></div><div class="field"><label>Auto-Lock Hold (Jam)</label><input id="ws-hl" type="number" class="input" value="' + (s.HOLD_JAM || 24) + '"></div></div>' +
+          '<div class="form-grid-2"><div class="field"><label>Nomor WA Manajemen / Publik (628...)</label><input id="ws-wa" class="input" value="' + GS.esc(s.WA_ADMIN || '') + '"></div><div class="field"><label>Auto-Lock Hold (Jam)</label><input id="ws-hl" type="number" class="input" value="' + (s.HOLD_JAM || 24) + '"></div></div>' +
+          '<div class="field"><label>No. WA Penerima Notifikasi Admin Otomatis</label><div class="flex gap-xs"><input id="ws-notif-owner" class="input" placeholder="6285176889930" value="' + GS.esc(s.WA_NOTIF_OWNER || '6285176889930') + '"><button type="button" class="btn btn-outline-primary btn-sm" id="btn-test-wa-owner" style="white-space:nowrap">📲 Tes Kirim WA</button></div><span class="field-hint">Otomatis dikirimi WA via nomor Manajemen (+62 851-3916-3105 / Fonnte) setiap ada Pengajuan Offline, Perpanjang, Pindah, Jadwal Survey, Booking, &amp; Tagihan H-7.</span></div>' +
           '<div class="field"><label>Info Rekening Pembayaran</label><input id="ws-rk" class="input" value="' + GS.esc(s.REKENING_BANK || '') + '"></div>' +
           '<div class="field"><label>Template WA Pengingat H-7</label><textarea id="ws-h7" class="textarea">' + GS.esc(s.TEMPLATE_WA_H7 || (s.TEMPLATE_WA_H3 ? String(s.TEMPLATE_WA_H3).replace(/3 hari/gi, '7 hari') : 'Halo Kak {nama}, pengingat ramah dari Grand Sujiva. Tagihan Kamar {kamar} periode {periode} sebesar {nominal} akan jatuh tempo 7 hari lagi ({jatuh_tempo}). Terima kasih.')) + '</textarea></div>' +
           '<div class="field"><label>Template WA Pengingat H-0</label><textarea id="ws-h0" class="textarea">' + GS.esc(s.TEMPLATE_WA_H0 || '') + '</textarea></div>' +
@@ -3697,13 +3698,23 @@
 
     document.getElementById('form-wa-set').onsubmit = async function (e) {
       e.preventDefault();
-      const payload = { WA_ADMIN: document.getElementById('ws-wa').value, HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H7: document.getElementById('ws-h7').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value };
+      const payload = { WA_ADMIN: document.getElementById('ws-wa').value, WA_NOTIF_OWNER: document.getElementById('ws-notif-owner').value.trim() || '6285176889930', HOLD_JAM: Number(document.getElementById('ws-hl').value) || 24, REKENING_BANK: document.getElementById('ws-rk').value, TEMPLATE_WA_H7: document.getElementById('ws-h7').value, TEMPLATE_WA_H0: document.getElementById('ws-h0').value };
       Object.assign(adm.settings, payload);
       GS.toast('Menyimpan pengaturan WA & rekening...', 'info');
       const res = await GS.api('adminSaveSettings', payload);
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
+    const btnTestWa = document.getElementById('btn-test-wa-owner');
+    if (btnTestWa) {
+      btnTestWa.onclick = async function () {
+        const tgt = document.getElementById('ws-notif-owner').value.trim() || '6285176889930';
+        btnTestWa.disabled = true; btnTestWa.textContent = 'Mengirim...';
+        const r = await GS.api('adminTestWaNotif', { target: tgt });
+        btnTestWa.disabled = false; btnTestWa.textContent = '📲 Tes Kirim WA';
+        GS.toast((r && r.message) || 'Gagal tes WA.', r && r.success ? 'success' : 'error');
+      };
+    }
     document.getElementById('form-secrets').onsubmit = async function (e) {
       e.preventDefault();
       const payload = {};
