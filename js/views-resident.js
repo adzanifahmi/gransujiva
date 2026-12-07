@@ -1002,10 +1002,10 @@
                 '</div>' +
               '</div>' +
               '<div class="field" style="margin-bottom:0">' +
-                '<label>Dokumen 2 (Opsional): Foto KTM / Kartu Kerja / Selfie Pegang KTP ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-draft">Opsional</span>') + '</label>' +
+                '<label>Dokumen 2 (Opsional): Foto KTM / Kartu Kerja ' + (p.has_doc2 ? '<span class="badge badge-avail">✓ Sudah Diunggah</span>' : '<span class="badge badge-draft">Opsional</span>') + '</label>' +
                 GS.mediaInputHtml({
                   id: 'pr-doc2', accept: 'image/*,.pdf',
-                  hint: p.has_doc2 ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Opsional — boleh dikosongkan. Unggah KTM/kartu kerja/selfie KTP bila ingin melengkapi berkas pendukung.'
+                  hint: p.has_doc2 ? 'Tersimpan aman di Drive privat. Pilih file atau foto ulang jika ingin mengganti.' : 'Opsional — boleh dikosongkan. Unggah KTM/kartu kerja bila ingin melengkapi berkas pendukung.'
                 }) +
               '</div>' +
             '</div>' +
@@ -1221,7 +1221,7 @@
         return { valid: false, message: (res && res.message) || 'Foto Dokumen 1 ditolak: Wajib unggah foto kartu e-KTP Indonesia asli.' };
       }
     });
-    const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 / Selfie Pegang KTP', facingMode: 'user', guideFrame: 'doc', maxW: 1000, quality: 0.76 });
+    const doc2Media = GS.bindMediaInput('pr-doc2', null, { cameraTitle: 'Foto Dokumen 2 (KTM / Kartu Kerja)', facingMode: 'environment', guideFrame: 'doc', maxW: 1000, quality: 0.76 });
     const kendMedia = GS.bindMediaInput('pr-kendaraan', null, { cameraTitle: 'Foto Kendaraan & Plat Nomor', facingMode: 'environment', guideFrame: 'vehicle', maxW: 1000, quality: 0.76 });
     let croppedAvatarB64 = '';
     const avatarMedia = GS.bindMediaInput('pr-avatar', function (dataUrl) {
