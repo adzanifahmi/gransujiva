@@ -1860,8 +1860,8 @@
         const unitTxt = c.no_kamar
           ? ('KAMAR ' + c.no_kamar)
           : (c.role === 'Admin' ? 'PENGELOLA RESMI' : (c.verified_ai ? 'CALON TERVERIFIKASI' : 'AKUN TERDAFTAR'));
-        const validTxt = c.tgl_selesai
-          ? ('s/d ' + GS.fmtDate(c.tgl_selesai))
+        const validTxt = !c.verified_ai
+          ? '-'
           : (c.created_at ? ('Sejak ' + GS.fmtDate(c.created_at)) : 'Aktif');
         const cardHtml = GS.renderLuxuryIdCardHtml({
           qrSlotId: 'verify-id-qr-slot',
