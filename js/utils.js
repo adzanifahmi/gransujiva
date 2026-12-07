@@ -113,12 +113,21 @@ window.GS = window.GS || {};
   };
 
   GS.calendarDayDiff = function (dateStr) {
-    const s = String(dateStr || '').slice(0, 10);
-    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return null;
+    if (!dateStr) return null;
+    const raw = String(dateStr).trim();
+    let ty, tm, td;
+    if (raw.indexOf('T') !== -1) {
+      const dObj = new Date(raw);
+      if (isNaN(dObj.getTime())) return null;
+      ty = dObj.getFullYear(); tm = dObj.getMonth(); td = dObj.getDate();
+    } else {
+      const m = raw.slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      ty = Number(m[1]); tm = Number(m[2]) - 1; td = Number(m[3]);
+    }
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const target = new Date(ty, tm, td);
     return Math.round((target.getTime() - today.getTime()) / 86400000);
   };
 
