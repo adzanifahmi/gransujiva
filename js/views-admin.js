@@ -564,6 +564,18 @@
     const defTotal = defFlat * durasi;
     const defBayar = meta.status_pembayaran || 'Sudah Lunas';
 
+    const toYmdLocal_ = function (v) {
+      if (!v) return '';
+      const s = String(v).trim();
+      if (s.indexOf('T') !== -1) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      return s.slice(0, 10);
+    };
+    const initActMulai = toYmdLocal_(c.tgl_mulai);
+    const initActSelesai = initActMulai ? GS.addMonthsYMD(initActMulai, durasi) : toYmdLocal_(c.tgl_selesai);
+
     GS.openModal(
       'Setting & Aktifkan Penghuni Lama (' + GS.esc(c.nama_penghuni) + ')',
       '<form id="form-act-offline">' +
@@ -577,8 +589,8 @@
           '</div>' +
         '</div>' +
         '<div class="form-grid-2">' +
-          '<div class="field"><label>Tanggal Mulai Huni</label><input id="act-mulai" type="date" class="input" required value="' + GS.esc(String(c.tgl_mulai || '').slice(0, 10)) + '"></div>' +
-          '<div class="field"><label>Tanggal Berakhir Sewa</label><input id="act-selesai" type="date" class="input" required value="' + GS.esc(String(c.tgl_selesai || '').slice(0, 10)) + '"></div>' +
+          '<div class="field"><label>Tanggal Mulai Huni</label><input id="act-mulai" type="date" class="input" required value="' + GS.esc(initActMulai) + '"></div>' +
+          '<div class="field"><label>Tanggal Berakhir Sewa</label><input id="act-selesai" type="date" class="input" required value="' + GS.esc(initActSelesai) + '"></div>' +
         '</div>' +
         '<div class="form-grid-2">' +
           '<div class="field"><label>Tarif Flat Bulanan (Rp)</label><input id="act-flat" type="number" class="input" required value="' + defFlat + '"></div>' +
@@ -603,10 +615,7 @@
     if (mulaiEl && selesaiEl) {
       mulaiEl.onchange = function () {
         if (!mulaiEl.value) return;
-        const d = new Date(mulaiEl.value + 'T00:00:00');
-        if (isNaN(d.getTime())) return;
-        d.setMonth(d.getMonth() + durasi);
-        selesaiEl.value = d.toISOString().slice(0, 10);
+        selesaiEl.value = GS.addMonthsYMD(mulaiEl.value, durasi);
       };
     }
 
