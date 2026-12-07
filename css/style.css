@@ -767,7 +767,7 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 .modal-head {
   padding: 18px 22px; border-bottom: 1px solid var(--outline);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  position: sticky; top: 0; background: var(--card); z-index: 2;
+  position: sticky; top: 0; background: var(--card); z-index: 20;
 }
 .modal-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin: 0; }
 .modal-body { padding: 22px; }
@@ -1060,6 +1060,7 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
 }
 .idcard-stage {
   container-type: inline-size;
+  isolation: isolate;
   width: 100%; max-width: 490px; margin: 0 auto;
 }
 .idcard {
