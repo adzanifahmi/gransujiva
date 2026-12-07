@@ -758,13 +758,10 @@
     if (ecMulaiEl && ecSelesaiEl) {
       ecMulaiEl.onchange = function () {
         if (!ecMulaiEl.value) return;
-        const d = new Date(ecMulaiEl.value + 'T00:00:00');
-        if (isNaN(d.getTime())) return;
         const pktTxt = (document.getElementById('ec-pkt') && document.getElementById('ec-pkt').value) || '';
         const m = pktTxt.match(/(\d+)\s*bulan/i);
         const dur = m ? Math.max(1, Number(m[1])) : (/tahunan/i.test(pktTxt) ? 12 : 1);
-        d.setMonth(d.getMonth() + dur);
-        ecSelesaiEl.value = d.toISOString().slice(0, 10);
+        ecSelesaiEl.value = GS.addMonthsYMD(ecMulaiEl.value, dur);
       };
     }
 
@@ -1310,10 +1307,7 @@
     const dEl = document.getElementById('er-durasi');
     const sEl = document.getElementById('er-selesai');
     if (!mEl || !mEl.value || !sEl) return;
-    const d = new Date(mEl.value + 'T00:00:00');
-    if (isNaN(d.getTime())) return;
-    d.setMonth(d.getMonth() + (Number(dEl && dEl.value) || 1));
-    sEl.value = d.toISOString().slice(0, 10);
+    sEl.value = GS.addMonthsYMD(mEl.value, Number(dEl && dEl.value) || 1);
   };
 
   GS.admEditRoom = function (idKamar) {

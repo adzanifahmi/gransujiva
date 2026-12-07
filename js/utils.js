@@ -1908,6 +1908,17 @@ window.GS = window.GS || {};
     }
   };
 
+  GS.addMonthsYMD = function (ymd, months) {
+    const m = String(ymd || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return String(ymd || '');
+    const y = Number(m[1]), mo = Number(m[2]) - 1, day = Number(m[3]);
+    const targetMo = mo + (Number(months) || 1);
+    const d = new Date(Date.UTC(y, targetMo, 1, 12, 0, 0));
+    const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12, 0, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, lastDay));
+    return d.toISOString().slice(0, 10);
+  };
+
   // ============================================================================
   // TUR PANDUAN SPOTLIGHT INTERAKTIF (10 LANGKAH — MENYOROT TIAP BAGIAN)
   // ============================================================================
