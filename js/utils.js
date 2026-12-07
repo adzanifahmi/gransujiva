@@ -490,8 +490,7 @@ window.GS = window.GS || {};
         'Trip Bromo / Pantai / Tumpak Sewu (Free 100%)',
         'Trip Wisata Lain (Free 100%)',
         'Foto Graduation / Sidang 1 Jam (Free 100%)',
-        'Papan Bunga Ucapan Sidang (Free 100%)',
-        'Kado Ulang Tahun (Free 100%)'
+        'Papan Bunga Ucapan Sidang (Free 100%)'
       ]
     };
   };
@@ -632,7 +631,6 @@ window.GS = window.GS || {};
               '<li>Trip Wisata Lain</li>' +
               '<li>Foto Graduation / Sidang 1 Jam</li>' +
               '<li>Papan Bunga Ucapan Sidang</li>' +
-              '<li>Kado Ulang Tahun</li>' +
             '</ol>' +
           '</div>' +
         '</div>' +
