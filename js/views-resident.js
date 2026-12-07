@@ -905,9 +905,9 @@
     const idCardUnitTxt = p.no_kamar_aktif
       ? ('KAMAR ' + p.no_kamar_aktif)
       : (p.role === 'Admin' ? 'PENGELOLA RESMI' : (p.has_complete_docs ? 'CALON TERVERIFIKASI' : 'AKUN TERDAFTAR'));
-    const idCardValidTxt = activeK
-      ? ('s/d ' + GS.fmtDate(activeK.tgl_selesai))
-      : (p.created_at ? ('Sejak ' + GS.fmtDate(p.created_at)) : 'Aktif');
+    const idCardValidTxt = !idCardVerified
+      ? '-'
+      : ((p.created_at || p.tgl_mulai_huni) ? ('Sejak ' + GS.fmtDate(p.created_at || p.tgl_mulai_huni)) : 'Aktif');
     const idCardInnerHtml = GS.renderLuxuryIdCardHtml({
       cardId: 'gs-resident-idcard',
       qrSlotId: 'idc-qr-slot',

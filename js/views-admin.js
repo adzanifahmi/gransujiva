@@ -2752,7 +2752,7 @@
             nama: ((kd && kd.nama) || u.nama_lengkap || 'PENGHUNI GRAND SUJIVA').toUpperCase(),
             nikDisplay: rawNik || 'BELUM TERPINDAI',
             ttl: ttlAdm || '-',
-            validTxt: activeK ? ('s/d ' + GS.fmtDate(activeK.tgl_selesai)) : (u.created_at ? ('Sejak ' + GS.fmtDate(u.created_at)) : 'Aktif'),
+            validTxt: !(u.has_ktp || u.ktp_verified || kd.nik) ? '-' : ((u.created_at || u.tgl_mulai_huni) ? ('Sejak ' + GS.fmtDate(u.created_at || u.tgl_mulai_huni)) : 'Aktif'),
             domisili: domAdm || 'Menunggu scan e-KTP',
             plat: u.plat_nomor || 'Tidak ada'
           }) +
