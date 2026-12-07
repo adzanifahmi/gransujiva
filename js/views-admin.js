@@ -2628,6 +2628,52 @@
     const isAdminRole = u.role === 'Admin';
     const isDarurat = isDaruratAdmin_();
     const showModalDelBtn = id && canDeleteUser_() && String(u.id_user) !== currentAdminId_();
+    const kd = (u.ktp_data && typeof u.ktp_data === 'object') ? u.ktp_data : {};
+    const activeK = id ? (getAdm_().contracts || []).find(function (c) { return String(c.id_user) === String(u.id_user) && c.status_kontrak !== 'Selesai'; }) : null;
+    const rawNik = String(kd.nik || u.nik_ktp || '').replace(/[^\d]/g, '');
+    const ttlAdm = [kd.tempat_lahir, kd.tgl_lahir].filter(Boolean).join(', ');
+    const domAdm = [kd.kab_kota || kd.kecamatan || kd.alamat, kd.provinsi].filter(Boolean).join(', ');
+    const initials = String(u.nama_lengkap || 'U').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0] || ''; }).join('').toUpperCase() || 'U';
+    const profileHeaderHtml = id
+      ? '<div style="display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--outline);border-radius:14px;padding:12px 14px;margin-bottom:14px">' +
+          (u.foto_profil_url
+            ? '<img src="' + GS.esc(u.foto_profil_url) + '" alt="Foto Profil" style="width:64px;height:64px;border-radius:999px;object-fit:cover;border:2.5px solid #0D3B2E;flex-shrink:0;box-shadow:0 2px 8px rgba(13,59,46,0.18)">'
+            : '<div style="width:64px;height:64px;border-radius:999px;background:#0D3B2E;color:#D4A853;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex-shrink:0;border:2px solid #D4A853">' + GS.esc(initials) + '</div>') +
+          '<div style="min-width:0;flex:1">' +
+            '<div style="font-weight:700;font-size:15.5px;color:var(--ink)">' + GS.esc(u.nama_lengkap || '-') + '</div>' +
+            '<div class="text-muted" style="font-size:12.5px">' +
+              (u.username ? '@' + GS.esc(u.username) + ' • ' : '') +
+              GS.esc(u.role || 'Calon') +
+              (u.no_kamar_aktif ? ' • <strong>Kamar ' + GS.esc(u.no_kamar_aktif) + '</strong>' : '') +
+            '</div>' +
+            '<div style="margin-top:4px">' +
+              (u.foto_profil_url ? '<span class="badge badge-avail">✓ Foto Profil Terpasang</span>' : '<span class="badge badge-draft">Belum Ada Foto Profil</span>') +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      : '';
+    const eSujivaAdmHtml = (id && !isAdminRole && typeof GS.renderLuxuryIdCardHtml === 'function')
+      ? '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:14px;padding:12px 14px;margin-bottom:14px">' +
+          '<div class="flex items-center justify-between flex-wrap gap-xs mb-sm">' +
+            '<strong style="font-size:13px;color:var(--primary)">E-Sujiva — Kartu Identitas Digital</strong>' +
+            '<span class="badge badge-promo">E-Sujiva Pass</span>' +
+          '</div>' +
+          GS.renderLuxuryIdCardHtml({
+            cardId: 'adm-eu-idcard',
+            qrSlotId: 'adm-eu-qr-slot',
+            allowEye: false,
+            verified: !!(u.has_ktp || u.ktp_verified || kd.nik),
+            unitTxt: u.no_kamar_aktif ? ('KAMAR ' + u.no_kamar_aktif) : (u.has_ktp ? 'CALON TERVERIFIKASI' : 'AKUN TERDAFTAR'),
+            idUser: u.id_user || 'GS-MEMBER',
+            nama: ((kd && kd.nama) || u.nama_lengkap || 'PENGHUNI GRAND SUJIVA').toUpperCase(),
+            nikDisplay: rawNik || 'BELUM TERPINDAI',
+            ttl: ttlAdm || '-',
+            validTxt: activeK ? ('s/d ' + GS.fmtDate(activeK.tgl_selesai)) : (u.created_at ? ('Sejak ' + GS.fmtDate(u.created_at)) : 'Aktif'),
+            domisili: domAdm || 'Menunggu scan e-KTP',
+            plat: u.plat_nomor || 'Tidak ada'
+          }) +
+        '</div>'
+      : '';
     const adminPermHtml = isDarurat
       ? '<div id="eu-adm-perm-wrap" class="' + (isAdminRole ? '' : 'hidden') + '" style="background:linear-gradient(135deg,#FBF7EE,#F5EEDB);border:1px solid #C6A463;border-radius:12px;padding:12px 14px;margin-bottom:14px">' +
           '<div style="font-size:11.5px;font-weight:700;color:#8F6C2B;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px">' + GS.icon('shield', 13) + ' Hak Akses Khusus Admin (Kontrol Admin Darurat)</div>' +
@@ -2638,6 +2684,8 @@
         '</div>'
       : '';
     GS.openModal(id ? 'Kelola Akun — ' + u.nama_lengkap : 'Tambah Akun Baru',
+      profileHeaderHtml +
+      eSujivaAdmHtml +
       '<div class="form-grid-2"><div class="field"><label>Nama Lengkap</label><input id="eu-nm" class="input" value="' + GS.esc(u.nama_lengkap) + '"></div><div class="field"><label>Username (untuk Login)</label><input id="eu-un" class="input" placeholder="contoh: syifa101" value="' + GS.esc(u.username || '') + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Email <span class="text-muted" style="font-weight:400">(Opsional jika isi Username)</span></label><input id="eu-em" class="input" ' + (id && u.email && !String(u.email).endsWith('@grandsujiva.local') ? 'readonly' : '') + ' placeholder="nama@email.com" value="' + GS.esc(String(u.email || '').endsWith('@grandsujiva.local') ? '' : (u.email || '')) + '"></div><div class="field"><label>No. WA</label><input id="eu-wa" class="input" placeholder="08xxxxxxxxxx" value="' + GS.esc(u.no_wa) + '"></div></div>' +
       '<div class="form-grid-2"><div class="field"><label>Peran</label><select id="eu-rl" class="select">' + ['Penghuni', 'Calon', 'Admin'].map(function (r) { return '<option ' + (u.role === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div><div class="field"><label>Kamar Aktif</label><input id="eu-km" class="input" value="' + GS.esc(u.no_kamar_aktif) + '" placeholder="101"></div></div>' +
@@ -2673,6 +2721,12 @@
       (showModalDelBtn ? '<button type="button" class="btn btn-outline-danger" style="margin-right:auto" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 14) + ' Hapus Akun</button>' : '') +
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button><button type="button" class="btn btn-primary" id="btn-eu-sv">Simpan Akun</button>'
     );
+
+    const admQrEl = document.getElementById('adm-eu-qr-slot');
+    if (admQrEl && typeof GS.renderQrInto === 'function') {
+      const qrText = u.id_qr_url || (location.origin + '/#/id/' + encodeURIComponent(u.id_user || '') + (u.id_qr_sig ? ('?sig=' + encodeURIComponent(u.id_qr_sig)) : ''));
+      GS.renderQrInto(admQrEl, qrText, 78);
+    }
 
     const euRl = document.getElementById('eu-rl');
     const euVehWrap = document.getElementById('eu-veh-wrap');
