@@ -1713,10 +1713,10 @@
     const cfg = GS.getRewardConfig(rd.settings);
     const vCode = GS.getRewardVoucherCode(p.id_user);
     const k = (rd.contract && rd.contract.status_kontrak !== 'Selesai') ? rd.contract : null;
-    const startYmd = String((k && k.tgl_mulai) || p.tgl_mulai_huni || '').slice(0, 10);
-    const stayMonths = startYmd ? GS.calcStayMonths(startYmd) : 0;
-    const elig6 = !!startYmd && stayMonths >= 6;
-    const elig12 = !!startYmd && stayMonths >= 12;
+    const startRaw = (k && k.tgl_mulai) || p.tgl_mulai_huni || '';
+    const stayMonths = startRaw ? GS.calcStayMonths(startRaw) : 0;
+    const elig6 = !!startRaw && stayMonths >= 6;
+    const elig12 = !!startRaw && stayMonths >= 12;
 
     let allClaims = [];
     try { allClaims = JSON.parse((rd.settings && rd.settings.REWARD_CLAIMS_JSON) || '[]') || []; } catch (e) { allClaims = []; }
@@ -1735,7 +1735,7 @@
         '<div class="kpi-card">' +
           '<div class="kpi-label">LAMA MASA HUNI</div>' +
           '<div class="kpi-val">' + stayMonths + ' Bulan</div>' +
-          '<div class="kpi-sub">' + (startYmd ? ('Mulai huni: ' + GS.fmtDate(startYmd)) : 'Belum memiliki kamar aktif') + '</div>' +
+          '<div class="kpi-sub">' + (startRaw ? ('Mulai huni: ' + GS.fmtDate(startRaw)) : 'Belum memiliki kamar aktif') + '</div>' +
         '</div>' +
         '<div class="kpi-card">' +
           '<div class="kpi-label">STATUS BENEFIT REWARD</div>' +
@@ -1786,9 +1786,6 @@
             '<div class="field"><label>Kode Voucher E-Sujiva</label>' +
               '<input id="rw-code" class="input" required placeholder="Contoh: ' + GS.esc(vCode) + '" style="text-transform:uppercase;font-family:monospace;font-weight:700">' +
             '</div>' +
-            '<div class="field"><label>Catatan / Tanggal Rencana Penggunaan (Opsional)</label>' +
-              '<input id="rw-note" class="input" placeholder="Misal: Rencana trip Bromo tgl 20...">' +
-            '</div>' +
             '<button type="submit" id="btn-rw-submit" class="btn btn-primary w-full">' + GS.icon('check', 15) + ' Aktifkan &amp; Klaim Benefit</button>' +
           '</form>' +
         '</div></div>' +
@@ -1825,8 +1822,7 @@
         const res = await GS.api('claimSujivaReward', {
           tier: Number(document.getElementById('rw-tier').value),
           benefit: document.getElementById('rw-benefit').value,
-          kode_voucher: document.getElementById('rw-code').value.trim().toUpperCase(),
-          catatan: document.getElementById('rw-note').value.trim()
+          kode_voucher: document.getElementById('rw-code').value.trim().toUpperCase()
         });
         btn.disabled = false; btn.innerHTML = GS.icon('check', 15) + ' Aktifkan &amp; Klaim Benefit';
         if (res && res.success) {

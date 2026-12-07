@@ -468,8 +468,7 @@ window.GS = window.GS || {};
 
   // Helper Kartu Identitas Digital Premium (dipakai di Profil Penghuni & Halaman Scan QR Verifikasi)
   GS.getRewardVoucherCode = function (idUser) {
-    const clean = String(idUser || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-    return 'SJV-' + (clean.slice(-6) || 'MEMBER');
+    return String(idUser || 'GS-MEMBER').trim().toUpperCase();
   };
 
   GS.getDefaultRewardConfig = function () {
@@ -510,7 +509,13 @@ window.GS = window.GS || {};
   };
 
   GS.calcStayMonths = function (tglMulai) {
-    const m = String(tglMulai || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    let m = String(tglMulai || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (String(tglMulai || '').indexOf('T') !== -1) {
+      const dObj = new Date(tglMulai);
+      if (!isNaN(dObj.getTime())) {
+        m = [null, String(dObj.getFullYear()), String(dObj.getMonth() + 1), String(dObj.getDate())];
+      }
+    }
     if (!m) return 0;
     const now = new Date();
     const sy = Number(m[1]), sm = Number(m[2]), sd = Number(m[3]);
