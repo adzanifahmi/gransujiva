@@ -2560,7 +2560,29 @@
   // MENU 9: AKUN & TGL HUNI (TERMASUK KTP & KONTAK WALI PRIVAT)
   // ==========================================================================
   function renderAdmAkun_(el, adm) {
-    const list = adm.users || [];
+    const rawList = adm.users || [];
+    const getStatusKey_ = function (u) {
+      if (u.role === 'Admin') return 'Admin';
+      if (u.no_kamar_aktif) return 'Terisi';
+      return u.has_ktp ? 'Tidak Punya Kamar' : 'Menunggu';
+    };
+    const curTab = admState.akunFilter || 'Semua';
+    const curQ = String(admState.akunSearch || '').trim().toLowerCase();
+    const tabs = [
+      { id: 'Semua', label: 'Semua' },
+      { id: 'Terisi', label: 'Sudah Kamar (Terisi)' },
+      { id: 'Tidak Punya Kamar', label: 'Sudah e-KTP (Belum Kamar)' },
+      { id: 'Menunggu', label: 'Belum Upload e-KTP' },
+      { id: 'Admin', label: 'Admin' }
+    ];
+    const list = rawList.filter(function (u) {
+      if (curTab !== 'Semua' && getStatusKey_(u) !== curTab) return false;
+      if (curQ) {
+        const hay = [u.nama_lengkap, u.username, u.email, u.no_wa, u.no_kamar_aktif].join(' ').toLowerCase();
+        if (hay.indexOf(curQ) === -1) return false;
+      }
+      return true;
+    });
     const isDarurat = isDaruratAdmin_();
     const canDel = canDeleteUser_();
     const myId = currentAdminId_();
@@ -2575,9 +2597,15 @@
             '</div>'
           : '');
     el.innerHTML =
-      '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div>' +
+      '<div class="flex justify-between items-center flex-wrap gap-sm mb-md"><h3 style="margin:0">Direktori Akun, Tanggal Huni &amp; Identitas Privat</h3><div class="flex gap-xs items-center"><input id="adm-akun-q" class="input" style="max-width:220px;height:34px;font-size:12.5px" placeholder="Cari nama / kamar..." value="' + GS.esc(admState.akunSearch || '') + '"><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditUser(\'\')">' + GS.icon('plus', 15) + ' Tambah Akun</button></div></div>' +
       permBanner +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Status / Kamar</th><th>Peran</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
+      '<div class="tabs mb-md">' + tabs.map(function (t) {
+        const cnt = t.id === 'Semua' ? rawList.length : rawList.filter(function (u) { return getStatusKey_(u) === t.id; }).length;
+        return '<button type="button" class="tab-btn ' + (curTab === t.id ? 'active' : '') + '" data-akun-tab="' + GS.esc(t.id) + '">' + GS.esc(t.label) + ' <span class="tab-count">' + cnt + '</span></button>';
+      }).join('') + '</div>' +
+      (!list.length
+        ? '<div class="empty-state"><p class="text-muted">Tidak ada akun pada kelompok "' + GS.esc(curTab) + '".</p></div>'
+        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Nama, Username &amp; Email</th><th>No. WA</th><th>Status / Kamar</th><th>Peran</th><th>Tgl Mulai Huni</th><th>Wali, Identitas &amp; Kendaraan</th><th>Aksi</th></tr></thead><tbody>' +
       list.map(function (u) {
         const docBadge = u.role === 'Admin'
           ? (u.can_delete_user
@@ -2606,7 +2634,23 @@
             '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditUser(\'' + GS.esc(u.id_user) + '\')">Detail / Edit</button>' +
             (showDelBtn ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admDelUser(\'' + GS.esc(u.id_user) + '\')">' + GS.icon('trash', 13) + ' Hapus</button>' : '') +
           '</div></td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div>');
+    Array.prototype.forEach.call(el.querySelectorAll('[data-akun-tab]'), function (tb) {
+      tb.onclick = function () {
+        admState.akunFilter = tb.getAttribute('data-akun-tab');
+        renderAdmAkun_(el, adm);
+      };
+    });
+    const aqEl = document.getElementById('adm-akun-q');
+    if (aqEl) {
+      aqEl.oninput = function () {
+        admState.akunSearch = aqEl.value;
+        const pos = aqEl.selectionStart;
+        renderAdmAkun_(el, adm);
+        const aqNew = document.getElementById('adm-akun-q');
+        if (aqNew) { aqNew.focus(); try { aqNew.setSelectionRange(pos, pos); } catch (e) {} }
+      };
+    }
   }
   GS.admDelUser = async function (id) {
     if (!canDeleteUser_()) {
