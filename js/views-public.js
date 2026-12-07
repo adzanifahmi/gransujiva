@@ -921,11 +921,14 @@
       GS.Store.set('public_boot', pub);
       setMyReviewCount_(uid, usedCount + 1);
       GS.closeModal();
+      document.body.style.overflow = '';
       if (location.hash === '' || location.hash === '#/' || location.hash === '#') GS.renderPublicHome();
-      else if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal();
+      else if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') {
+        GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
+      }
 
       let opened = null;
-      try { opened = window.open(mapsUrl, '_blank', 'noopener'); } catch (e) {}
+      try { opened = window.open(mapsUrl, '_blank', 'noopener,noreferrer'); } catch (e) {}
       GS.toast('Ulasan tersimpan & teks disalin!' + (opened ? ' Silakan tempel di Google Maps.' : ''), 'success');
 
       GS.api('createReview', { nama: nama, asal: asal, rating: pickedRating, kesan: kesan }).then(function (res) {
@@ -935,14 +938,14 @@
           GS.Store.set('public_boot', pNow);
           const srvCnt = res.data.my_review_count !== undefined ? res.data.my_review_count : res.my_review_count;
           if (srvCnt !== undefined) setMyReviewCount_(uid, srvCnt);
-          if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal();
+          if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
         } else if (res && !res.success) {
           const pNow = getPub_();
           pNow.reviews = (pNow.reviews || []).filter(function (r) { return r.id_ulasan !== tempRev.id_ulasan; });
           GS.Store.set('public_boot', pNow);
           if (String(res.message || '').indexOf('maksimal 2 kali') !== -1) setMyReviewCount_(uid, 2);
           else setMyReviewCount_(uid, usedCount);
-          if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal();
+          if (location.hash.indexOf('#/penghuni') === 0 && typeof GS.renderResidentPortal === 'function') GS.renderResidentPortal(location.hash.split('/')[2] || 'beranda');
           GS.toast(res.message || 'Gagal menyimpan ulasan ke server.', 'error');
         }
       });

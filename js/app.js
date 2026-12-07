@@ -542,6 +542,14 @@
   window.addEventListener('hashchange', route_);
   window.addEventListener('online', updateStatusBanner_);
   window.addEventListener('offline', updateStatusBanner_);
+  function ensureRendered_() {
+    const sh = document.getElementById('app-shell');
+    if (sh && !sh.innerHTML.trim()) route_();
+  }
+  window.addEventListener('pageshow', ensureRendered_);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') ensureRendered_();
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     updateStatusBanner_();

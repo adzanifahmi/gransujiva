@@ -1373,6 +1373,9 @@
       };
     }
 
+    const has1B = pakets.some(function (p) { return Number(p.durasi_bulan) === 1; });
+    const listPkt = has1B ? pakets : [{ id_paket: 'PKT-1B', nama_paket: 'Sewa 1 Bulan', durasi_bulan: 1, harga_asli: 1700000, harga_promo: 1700000, is_aktif: true }].concat(pakets);
+
     const body =
       '<h2 class="font-display mb-md" style="margin:0 0 16px;font-size:24px">Perpanjangan Sewa &amp; Lapor Check-out</h2>' +
       (!k
@@ -1396,8 +1399,6 @@
                 '</div>' +
                 '<div class="field"><label>Pilih Paket Perpanjangan</label>' +
                   (function () {
-                    const has1B = pakets.some(function (p) { return Number(p.durasi_bulan) === 1; });
-                    const listPkt = has1B ? pakets : [{ id_paket: 'PKT-1B', nama_paket: 'Sewa 1 Bulan', durasi_bulan: 1, harga_asli: 1700000, harga_promo: 1700000, is_aktif: true }].concat(pakets);
                     const defId = (listPkt[0] && listPkt[0].id_paket) || 'PKT-1B';
                     return '<input type="hidden" id="rn-pkt" value="' + GS.esc(defId) + '">' +
                       '<div id="rn-pkt-btns" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">' +
@@ -1554,11 +1555,14 @@
       }
 
       function refreshPaketLabels_() {
-        const curVal = pktEl.value;
-        pktEl.innerHTML = pakets.map(function (p) {
+        document.querySelectorAll('#rn-pkt-btns .rn-pkt-btn').forEach(function (btn) {
+          const pid = btn.getAttribute('data-pkt-id');
+          const p = listPkt.find(function (x) { return String(x.id_paket) === String(pid); });
+          if (!p) return;
           const pr = calcPaketPrice_(p);
-          return '<option value="' + GS.esc(p.id_paket) + '"' + (String(p.id_paket) === String(curVal) ? ' selected' : '') + '>' + GS.esc(pr.nama) + ' — ' + GS.rp(pr.hargaSetelahPromo) + (pr.effFlat > 0 ? ' (Harga Flat)' : '') + '</option>';
-        }).join('');
+          const sub = btn.children[1];
+          if (sub) sub.textContent = GS.rp(pr.hargaSetelahPromo) + (pr.effFlat > 0 ? ' • Flat' : '');
+        });
       }
 
       function setRoomMode_(mode) {
@@ -1579,7 +1583,7 @@
       btnSwitch.onclick = function () { setRoomMode_('switch'); };
 
       function getSelectedCalc_() {
-        const p = pakets.find(function (x) { return String(x.id_paket) === String(pktEl.value); }) || pakets[0];
+        const p = listPkt.find(function (x) { return String(x.id_paket) === String(pktEl.value); }) || listPkt[0];
         return calcPaketPrice_(p);
       }
 
