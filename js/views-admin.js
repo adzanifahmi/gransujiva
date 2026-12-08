@@ -789,6 +789,21 @@
       const flatVal = Math.max(0, Number(document.getElementById('ec-flat').value) || 0);
       if (!tglMulai || !tglSelesai) return GS.toast('Tanggal mulai dan berakhir wajib diisi.', 'warning');
       c.tgl_mulai = tglMulai; c.tgl_selesai = tglSelesai; c.nama_paket = namaPaket || c.nama_paket; c.harga_flat_bulanan = flatVal;
+      if (flatVal > 0) {
+        const mDur = (namaPaket || c.nama_paket || '').match(/(\d+)\s*bulan/i);
+        const estDur = mDur ? Math.max(1, Number(mDur[1])) : (/tahunan/i.test(namaPaket || c.nama_paket || '') ? 12 : 1);
+        const totSewa = flatVal * estDur;
+        const relBills = (adm.bills || []).filter(function (b) {
+          return (String(b.id_kontrak) === String(idKontrak) || (String(b.id_user) === String(c.id_user) && String(b.no_kamar) === String(c.no_kamar))) && b.status_bayar !== 'Dibatalkan';
+        });
+        const dpSum = relBills.reduce(function (a, b) { return String(b.jenis_tagihan || '').indexOf('DP') === 0 ? a + (Number(b.nominal_tagihan) || 0) : a; }, 0);
+        const mainB = relBills.filter(function (b) { return String(b.jenis_tagihan || '').indexOf('DP') !== 0; });
+        if (mainB.length === 1) {
+          mainB[0].harga_asli = totSewa;
+          mainB[0].nominal_tagihan = Math.max(0, totSewa - dpSum - (Number(mainB[0].potongan_promo_voucher) || 0));
+          GS.recomputeAdminKpi();
+        }
+      }
       GS.closeModal();
       GS.renderAdminPanel('kontrak');
       const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'UPDATE_DATES', tgl_mulai: tglMulai, tgl_selesai: tglSelesai, nama_paket: namaPaket, harga_flat_bulanan: flatVal });
