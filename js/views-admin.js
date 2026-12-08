@@ -798,9 +798,10 @@
         });
         const dpSum = relBills.reduce(function (a, b) { return String(b.jenis_tagihan || '').indexOf('DP') === 0 ? a + (Number(b.nominal_tagihan) || 0) : a; }, 0);
         const mainB = relBills.filter(function (b) { return String(b.jenis_tagihan || '').indexOf('DP') !== 0; });
-        if (mainB.length === 1) {
-          mainB[0].harga_asli = totSewa;
-          mainB[0].nominal_tagihan = Math.max(0, totSewa - dpSum - (Number(mainB[0].potongan_promo_voucher) || 0));
+        if (mainB.length >= 1) {
+          const mb = mainB[mainB.length - 1];
+          mb.harga_asli = totSewa;
+          mb.nominal_tagihan = Math.max(0, totSewa - dpSum - (Number(mb.potongan_promo_voucher) || 0));
           GS.recomputeAdminKpi();
         }
       }
