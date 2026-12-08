@@ -792,7 +792,7 @@
       GS.closeModal();
       GS.renderAdminPanel('kontrak');
       const res = await GS.api('adminContractAction', { id_kontrak: idKontrak, mode: 'UPDATE_DATES', tgl_mulai: tglMulai, tgl_selesai: tglSelesai, nama_paket: namaPaket, harga_flat_bulanan: flatVal });
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message || 'Gagal memperbarui masa sewa.', 'error'); GS.refreshAdmin(true); }
     };
   };
@@ -1575,7 +1575,7 @@
       GS.closeModal();
       GS.toast('Menyimpan checklist inventaris Kamar ' + noKamar + '...', 'info');
       const res = await GS.api('adminSaveInventory', payload);
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
@@ -2190,7 +2190,7 @@
       GS.recomputeAdminKpi();
       GS.renderAdminPanel('tagihan');
       GS.api('adminCancelBill', { id_tagihan: idTagihan, permanent: true }).then(function (res) {
-        if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+        if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
         else { GS.toast(res.message || 'Gagal menghapus tagihan.', 'error'); GS.refreshAdmin(true); }
       });
       return;
@@ -2303,7 +2303,7 @@
       GS.closeModal();
       GS.renderAdminPanel('tagihan');
       const res = await GS.api('adminCreateBill', payload);
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
@@ -2399,7 +2399,7 @@
       GS.closeModal();
       GS.renderAdminPanel('keluhan');
       const res = await GS.api('adminComplaintAction', { id_keluhan: id, status: st, tanggapan_admin: msg });
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
@@ -2551,7 +2551,7 @@
       GS.closeModal();
       GS.renderAdminPanel('masukan');
       const res = await GS.api('adminFeedbackAction', { id_masukan: id, status: st, tanggapan_admin: msg });
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
@@ -3887,7 +3887,7 @@
       GS.closeModal();
       GS.renderAdminPanel('pengeluaran');
       const res = await GS.api('adminSaveExpense', payload);
-      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(false); }
+      if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
     };
   };
