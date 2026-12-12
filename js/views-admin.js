@@ -1867,7 +1867,7 @@
             '</div>' +
             (isPendingBk(active)
               ? '<div class="flex gap-sm" style="flex-direction:column">' +
-                  '<button type="button" class="btn btn-primary w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'APPROVE\')">' + GS.icon('check', 16) + ' Setujui Booking &amp; Aktifkan Kontrak</button>' +
+                  '<button type="button" class="btn btn-primary w-full" onclick="GS.admApproveBkModal(\'' + GS.esc(active.id_booking) + '\')">' + GS.icon('check', 16) + ' Setujui Booking &amp; Aktifkan Kontrak</button>' +
                   '<button type="button" class="btn btn-outline-danger w-full" onclick="GS.admVerifyBk(\'' + GS.esc(active.id_booking) + '\',\'REJECT\')">Tolak Booking &amp; Buka Kembali Kamar</button>' +
                 '</div>'
               : '<div class="flex items-center justify-between gap-sm flex-wrap">' +
@@ -1914,7 +1914,42 @@
     if (res.success && res.data && box) box.innerHTML = '<img src="' + res.data.dataUrl + '" style="max-height:360px;border-radius:10px">';
     else if (box) box.innerHTML = '<span class="field-err">' + GS.esc(res.message || 'Gagal memuat file.') + '</span>';
   };
-  GS.admVerifyBk = async function (id, decision) {
+  GS.admApproveBkModal = function (id) {
+    const adm = getAdm_();
+    const bk = (adm.bookings || []).find(function (x) { return x.id_booking === id; });
+    if (!bk) return;
+    const total = Number(bk.total_bayar) || 0;
+    const dpAsal = Number(bk.dp_nominal) > 0 ? Number(bk.dp_nominal) : total;
+    GS.openModal(
+      'Verifikasi DP — ' + bk.id_booking,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>Kamar ' + GS.esc(bk.no_kamar) + '</strong> — ' + GS.esc(bk.nama_pemesan) + '</div>' +
+        '<div>Total Sewa: <strong>' + GS.rp(total) + '</strong></div>' +
+        '<div>DP diinput user: <strong>' + GS.rp(dpAsal) + '</strong></div>' +
+      '</div>' +
+      '<div class="field"><label>Nominal DP yang benar-benar diterima (Rp)</label><input id="ap-dp" type="number" min="1" max="' + total + '" class="input" value="' + dpAsal + '"></div>' +
+      '<div id="ap-diff" style="font-size:12.5px;margin:-4px 0 12px"></div>' +
+      '<label class="flex items-center gap-sm" style="font-size:13px;cursor:pointer"><input id="ap-chk" type="checkbox" style="width:16px;height:16px"> Saya sudah mencocokkan nominal DP dengan bukti transfer</label>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-ap-go" disabled>' + GS.icon('check', 15) + ' Setujui Booking</button>'
+    );
+    const dpEl = document.getElementById('ap-dp'), chk = document.getElementById('ap-chk'), go = document.getElementById('btn-ap-go'), diff = document.getElementById('ap-diff');
+    const upd = function () {
+      const v = Math.round(Number(dpEl.value) || 0);
+      const valid = v > 0 && (!total || v <= total);
+      if (!valid) diff.innerHTML = '<span class="field-err">Nominal harus > 0 dan tidak melebihi total sewa.</span>';
+      else if (v !== dpAsal) diff.innerHTML = '<span style="color:#B45309">⚠ Berbeda dari input user (' + GS.rp(dpAsal) + '). Sisa pelunasan menjadi <strong>' + GS.rp(Math.max(0, total - v)) + '</strong>.</span>';
+      else diff.innerHTML = '';
+      go.disabled = !(chk.checked && valid);
+    };
+    dpEl.oninput = upd; chk.onchange = upd; upd();
+    go.onclick = function () {
+      const v = Math.round(Number(dpEl.value) || 0);
+      GS.closeModal();
+      GS.admVerifyBk(id, 'APPROVE', { dp_nominal_diterima: v, konfirmasi_dp: true });
+    };
+  };
+  GS.admVerifyBk = async function (id, decision, extra) {
     let note = '';
     if (decision === 'REJECT') { note = prompt('Tuliskan alasan penolakan booking:') || 'Ditolak oleh admin'; }
     // Optimistic UI 0ms! Langsung ubah status booking, kamar, user & KPI seketika
@@ -1935,10 +1970,10 @@
       GS.renderAdminPanel('booking');
     }
 
-    const res = await GS.api('adminVerifyBooking', { id_booking: id, decision: decision, catatan_admin: note });
+    const res = await GS.api('adminVerifyBooking', Object.assign({ id_booking: id, decision: decision, catatan_admin: note }, extra || {}));
     if (res.success) {
       GS.toast(res.message, 'success');
-      GS.refreshAdmin(false);
+      GS.refreshAdmin(true);
       GS.refreshPublic(false);
     } else {
       GS.toast(res.message, 'error');
@@ -2055,6 +2090,8 @@
             (!isPaid && !isCanc ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' : '') +
             (!isCanc ? '<button type="button" class="btn btn-outline btn-sm" title="' + (isPaid ? 'Kirim Konfirmasi Lunas via WA' : 'Kirim Pengingat Tagihan via WA') + '" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
             (isPaid ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admOpenReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Kwitansi QR</button>' : '') +
+            (!isCanc && (window.GRAND_SUJIVA_CONFIG || {}).FITUR_EDIT_NOMINAL ? '<button type="button" class="btn btn-outline btn-sm" title="Koreksi nominal tagihan" onclick="GS.admEditNominal(\'' + GS.esc(b.id_tagihan) + '\')">✎ Edit Nominal</button>' : '') +
+            (isPaid ? '<button type="button" class="btn btn-outline-danger btn-sm" title="Salah klik Lunas? Kembalikan ke Belum Lunas" onclick="GS.admUnmarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">↩ Batalkan Lunas</button>' : '') +
             (!isCanc
               ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('close', 13) + ' Batal</button>'
               : '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admCancelBill(\'' + GS.esc(b.id_tagihan) + '\', true)">' + GS.icon('trash', 13) + ' Hapus</button>') +
@@ -2324,10 +2361,82 @@
     };
   };
 
-  GS.admMarkPaid = async function (idTagihan) {
-    // Optimistic UI 0ms! Langsung tandai Lunas & hitung ulang KPI seketika
+  GS.admEditNominal = function (idTagihan) {
     const adm = getAdm_();
     const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (!b) return;
+    const isDp = String(b.catatan || '').indexOf('DP Booking') === 0;
+    GS.openModal(
+      'Edit Nominal — ' + b.id_tagihan,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '</div>' +
+        '<div>' + GS.esc(b.jenis_tagihan) + ' • Saat ini <strong>' + GS.rp(b.nominal_tagihan) + '</strong> ' + GS.statusBadge(b.status_bayar) + '</div>' +
+      '</div>' +
+      '<div class="field"><label>Nominal Baru (Rp)</label><input id="en-nom" type="number" min="1" class="input" value="' + (Number(b.nominal_tagihan) || 0) + '"></div>' +
+      '<div class="field"><label>Alasan (wajib)</label><input id="en-alasan" class="input" placeholder="Misal: user salah input nominal DP"></div>' +
+      '<div style="background:var(--secondary-tint);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--primary)">' +
+        (isDp ? 'Ini tagihan <strong>DP Booking</strong>: sisa pelunasan, tampilan penghuni, kwitansi QR, dan laporan keuangan ikut menyesuaikan otomatis. ' : 'Tampilan penghuni, kwitansi QR (jika Lunas), dan laporan keuangan ikut menyesuaikan. ') +
+        'Kwitansi QR lama yang sudah dicetak/dikirim menjadi tidak valid. Perubahan tercatat di Log Aktivitas.' +
+      '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-en-go">Simpan Koreksi</button>'
+    );
+    document.getElementById('btn-en-go').onclick = async function () {
+      const nom = Math.round(Number(document.getElementById('en-nom').value) || 0);
+      const alasan = document.getElementById('en-alasan').value.trim();
+      if (nom <= 0) return GS.toast('Nominal baru harus lebih dari 0.', 'warning');
+      if (alasan.length < 3) return GS.toast('Alasan wajib diisi.', 'warning');
+      this.disabled = true;
+      const res = await GS.api('adminEditBillNominal', { id_tagihan: idTagihan, nominal_baru: nom, alasan: alasan });
+      if (res.success) {
+        GS.closeModal();
+        GS.toast(res.message, 'success');
+        await GS.refreshAdmin(true);
+      } else {
+        this.disabled = false;
+        GS.toast(res.message || 'Gagal mengoreksi nominal.', 'error');
+      }
+    };
+  };
+
+  GS.admUnmarkPaid = function (idTagihan) {
+    const adm = getAdm_();
+    const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (!b) return;
+    GS.openModal(
+      'Batalkan Status Lunas — ' + b.id_tagihan,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '</div>' +
+        '<div>' + GS.esc(b.jenis_tagihan) + ' • <strong>' + GS.rp(b.nominal_tagihan) + '</strong></div>' +
+      '</div>' +
+      '<div style="background:var(--st-over-surf);border:1px solid var(--st-over-bdr);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#991B1B;margin-bottom:14px">' +
+        'Tagihan akan kembali ke <strong>' + (b.url_bukti_bayar ? 'Menunggu Verifikasi' : 'Belum Lunas') + '</strong>, Kwitansi QR dicabut, dan Total Pemasukan di Laporan berkurang. Tindakan ini tercatat di Log Aktivitas.' +
+      '</div>' +
+      '<div class="field"><label>Alasan (wajib)</label><input id="um-alasan" class="input" placeholder="Misal: Salah klik, user belum transfer"></div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Tutup</button>' +
+      '<button type="button" class="btn btn-danger" id="btn-um-go">↩ Ya, Batalkan Lunas</button>'
+    );
+    document.getElementById('btn-um-go').onclick = async function () {
+      const alasan = document.getElementById('um-alasan').value.trim();
+      if (alasan.length < 3) return GS.toast('Alasan wajib diisi.', 'warning');
+      this.disabled = true;
+      const res = await GS.api('adminUnmarkBillPaid', { id_tagihan: idTagihan, alasan: alasan });
+      if (res.success) {
+        GS.closeModal();
+        GS.toast(res.message, 'success');
+        await GS.refreshAdmin(true);
+      } else {
+        this.disabled = false;
+        GS.toast(res.message || 'Gagal membatalkan status Lunas.', 'error');
+      }
+    };
+  };
+
+  GS.admMarkPaid = async function (idTagihan) {
+    const adm = getAdm_();
+    const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (b && !confirm('Tandai LUNAS?\n\nKamar ' + b.no_kamar + ' — ' + b.nama_penghuni + '\n' + b.jenis_tagihan + ': ' + GS.rp(b.nominal_tagihan) + '\n\nPastikan uang sudah benar-benar diterima.')) return;
+    // Optimistic UI 0ms! Langsung tandai Lunas & hitung ulang KPI seketika
     if (b) { b.status_bayar = 'Lunas'; b.tgl_lunas = new Date().toISOString(); }
     GS.recomputeAdminKpi();
     GS.renderAdminPanel(location.hash.split('/')[2] || 'pantauan');

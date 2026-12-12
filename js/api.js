@@ -770,6 +770,18 @@
           return { success: true, message: 'Tagihan ditandai LUNAS & Kwitansi QR diterbitkan!', data: b };
         }
 
+        case 'adminEditBillNominal': {
+          const eb = db.bills.find(function (x) { return x.id_tagihan === data.id_tagihan; });
+          if (eb) { eb.nominal_tagihan = Number(data.nominal_baru); saveDemo_(db); }
+          return { success: true, message: 'Nominal dikoreksi (mode demo).', data: eb };
+        }
+
+        case 'adminUnmarkBillPaid': {
+          const ub = db.bills.find(function (x) { return x.id_tagihan === data.id_tagihan; });
+          if (ub) { ub.status_bayar = ub.url_bukti_bayar ? 'Menunggu Verifikasi' : 'Belum Lunas'; ub.tgl_lunas = ''; ub.qr_token_hmac = ''; saveDemo_(db); }
+          return { success: true, message: 'Status Lunas dibatalkan (mode demo).', data: ub };
+        }
+
         case 'adminCancelBill': {
           if (data.permanent) {
             db.bills = db.bills.filter(function (x) { return x.id_tagihan !== data.id_tagihan; });

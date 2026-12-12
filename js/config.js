@@ -11,6 +11,9 @@ window.GRAND_SUJIVA_CONFIG = {
   // "Mode Pratinjau Lokal" agar Anda dapat menguji seluruh 42 kamar & 16 menu Admin secara instan.
   GAS_URL: 'https://script.google.com/macros/s/AKfycbzYhyKLRzITAxTgTdF42Ord2QpkjDPXwFfJb-R3cy9kGUOrhmX89kB2ErObAS-nqb3V/exec',
 
+  // Fitur sementara: tombol "Edit Nominal" di menu Tagihan. Ubah ke false untuk menonaktifkan.
+  FITUR_EDIT_NOMINAL: true,
+
   APP_NAME: 'GRAND SUJIVA',
   APP_TAGLINE: 'Kos Putri Eksklusif Malang',
   CACHE_NAMESPACE: 'grand_sujiva:v2:',
