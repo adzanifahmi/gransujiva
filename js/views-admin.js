@@ -2933,7 +2933,8 @@
 
     const admQrEl = document.getElementById('adm-eu-qr-slot');
     if (admQrEl && typeof GS.renderQrInto === 'function') {
-      const qrText = u.id_qr_url || (location.origin + '/#/id/' + encodeURIComponent(u.id_user || '') + (u.id_qr_sig ? ('?sig=' + encodeURIComponent(u.id_qr_sig)) : ''));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const qrText = u.id_qr_url || (baseUrl + '#/verifikasi?type=IDENTITAS&id=' + encodeURIComponent(u.id_user || '') + '&sig=' + encodeURIComponent(u.id_qr_sig || ''));
       GS.renderQrInto(admQrEl, qrText, 78);
     }
     if (typeof GS.initIdCardCarousel === 'function') {

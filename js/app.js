@@ -398,6 +398,13 @@
       return;
     }
 
+    if (root === 'id' && segs[1]) {
+      const p = new URLSearchParams(query || '');
+      GS.renderQrVerify('type=IDENTITAS&id=' + encodeURIComponent(segs[1]) + '&sig=' + encodeURIComponent(p.get('sig') || ''));
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
     if (root === 'penghuni') {
       if (!auth) { location.hash = '#/masuk'; return; }
       const sub = segs[1] || 'beranda';
