@@ -3284,17 +3284,16 @@
     el.innerHTML =
       '<div class="card mb-lg"><div class="card-body">' +
         '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
-          '<div><h3 style="margin:0">☀️ Sapaan Pagi Otomatis AI (Pop-up Harian Semua User)</h3><span class="text-muted" style="font-size:12.5px">Otomatis di-generate AI setiap pagi dan tampil sebagai pop-up saat penghuni/tamu membuka web atau PWA mulai jam yang diatur.</span></div>' +
-          '<button type="button" class="btn btn-gold btn-sm" id="btn-mg-regen">✨ Generate Kata Pagi Baru (AI)</button>' +
+          '<div><h3 style="margin:0">☀️🌇🌙 Sapaan Otomatis AI (Pop-up Semua User)</h3><span class="text-muted" style="font-size:12.5px">Otomatis dibuat AI per sesi dan tampil sebagai pop-up saat penghuni/tamu membuka web atau PWA: <strong>Pagi 05.00–10.00</strong>, <strong>Sore 16.00–18.00</strong>, <strong>Malam 19.00–22.00</strong> (WIB). Kalimat selalu berbeda tiap hari dan tiap sesi.</span></div>' +
+          '<button type="button" class="btn btn-gold btn-sm" id="btn-mg-regen">✨ Generate Sapaan Sesi Ini (AI)</button>' +
         '</div>' +
         '<div class="form-grid-2" style="align-items:end">' +
-          '<div class="field"><label>Jam Mulai Tampil Setiap Pagi (WIB)</label><input id="mg-time" type="time" class="input" value="' + GS.esc(mgTime) + '"></div>' +
-          '<label class="flex items-center gap-sm mb-md" style="cursor:pointer"><input id="mg-on" type="checkbox" ' + (mgOn ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:var(--primary)"> <strong>Aktifkan Pop-up Sapaan Pagi</strong></label>' +
+          '<label class="flex items-center gap-sm mb-md" style="cursor:pointer"><input id="mg-on" type="checkbox" ' + (mgOn ? 'checked' : '') + ' style="width:17px;height:17px;accent-color:var(--primary)"> <strong>Aktifkan Pop-up Sapaan (Pagi, Sore &amp; Malam)</strong></label>' +
         '</div>' +
         (mgCache && mgCache.text
-          ? '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px"><strong>Kata Pagi Aktif (' + GS.esc(mgCache.date || 'Hari Ini') + '):</strong> “' + GS.esc(mgCache.text) + '”</div>'
+          ? '<div style="background:var(--surface);border:1px solid var(--outline);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px"><strong>Sapaan Aktif — sesi ' + GS.esc(mgCache.session || 'pagi') + ' (' + GS.esc(mgCache.date || 'Hari Ini') + '):</strong> “' + GS.esc(mgCache.text) + '”</div>'
           : '') +
-        '<button type="button" class="btn btn-primary btn-sm" id="btn-mg-save">Simpan Jadwal Sapaan Pagi</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="btn-mg-save">Simpan Pengaturan Sapaan</button>' +
       '</div></div>' +
       '<div class="flex justify-between items-center mb-md"><h3 style="margin:0">Pengumuman Customer &amp; Penghuni</h3><button type="button" class="btn btn-primary btn-sm" onclick="GS.admEditAnn(\'\')">' + GS.icon('plus', 15) + ' Buat Pengumuman</button></div>' +
       bulkBarHtml_() +
@@ -3308,18 +3307,17 @@
 
     document.getElementById('btn-mg-save').onclick = async function () {
       const payload = {
-        MORNING_GREETING_ENABLED: document.getElementById('mg-on').checked,
-        MORNING_GREETING_TIME: document.getElementById('mg-time').value || '06:00'
+        MORNING_GREETING_ENABLED: document.getElementById('mg-on').checked
       };
       Object.assign(adm.settings, payload);
       const res = await GS.api('adminSaveSettings', payload);
-      if (res.success) { GS.toast('Jadwal sapaan pagi disimpan!', 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
+      if (res.success) { GS.toast('Pengaturan sapaan disimpan!', 'success'); GS.refreshAdmin(false); GS.refreshPublic(false); }
       else GS.toast(res.message || 'Gagal menyimpan.', 'error');
     };
     document.getElementById('btn-mg-regen').onclick = async function () {
       const btn = this; btn.disabled = true; btn.textContent = '✨ Menyusun...';
       const res = await GS.api('adminRegenMorningGreeting', {});
-      btn.disabled = false; btn.textContent = '✨ Generate Kata Pagi Baru (AI)';
+      btn.disabled = false; btn.textContent = '✨ Generate Sapaan Sesi Ini (AI)';
       if (res && res.success) {
         adm.settings.MORNING_GREETING_CACHE = res.data;
         GS.toast(res.message || 'Kata pagi diperbarui!', 'success');

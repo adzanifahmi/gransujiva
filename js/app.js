@@ -184,35 +184,40 @@
     return showToast ? run_() : scheduleBgRefresh_('adm', run_);
   };
 
-  // Pop-up Sapaan Pagi AI (muncul 1x/hari mulai jam yang disetting Admin)
+  // Pop-up Sapaan AI per sesi: Pagi 05-10 • Sore 16-18 • Malam 19-22 (maks. 1x per sesi per perangkat)
   GS.maybeShowMorningPopup = function (settings) {
     try {
       const s = settings || {};
       if (s.MORNING_GREETING_ENABLED === false || String(s.MORNING_GREETING_ENABLED).toLowerCase() === 'false') return;
       const cache = s.MORNING_GREETING_CACHE;
-      if (!cache || !cache.date || !cache.text) return;
+      if (!cache || !cache.date || !cache.text || !cache.session) return;
       const hash = location.hash || '#/';
       if (hash.startsWith('#/admin')) return;
       const now = new Date();
       const todayLocal = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
       if (String(cache.date) !== todayLocal) return;
       const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      const targetTime = String(s.MORNING_GREETING_TIME || '06:00').slice(0, 5) || '06:00';
-      if (hhmm < targetTime) return;
-      const seenKey = 'gs_mg_seen_' + cache.date;
+      const sesNow = (hhmm >= '05:00' && hhmm < '10:00') ? 'pagi' : (hhmm >= '16:00' && hhmm < '18:00') ? 'sore' : (hhmm >= '19:00' && hhmm < '22:00') ? 'malam' : '';
+      if (!sesNow || cache.session !== sesNow) return;
+      const seenKey = 'gs_mg_seen_' + cache.date + '_' + cache.session;
       if (localStorage.getItem(seenKey)) return;
       if (isModalOpen_()) return;
       localStorage.setItem(seenKey, '1');
+      const T = {
+        pagi: { ico: '☀️', btn: 'Semangat Beraktivitas! ✨', bg: 'linear-gradient(135deg,#FBF7EE,#ECFDF5)' },
+        sore: { ico: '🌇', btn: 'Terima Kasih, Sore yang Indah! 🌤️', bg: 'linear-gradient(135deg,#FFF7ED,#FEF3C7)' },
+        malam: { ico: '🌙', btn: 'Selamat Beristirahat 🌙', bg: 'linear-gradient(135deg,#EEF2FF,#F1F5F9)' }
+      }[cache.session];
       GS.openModal(
-        '☀️ SUJIVA Greetings!',
-        '<div style="background:linear-gradient(135deg,#FBF7EE,#ECFDF5);border:1.5px solid #C6A463;border-radius:14px;padding:16px;font-size:14.5px;line-height:1.65;color:#0D3B2E;margin-bottom:8px">' +
+        T.ico + ' SUJIVA Greetings!',
+        '<div style="background:' + T.bg + ';border:1.5px solid #C6A463;border-radius:14px;padding:16px;font-size:14.5px;line-height:1.65;color:#0D3B2E;margin-bottom:8px">' +
           GS.esc(cache.text) +
         '</div>' +
         '<div class="text-muted" style="font-size:12px;text-align:right">' + GS.fmtDate(cache.date) + '</div>',
-        '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Semangat Beraktivitas! ✨</button>'
+        '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">' + T.btn + '</button>'
       );
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try { new Notification('☀️ SUJIVA Greetings!', { body: cache.text, icon: 'assets/icon-192.png' }); } catch (e) {}
+        try { new Notification(T.ico + ' SUJIVA Greetings!', { body: cache.text, icon: 'assets/icon-192.png' }); } catch (e) {}
       }
     } catch (e) {}
   };
