@@ -1261,7 +1261,7 @@
         const targetUid = id || (res.data && res.data.id_user) || '';
         if (payload.no_kamar_aktif && targetUid) {
           const rm = (adm.rooms || []).find(function (x) { return String(x.no_kamar) === String(payload.no_kamar_aktif); });
-          await GS.api('adminContractAction', {
+          const cRes = await GS.api('adminContractAction', {
             mode: 'ASSIGN_MANUAL',
             id_user: targetUid,
             no_kamar: payload.no_kamar_aktif,
@@ -1269,6 +1269,7 @@
             durasi_bulan: 1,
             harga_flat_bulanan: rm ? (rm.harga_promo || rm.harga_asli || 0) : 0
           });
+          if (!cRes || !cRes.success) GS.toast((cRes && cRes.message) || 'Gagal menyinkronkan kontrak aktif.', 'error');
           GS.refreshAdmin(true);
         } else {
           GS.refreshAdmin(false);
@@ -2291,7 +2292,7 @@
         const targetUid = id || (res.data && res.data.id_user) || '';
         if (payload.no_kamar_aktif && targetUid) {
           const rm = (adm.rooms || []).find(function (x) { return String(x.no_kamar) === String(payload.no_kamar_aktif); });
-          await GS.api('adminContractAction', {
+          const cRes = await GS.api('adminContractAction', {
             mode: 'ASSIGN_MANUAL',
             id_user: targetUid,
             no_kamar: payload.no_kamar_aktif,
@@ -2299,6 +2300,7 @@
             durasi_bulan: 1,
             harga_flat_bulanan: rm ? (rm.harga_promo || rm.harga_asli || 0) : 0
           });
+          if (!cRes || !cRes.success) GS.toast((cRes && cRes.message) || 'Gagal menyinkronkan kontrak aktif.', 'error');
           GS.refreshAdmin(true);
         } else {
           GS.refreshAdmin(false);
@@ -3004,7 +3006,7 @@
         const targetUid = id || (res.data && res.data.id_user) || '';
         if (payload.no_kamar_aktif && targetUid) {
           const rm = (adm.rooms || []).find(function (x) { return String(x.no_kamar) === String(payload.no_kamar_aktif); });
-          await GS.api('adminContractAction', {
+          const cRes = await GS.api('adminContractAction', {
             mode: 'ASSIGN_MANUAL',
             id_user: targetUid,
             no_kamar: payload.no_kamar_aktif,
@@ -3012,6 +3014,7 @@
             durasi_bulan: 1,
             harga_flat_bulanan: rm ? (rm.harga_promo || rm.harga_asli || 0) : 0
           });
+          if (!cRes || !cRes.success) GS.toast((cRes && cRes.message) || 'Gagal menyinkronkan kontrak aktif.', 'error');
           GS.refreshAdmin(true);
         } else {
           GS.refreshAdmin(false);
