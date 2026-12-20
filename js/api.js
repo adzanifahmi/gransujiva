@@ -776,12 +776,13 @@
             const tot = Number(sb.nominal_tagihan) || 0;
             const dp = Math.round(Number(data.nominal_dp) || 0);
             const sisa = tot - dp;
-            const baseJ = String(sb.jenis_tagihan || 'Sewa').replace(/^DP\s+/i, '');
+            const dpLunas = data.dp_lunas === true;
+            const baseJ = String(sb.jenis_tagihan || 'Sewa').replace(/^(DP|Pelunasan)\s+/i, '');
             sb.jenis_tagihan = 'DP ' + baseJ;
             sb.nominal_tagihan = dp;
-            sb.status_bayar = 'Lunas';
-            sb.tgl_lunas = new Date().toISOString();
-            sb.qr_token_hmac = 'GSQR_' + sb.id_tagihan + '_DP';
+            sb.status_bayar = dpLunas ? 'Lunas' : 'Belum Lunas';
+            sb.tgl_lunas = dpLunas ? new Date().toISOString() : '';
+            sb.qr_token_hmac = dpLunas ? ('GSQR_' + sb.id_tagihan + '_DP') : '';
             db.bills.unshift({
               id_tagihan: 'INV-' + Date.now().toString().slice(-6),
               id_kontrak: sb.id_kontrak || '',

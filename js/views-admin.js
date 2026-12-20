@@ -2371,19 +2371,20 @@
     const total = Number(b.nominal_tagihan) || 0;
     const defDp = total > 1 ? Math.round(total / 2) : 0;
     GS.openModal(
-      'Mode DP Tagihan — ' + b.id_tagihan,
+      'Terbitkan Tagihan Mode DP — ' + b.id_tagihan,
       '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
         '<div><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '</div>' +
         '<div>' + GS.esc(b.jenis_tagihan) + ' • Total Tagihan: <strong>' + GS.rp(total) + '</strong></div>' +
       '</div>' +
-      '<div class="field"><label>Nominal DP yang Diterima (Rp)</label><input id="dp-nom" type="number" min="1" max="' + Math.max(1, total - 1) + '" class="input" value="' + defDp + '"></div>' +
+      '<div class="field"><label>Nominal Tagihan DP (Rp)</label><input id="dp-nom" type="number" min="1" max="' + Math.max(1, total - 1) + '" class="input" value="' + defDp + '"></div>' +
       '<div id="dp-sisa-info" style="font-size:13px;margin:-4px 0 12px"></div>' +
-      '<div class="field"><label>Catatan / Metode (Opsional)</label><input id="dp-note" class="input" placeholder="Misal: Transfer BCA / Tunai"></div>' +
+      '<label class="flex items-center gap-sm mb-md" style="font-size:13px;cursor:pointer"><input id="dp-lunas" type="checkbox" style="width:16px;height:16px;accent-color:var(--primary)"> Tandai tagihan DP langsung <strong>Lunas</strong> (centang jika DP sudah dibayar)</label>' +
+      '<div class="field"><label>Catatan (Opsional)</label><input id="dp-note" class="input" placeholder="Misal: Pembayaran bertahap DP + Pelunasan"></div>' +
       '<div style="background:var(--secondary-tint);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--primary)">' +
-        'Tagihan ini akan berubah menjadi <strong>DP (Lunas + Kwitansi QR)</strong> dan sistem otomatis menerbitkan tagihan baru untuk <strong>Sisa Pelunasan</strong> (Belum Lunas).' +
+        'Tagihan akan dipecah menjadi 2 tagihan terpisah: <strong>Tagihan DP</strong> dan <strong>Tagihan Pelunasan</strong>, agar masing-masing memiliki status &amp; kwitansi QR sendiri.' +
       '</div>',
       '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
-      '<button type="button" class="btn btn-primary" id="btn-dp-go">✓ Simpan DP Lunas &amp; Buat Sisa</button>'
+      '<button type="button" class="btn btn-primary" id="btn-dp-go">Terbitkan DP &amp; Pelunasan</button>'
     );
     const nomEl = document.getElementById('dp-nom');
     const infoEl = document.getElementById('dp-sisa-info');
@@ -2394,7 +2395,7 @@
       if (!ok) {
         infoEl.innerHTML = '<span class="field-err">Nominal DP harus &gt; 0 dan kurang dari ' + GS.rp(total) + '.</span>';
       } else {
-        infoEl.innerHTML = 'Sisa pelunasan yang akan dibuat: <strong style="color:var(--primary)">' + GS.rp(total - v) + '</strong>';
+        infoEl.innerHTML = 'Rincian yang diterbitkan: DP <strong>' + GS.rp(v) + '</strong> + Pelunasan <strong style="color:var(--primary)">' + GS.rp(total - v) + '</strong>';
       }
       goBtn.disabled = !ok;
     };
@@ -2403,18 +2404,19 @@
     goBtn.onclick = async function () {
       const v = Math.round(Number(nomEl.value) || 0);
       const note = document.getElementById('dp-note').value.trim();
+      const dpLunas = document.getElementById('dp-lunas').checked;
       if (v <= 0 || v >= total) return;
       goBtn.disabled = true;
-      goBtn.textContent = 'Menyimpan...';
-      const res = await GS.api('adminSplitBillDp', { id_tagihan: idTagihan, nominal_dp: v, alasan: note });
+      goBtn.textContent = 'Menerbitkan...';
+      const res = await GS.api('adminSplitBillDp', { id_tagihan: idTagihan, nominal_dp: v, dp_lunas: dpLunas, alasan: note });
       if (res.success) {
         GS.closeModal();
         GS.toast(res.message, 'success');
         await GS.refreshAdmin(true);
       } else {
         goBtn.disabled = false;
-        goBtn.textContent = '✓ Simpan DP Lunas & Buat Sisa';
-        GS.toast(res.message || 'Gagal memproses mode DP.', 'error');
+        goBtn.textContent = 'Terbitkan DP & Pelunasan';
+        GS.toast(res.message || 'Gagal menerbitkan mode DP.', 'error');
       }
     };
   };
