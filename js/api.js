@@ -770,6 +770,42 @@
           return { success: true, message: 'Tagihan ditandai LUNAS & Kwitansi QR diterbitkan!', data: b };
         }
 
+        case 'adminSplitBillDp': {
+          const sb = db.bills.find(function (x) { return x.id_tagihan === data.id_tagihan; });
+          if (sb) {
+            const tot = Number(sb.nominal_tagihan) || 0;
+            const dp = Math.round(Number(data.nominal_dp) || 0);
+            const sisa = tot - dp;
+            const baseJ = String(sb.jenis_tagihan || 'Sewa').replace(/^DP\s+/i, '');
+            sb.jenis_tagihan = 'DP ' + baseJ;
+            sb.nominal_tagihan = dp;
+            sb.status_bayar = 'Lunas';
+            sb.tgl_lunas = new Date().toISOString();
+            sb.qr_token_hmac = 'GSQR_' + sb.id_tagihan + '_DP';
+            db.bills.unshift({
+              id_tagihan: 'INV-' + Date.now().toString().slice(-6),
+              id_kontrak: sb.id_kontrak || '',
+              id_user: sb.id_user || '',
+              nama_penghuni: sb.nama_penghuni || '',
+              no_kamar: sb.no_kamar || '',
+              periode_bulan: sb.periode_bulan || '',
+              jenis_tagihan: 'Pelunasan ' + baseJ,
+              harga_asli: sisa,
+              potongan_promo_voucher: 0,
+              nominal_tagihan: sisa,
+              jatuh_tempo: sb.jatuh_tempo || '',
+              status_bayar: 'Belum Lunas',
+              url_bukti_bayar: '',
+              tgl_lunas: '',
+              qr_token_hmac: '',
+              terakhir_reminder_at: '',
+              catatan: 'Sisa pelunasan dari ' + sb.id_tagihan
+            });
+            saveDemo_(db);
+          }
+          return { success: true, message: 'Mode DP tersimpan (mode demo).' };
+        }
+
         case 'adminEditBillNominal': {
           const eb = db.bills.find(function (x) { return x.id_tagihan === data.id_tagihan; });
           if (eb) { eb.nominal_tagihan = Number(data.nominal_baru); saveDemo_(db); }

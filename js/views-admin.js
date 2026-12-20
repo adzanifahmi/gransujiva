@@ -2089,6 +2089,7 @@
           '<td><div class="flex gap-xs flex-wrap">' +
             (b.url_bukti_bayar && !isCanc ? '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admViewBillProof(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('image', 13) + ' Bukti</button>' : '') +
             (!isPaid && !isCanc ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admMarkPaid(\'' + GS.esc(b.id_tagihan) + '\')">Lunas</button>' : '') +
+            (!isPaid && !isCanc ? '<button type="button" class="btn btn-outline-primary btn-sm" title="Catat DP dulu &amp; buat tagihan sisa pelunasan" onclick="GS.admSplitDpModal(\'' + GS.esc(b.id_tagihan) + '\')">💳 Mode DP</button>' : '') +
             (!isCanc ? '<button type="button" class="btn btn-outline btn-sm" title="' + (isPaid ? 'Kirim Konfirmasi Lunas via WA' : 'Kirim Pengingat Tagihan via WA') + '" onclick="GS.admSendWaReminder(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('phone', 13) + ' WA</button>' : '') +
             (isPaid ? '<button type="button" class="btn btn-gold btn-sm" onclick="GS.admOpenReceipt(\'' + GS.esc(b.id_tagihan) + '\')">' + GS.icon('qr', 13) + ' Kwitansi QR</button>' : '') +
             (!isCanc && (window.GRAND_SUJIVA_CONFIG || {}).FITUR_EDIT_NOMINAL ? '<button type="button" class="btn btn-outline btn-sm" title="Koreksi nominal tagihan" onclick="GS.admEditNominal(\'' + GS.esc(b.id_tagihan) + '\')">✎ Edit Nominal</button>' : '') +
@@ -2360,6 +2361,61 @@
       const res = await GS.api('adminCreateBill', payload);
       if (res.success) { GS.toast(res.message, 'success'); GS.refreshAdmin(true); }
       else { GS.toast(res.message, 'error'); GS.refreshAdmin(true); }
+    };
+  };
+
+  GS.admSplitDpModal = function (idTagihan) {
+    const adm = getAdm_();
+    const b = (adm.bills || []).find(function (x) { return x.id_tagihan === idTagihan; });
+    if (!b) return;
+    const total = Number(b.nominal_tagihan) || 0;
+    const defDp = total > 1 ? Math.round(total / 2) : 0;
+    GS.openModal(
+      'Mode DP Tagihan — ' + b.id_tagihan,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '</div>' +
+        '<div>' + GS.esc(b.jenis_tagihan) + ' • Total Tagihan: <strong>' + GS.rp(total) + '</strong></div>' +
+      '</div>' +
+      '<div class="field"><label>Nominal DP yang Diterima (Rp)</label><input id="dp-nom" type="number" min="1" max="' + Math.max(1, total - 1) + '" class="input" value="' + defDp + '"></div>' +
+      '<div id="dp-sisa-info" style="font-size:13px;margin:-4px 0 12px"></div>' +
+      '<div class="field"><label>Catatan / Metode (Opsional)</label><input id="dp-note" class="input" placeholder="Misal: Transfer BCA / Tunai"></div>' +
+      '<div style="background:var(--secondary-tint);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--primary)">' +
+        'Tagihan ini akan berubah menjadi <strong>DP (Lunas + Kwitansi QR)</strong> dan sistem otomatis menerbitkan tagihan baru untuk <strong>Sisa Pelunasan</strong> (Belum Lunas).' +
+      '</div>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-dp-go">✓ Simpan DP Lunas &amp; Buat Sisa</button>'
+    );
+    const nomEl = document.getElementById('dp-nom');
+    const infoEl = document.getElementById('dp-sisa-info');
+    const goBtn = document.getElementById('btn-dp-go');
+    const upd = function () {
+      const v = Math.round(Number(nomEl.value) || 0);
+      const ok = v > 0 && v < total;
+      if (!ok) {
+        infoEl.innerHTML = '<span class="field-err">Nominal DP harus &gt; 0 dan kurang dari ' + GS.rp(total) + '.</span>';
+      } else {
+        infoEl.innerHTML = 'Sisa pelunasan yang akan dibuat: <strong style="color:var(--primary)">' + GS.rp(total - v) + '</strong>';
+      }
+      goBtn.disabled = !ok;
+    };
+    nomEl.oninput = upd;
+    upd();
+    goBtn.onclick = async function () {
+      const v = Math.round(Number(nomEl.value) || 0);
+      const note = document.getElementById('dp-note').value.trim();
+      if (v <= 0 || v >= total) return;
+      goBtn.disabled = true;
+      goBtn.textContent = 'Menyimpan...';
+      const res = await GS.api('adminSplitBillDp', { id_tagihan: idTagihan, nominal_dp: v, alasan: note });
+      if (res.success) {
+        GS.closeModal();
+        GS.toast(res.message, 'success');
+        await GS.refreshAdmin(true);
+      } else {
+        goBtn.disabled = false;
+        goBtn.textContent = '✓ Simpan DP Lunas & Buat Sisa';
+        GS.toast(res.message || 'Gagal memproses mode DP.', 'error');
+      }
     };
   };
 
