@@ -915,7 +915,7 @@
                 '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
                 '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
                 '<div class="room-tile-sub">' + GS.esc(sub) + '</div>' +
-                (tTag ? ('<span class="room-tile-tag ' + tTag.cls + '">' + GS.esc(tTag.txt) + '</span>') : '') +
+                (tTag ? ('<span class="room-tile-tag ' + tTag.cls + '" style="display:inline-block;margin-top:6px;padding:3px 7px;border-radius:6px;font-size:10.5px;font-weight:700;line-height:1.2;border:1px solid ' + (tTag.cls === 'tag-soon' ? '#F59E0B;background:#FEF3C7;color:#92400E' : (tTag.cls === 'tag-warn' ? '#EF4444;background:#FEE2E2;color:#991B1B' : '#16A34A;background:#DCFCE7;color:#166534')) + '">' + GS.esc(tTag.txt) + '</span>') : '') +
               '</button>';
             }).join('') +
           '</div>' +
@@ -930,7 +930,7 @@
             '<td>Lantai ' + GS.esc(GS.lantaiDariKamar(r.no_kamar, r.lantai)) + ' • ' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + '</td>' +
             '<td class="tabular-nums">' + GS.rp(r.harga_asli) + '</td>' +
             '<td class="tabular-nums">' + (r.is_promo_aktif ? ('<strong style="color:var(--primary)">' + GS.rp(r.harga_promo) + '</strong> <span class="badge badge-promo">Aktif</span>') : '<span class="text-muted">Nonaktif</span>') + '</td>' +
-            '<td>' + GS.statusBadge(r.status) + (tTag ? ('<br><span class="room-tile-tag ' + tTag.cls + '">' + GS.esc(tTag.txt) + '</span>') : '') + '</td>' +
+            '<td>' + GS.statusBadge(r.status) + (tTag ? ('<br><span class="room-tile-tag ' + tTag.cls + '" style="display:inline-block;margin-top:5px;padding:3px 7px;border-radius:6px;font-size:10.5px;font-weight:700;line-height:1.2;border:1px solid ' + (tTag.cls === 'tag-soon' ? '#F59E0B;background:#FEF3C7;color:#92400E' : (tTag.cls === 'tag-warn' ? '#EF4444;background:#FEE2E2;color:#991B1B' : '#16A34A;background:#DCFCE7;color:#166534')) + '">' + GS.esc(tTag.txt) + '</span>') : '') + '</td>' +
             '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">Edit</button><button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(r.no_kamar) + '\',\'\')">Inventaris</button></div></td>' +
           '</tr>';
         }).join('') + '</tbody></table></div>';
