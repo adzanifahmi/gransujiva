@@ -12,6 +12,7 @@
     billTab: 'all',      // 'all' | 'due' | 'verify' | 'unpaid' | 'paid'
     billSearch: '',
     contractTab: 'Aktif',
+    contractSearch: '',
     bookingGroup: 'pending', // 'pending' | 'approved' | 'rejected' | 'all'
     bookingSearch: '',
     selectedBookingId: '',
@@ -438,15 +439,25 @@
   function renderAdmKontrak_(el, adm) {
     const list = adm.contracts || [];
     const tabs = ['Aktif', 'Pengajuan Offline', 'Pengajuan Perpanjang', 'Pengajuan Pindah', 'Selesai'];
-    const filtered = list.filter(function (c) { return c.status_kontrak === admState.contractTab; });
+    const q = (admState.contractSearch || '').trim().toLowerCase();
+    const filtered = list.filter(function (c) {
+      if (c.status_kontrak !== admState.contractTab) return false;
+      if (!q) return true;
+      return (String(c.no_kamar || '') + ' ' + String(c.nama_penghuni || '') + ' ' + String(c.nama_paket || '') + ' ' + String(c.id_kontrak || '')).toLowerCase().indexOf(q) !== -1;
+    });
 
     el.innerHTML =
-      '<div class="tabs">' + tabs.map(function (t) {
-        const cnt = list.filter(function (c) { return c.status_kontrak === t; }).length;
-        return '<button type="button" class="tab-btn ' + (admState.contractTab === t ? 'active' : '') + '" onclick="GS.admSetContractTab(\'' + t + '\')">' + t + ' <span class="tab-count">' + cnt + '</span></button>';
-      }).join('') + '</div>' +
+      '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
+        '<div class="tabs" style="margin:0">' + tabs.map(function (t) {
+          const cnt = list.filter(function (c) { return c.status_kontrak === t; }).length;
+          return '<button type="button" class="tab-btn ' + (admState.contractTab === t ? 'active' : '') + '" onclick="GS.admSetContractTab(\'' + t + '\')">' + t + ' <span class="tab-count">' + cnt + '</span></button>';
+        }).join('') + '</div>' +
+        '<div style="min-width:220px;flex:0 1 280px">' +
+          '<input id="adm-ctr-q" class="input" style="height:36px;font-size:13px" placeholder="Cari kamar / nama penghuni..." value="' + GS.esc(admState.contractSearch || '') + '">' +
+        '</div>' +
+      '</div>' +
       (!filtered.length
-        ? '<div class="empty-state"><p class="text-muted">Tidak ada data kontrak pada tab "' + GS.esc(admState.contractTab) + '".</p></div>'
+        ? '<div class="empty-state"><p class="text-muted">' + (q ? ('Tidak ada kontrak yang cocok dengan "' + GS.esc(admState.contractSearch) + '".') : ('Tidak ada data kontrak pada tab "' + GS.esc(admState.contractTab) + '".')) + '</p></div>'
         : bulkBarHtml_() + '<div class="table-wrap"><table class="data-table"><thead><tr><th style="width:36px"><input type="checkbox" class="chk-all" title="Pilih Semua"></th><th>Kamar &amp; Penghuni</th><th>Paket Sewa</th><th>Masa Berlaku</th><th>E-Kontrak Digital</th><th>Catatan / Pengajuan</th><th>Aksi</th></tr></thead><tbody>' +
           filtered.map(function (c) {
             const dStart = GS.calendarDayDiff(c.tgl_mulai);
@@ -532,6 +543,16 @@
       menu: 'kontrak', label: 'kontrak', refreshPublic: true,
       onDeleteOne: function (id) { return GS.api('adminContractAction', { id_kontrak: id, mode: 'DELETE' }); }
     });
+    const cqEl = document.getElementById('adm-ctr-q');
+    if (cqEl) {
+      cqEl.oninput = function (e) {
+        const pos = cqEl.selectionStart;
+        admState.contractSearch = e.target.value;
+        GS.renderAdminPanel('kontrak');
+        const nextEl = document.getElementById('adm-ctr-q');
+        if (nextEl) { nextEl.focus(); try { nextEl.setSelectionRange(pos, pos); } catch (er) {} }
+      };
+    }
   }
   GS.admToggleOfflineBooking = async function (nextOn) {
     const adm = getAdm_();
