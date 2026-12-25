@@ -2206,6 +2206,7 @@
         '<div class="flex gap-xs flex-wrap">' +
           '<button type="button" class="btn btn-primary" onclick="GS.admBulkBillsPrompt()">' + GS.icon('zap', 15) + ' Terbit Tagihan Massal 1-Klik</button>' +
           '<button type="button" class="btn btn-outline-gold" onclick="GS.admAddBillModal()">' + GS.icon('plus', 15) + ' Tagihan / Cicilan Manual</button>' +
+          '<button type="button" class="btn btn-outline-primary" onclick="GS.admCheckDiscrepancy()">🔍 Cek Selisih</button>' +
         '</div>' +
         '<input id="adm-bill-q" class="input" style="max-width:240px" placeholder="Cari kamar / nama..." value="' + GS.esc(admState.billSearch) + '">' +
       '</div>' +
@@ -3796,6 +3797,128 @@
       '</div>';
   }
 
+  GS.admCheckDiscrepancy = async function () {
+    GS.toast('Menarik data live & memeriksa kecocokan pemasukan...', 'info');
+    await GS.refreshAdmin(false);
+    const adm = getAdm_();
+    const rooms = adm.rooms || [];
+    const bills = adm.bills || [];
+    const bookings = adm.bookings || [];
+    const contracts = adm.contracts || [];
+
+    const paidBills = bills.filter(function (b) { return b.status_bayar === 'Lunas'; });
+    const unpaidBills = bills.filter(function (b) { return b.status_bayar !== 'Lunas' && b.status_bayar !== 'Dibatalkan'; });
+    const totalPaid = paidBills.reduce(function (s, b) { return s + (Number(b.nominal_tagihan) || 0); }, 0);
+    const totalKpi = Number((adm.kpi && adm.kpi.pemasukan) || 0);
+    const diffKpi = Math.abs(totalPaid - totalKpi);
+
+    const issues = [];
+
+    // 1. Cek selisih antara KPI Pantauan vs total Tagihan Lunas
+    if (diffKpi > 0) {
+      issues.push({
+        lvl: 'warn',
+        title: 'Selisih Angka KPI Pantauan vs Sheet Tagihan',
+        detail: 'KPI Pantauan: ' + GS.rp(totalKpi) + ' • Total Tagihan Lunas: ' + GS.rp(totalPaid) + ' (Selisih ' + GS.rp(diffKpi) + ').'
+      });
+    }
+
+    // 2. Cek tagihan Lunas yang berasal dari Booking Ditolak / Kedaluwarsa / terhapus
+    const bkMap = {};
+    bookings.forEach(function (bk) { bkMap[String(bk.id_booking)] = bk; });
+    paidBills.forEach(function (b) {
+      const m = String(b.catatan || '').match(/BK-[A-Z0-9]+/i);
+      if (m) {
+        const bk = bkMap[m[0].toUpperCase()];
+        if (!bk) {
+          issues.push({
+            lvl: 'warn',
+            title: b.id_tagihan + ' — Kamar ' + b.no_kamar + ' (' + b.nama_penghuni + ')',
+            detail: 'Tagihan ' + GS.rp(b.nominal_tagihan) + ' (Lunas) berasal dari booking ' + m[0] + ' yang sudah dihapus dari daftar Booking.',
+            billId: b.id_tagihan
+          });
+        } else if (bk.status_booking === 'Ditolak' || bk.status_booking === 'Kedaluwarsa') {
+          issues.push({
+            lvl: 'warn',
+            title: b.id_tagihan + ' — Kamar ' + b.no_kamar + ' (' + b.nama_penghuni + ')',
+            detail: 'Tagihan ' + GS.rp(b.nominal_tagihan) + ' masih Lunas padahal booking ' + bk.id_booking + ' berstatus "' + bk.status_booking + '".',
+            billId: b.id_tagihan
+          });
+        } else if (bk.status_booking === 'Menunggu Verifikasi' || bk.status_booking === 'Menunggu Bayar') {
+          issues.push({
+            lvl: 'info',
+            title: b.id_tagihan + ' — Kamar ' + b.no_kamar + ' (' + b.nama_penghuni + ')',
+            detail: 'DP ' + GS.rp(b.nominal_tagihan) + ' sudah masuk Pemasukan, namun booking ' + bk.id_booking + ' masih "' + bk.status_booking + '" (belum disetujui Admin).',
+            billId: b.id_tagihan
+          });
+        }
+      }
+    });
+
+    // 3. Cek tagihan ganda (kamar + periode + jenis sama, non-batal)
+    const seenBillKey = {};
+    bills.filter(function (b) { return b.status_bayar !== 'Dibatalkan'; }).forEach(function (b) {
+      const k = String(b.no_kamar) + '|' + String(b.periode_bulan) + '|' + String(b.jenis_tagihan);
+      if (seenBillKey[k]) {
+        issues.push({
+          lvl: 'warn',
+          title: 'Potensi Tagihan Ganda — Kamar ' + b.no_kamar + ' (' + GS.fmtPeriode(b.periode_bulan) + ')',
+          detail: b.jenis_tagihan + ': ' + seenBillKey[k] + ' dan ' + b.id_tagihan + ' (' + GS.rp(b.nominal_tagihan) + ' • ' + b.status_bayar + ').',
+          billId: b.id_tagihan
+        });
+      } else {
+        seenBillKey[k] = b.id_tagihan;
+      }
+    });
+
+    // 4. Cek kontrak aktif / kamar Terisi yang belum punya tagihan sama sekali
+    const activeContracts = contracts.filter(function (c) { return c.status_kontrak !== 'Selesai'; });
+    activeContracts.forEach(function (c) {
+      const hasAny = bills.some(function (b) {
+        return b.status_bayar !== 'Dibatalkan' && (
+          String(b.id_kontrak) === String(c.id_kontrak) ||
+          (String(b.id_user) === String(c.id_user) && String(b.no_kamar) === String(c.no_kamar))
+        );
+      });
+      if (!hasAny) {
+        issues.push({
+          lvl: 'info',
+          title: 'Kontrak Aktif Tanpa Tagihan — Kamar ' + c.no_kamar + ' (' + c.nama_penghuni + ')',
+          detail: 'Penghuni aktif (berakhir ' + GS.fmtDate(c.tgl_selesai) + ') belum memiliki catatan tagihan di menu Tagihan & Cicilan.'
+        });
+      }
+    });
+
+    const warnCnt = issues.filter(function (i) { return i.lvl === 'warn'; }).length;
+    const okBg = !issues.length ? '#ECFDF5' : (warnCnt ? '#FEF2F2' : '#FFFBEB');
+    const okBd = !issues.length ? '#16A34A' : (warnCnt ? '#EF4444' : '#F59E0B');
+    const okTx = !issues.length ? '#166534' : (warnCnt ? '#991B1B' : '#92400E');
+
+    GS.openModal(
+      'Hasil Cek Selisih Pemasukan & Data Kamar',
+      '<div style="background:' + okBg + ';border:1.5px solid ' + okBd + ';border-radius:12px;padding:12px 14px;margin-bottom:14px;color:' + okTx + '">' +
+        '<strong style="font-size:14px">' + (!issues.length ? '✅ Sesuai & Valid — Tidak Ada Selisih!' : (warnCnt ? ('⚠️ Ditemukan ' + warnCnt + ' potensi selisih & ' + (issues.length - warnCnt) + ' catatan') : ('ℹ️ Data cocok, ada ' + issues.length + ' catatan untuk dicek'))) + '</strong>' +
+        '<div style="font-size:12.5px;margin-top:4px">Total Pemasukan Pantauan = Laporan = Tagihan Lunas: <strong>' + GS.rp(totalPaid) + '</strong> (' + paidBills.length + ' transaksi lunas • Selisih: <strong>' + GS.rp(diffKpi) + '</strong>)</div>' +
+      '</div>' +
+      '<div class="form-grid-3 mb-md" style="gap:8px">' +
+        '<div style="background:var(--surface);padding:10px 12px;border-radius:10px;font-size:12px"><div class="text-muted">Kamar Terisi / Dipesan</div><strong>' + rooms.filter(function (r) { return r.status === 'Terisi'; }).length + ' Terisi • ' + rooms.filter(function (r) { return r.status === 'Dipesan'; }).length + ' Dipesan</strong></div>' +
+        '<div style="background:var(--surface);padding:10px 12px;border-radius:10px;font-size:12px"><div class="text-muted">Tagihan Lunas</div><strong>' + GS.rp(totalPaid) + ' (' + paidBills.length + ')</strong></div>' +
+        '<div style="background:var(--surface);padding:10px 12px;border-radius:10px;font-size:12px"><div class="text-muted">Tunggakan Belum Lunas</div><strong>' + GS.rp(unpaidBills.reduce(function (s, b) { return s + (Number(b.nominal_tagihan) || 0); }, 0)) + ' (' + unpaidBills.length + ')</strong></div>' +
+      '</div>' +
+      (!issues.length
+        ? '<p class="text-muted" style="font-size:13px;margin:0">Seluruh tagihan Lunas cocok dengan kontrak, booking, dan kamar saat ini. Tidak ditemukan tagihan ganda maupun data nyangkut.</p>'
+        : '<div style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px">' +
+            issues.map(function (it) {
+              return '<div style="border:1px solid ' + (it.lvl === 'warn' ? '#FECACA' : '#FDE68A') + ';background:' + (it.lvl === 'warn' ? '#FEF2F2' : '#FFFBEB') + ';border-radius:10px;padding:10px 12px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+                '<div><strong>' + GS.esc(it.title) + '</strong><div class="text-muted" style="margin-top:2px">' + GS.esc(it.detail) + '</div></div>' +
+                (it.billId ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.closeModal();location.hash=\'#/admin/tagihan\';">Buka</button>' : '') +
+              '</div>';
+            }).join('') +
+          '</div>'),
+      '<button type="button" class="btn btn-primary" onclick="GS.closeModal()">Tutup</button>'
+    );
+  };
+
   function renderAdmLaporan_(el, adm) {
     const k = adm.kpi || {};
     admState.chartInstances.forEach(function (ch) { try { ch.destroy(); } catch (e) {} });
@@ -3876,6 +3999,7 @@
       '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
         '<div><h3 style="margin:0">Rekap Keuangan &amp; Analitik Okupansi</h3><span class="text-muted" style="font-size:12.5px">Periode: <strong>' + GS.esc(label) + '</strong> • berdasarkan tanggal pembayaran lunas &amp; tanggal pengeluaran.</span></div>' +
         '<div class="flex gap-xs flex-wrap">' +
+          '<button type="button" class="btn btn-outline" onclick="GS.admCheckDiscrepancy()">🔍 Cek Selisih</button>' +
           '<button type="button" class="btn btn-outline-primary btn-sm" id="btn-exp-xls">' + GS.icon('download', 14) + ' Unduh Excel (.csv)</button>' +
           '<button type="button" class="btn btn-primary btn-sm" id="btn-exp-pdf">' + GS.icon('printer', 14) + ' Cetak / Unduh PDF</button>' +
         '</div>' +
