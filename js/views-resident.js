@@ -474,7 +474,7 @@
 
     const body =
       '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
-        '<div><h2 class="font-display" style="margin:0;font-size:24px">Tagihan, Cicilan &amp; Kwitansi QR</h2><p class="text-muted" style="margin:2px 0 0;font-size:13px">Rekening resmi: <strong>' + GS.esc(rek) + '</strong></p></div>' +
+        '<div><h2 class="font-display" style="margin:0;font-size:24px">Tagihan &amp; Kwitansi QR</h2><p class="text-muted" style="margin:2px 0 0;font-size:13px">Rekening resmi: <strong>' + GS.esc(rek) + '</strong></p></div>' +
       '</div>' +
       (!bills.length
         ? '<div class="empty-state"><div class="empty-icon">' + GS.icon('receipt', 24) + '</div><h3>Belum ada tagihan</h3><p class="text-muted">Seluruh riwayat tagihan &amp; kwitansi digital Anda akan muncul di sini.</p></div>'
