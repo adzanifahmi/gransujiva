@@ -9,6 +9,7 @@
 
   const pubState = {
     lantai: 'all',
+    lantaiFisik: 'all',
     status: 'all',
     promoOnly: false,
     wideOnly: false,
@@ -151,6 +152,7 @@
     const q = pubState.search.trim().toLowerCase();
     return (rooms || []).filter(function (r) {
       if (pubState.lantai !== 'all' && String(r.lantai) !== String(pubState.lantai)) return false;
+      if (pubState.lantaiFisik !== 'all' && GS.lantaiDariKamar(r.no_kamar, r.lantai) !== String(pubState.lantaiFisik)) return false;
       if (pubState.status !== 'all' && r.status !== pubState.status) return false;
       if (pubState.promoOnly && !(r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli)) return false;
       if (pubState.wideOnly && String(r.ukuran).indexOf('3,5') === -1 && String(r.ukuran).indexOf('3.5') === -1) return false;
@@ -279,8 +281,19 @@
     GS.updatePublicCatalogOnly();
   };
 
+  GS.applyPubFloor = function (fl) {
+    pubState.lantaiFisik = (pubState.lantaiFisik === String(fl)) ? 'all' : String(fl);
+    document.querySelectorAll('[data-pfloor]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-pfloor') === String(pubState.lantaiFisik));
+    });
+    GS.updatePublicCatalogOnly();
+  };
+
   GS.resetPubFilter = function () {
-    pubState.lantai = 'all'; pubState.status = 'all'; pubState.promoOnly = false;
+    pubState.lantai = 'all'; pubState.lantaiFisik = 'all'; pubState.status = 'all'; pubState.promoOnly = false;
+    document.querySelectorAll('[data-pfloor]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-pfloor') === 'all');
+    });
     pubState.wideOnly = false; pubState.floorMapMode = false; pubState.search = '';
     ['fs-lantai', 'fs-status', 'fs-promo', 'fs-search'].forEach(function (id) {
       const el = document.getElementById(id);
@@ -499,6 +512,15 @@
         // 5 Kotak Ulasan Warga Grand Sujiva (Auto-Looping jika > 5 ulasan)
         '<section id="sec-ulasan" class="section-tight" style="padding-bottom:8px">' +
           '<div class="container">' +
+            '<div class="tabs mb-md" style="margin-top:-6px">' +
+              '<button type="button" class="tab-btn ' + (pubState.lantaiFisik === 'all' ? 'active' : '') + '" data-pfloor="all" onclick="GS.applyPubFloor(\'all\')">Semua Lantai <span class="tab-count">' + totalCnt + '</span></button>' +
+              Array.from(new Set((pub.rooms || []).map(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai); }))).sort().map(function (fl) {
+                const flList = (pub.rooms || []).filter(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai) === fl; });
+                const flKosong = flList.filter(function (r) { return r.status === 'Kosong'; }).length;
+                return '<button type="button" class="tab-btn ' + (pubState.lantaiFisik === fl ? 'active' : '') + '" data-pfloor="' + fl + '" onclick="GS.applyPubFloor(\'' + fl + '\')">Lantai ' + GS.esc(fl) + ' <span class="tab-count">' + flKosong + ' Kosong</span></button>';
+              }).join('') +
+            '</div>' +
+
             '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +
               '<div>' +
                 '<div class="sec-kicker" style="text-align:left;margin-bottom:2px">PENGALAMAN WARGA SUJIVA</div>' +
@@ -532,6 +554,15 @@
               '<button type="button" class="cat-pill" data-cat="promo" onclick="GS.applyPubCategory(\'promo\')"><div class="cat-pill-icon">' + GS.icon('tag', 18) + '</div><div class="cat-pill-title">Kamar Promo</div><div class="cat-pill-sub">Harga Spesial</div></button>' +
               '<button type="button" class="cat-pill" data-cat="galeri" onclick="GS.scrollToSection(event,\'sec-galeri\')"><div class="cat-pill-icon">' + GS.icon('camera', 18) + '</div><div class="cat-pill-title">Galeri Sujiva</div><div class="cat-pill-sub">Foto Hunian &amp; Area</div></button>' +
               '<button type="button" class="cat-pill" data-cat="map" onclick="GS.applyPubCategory(\'map\')"><div class="cat-pill-icon">' + GS.icon('grid', 18) + '</div><div class="cat-pill-title">Denah 42 Unit</div><div class="cat-pill-sub">Mode Peta Lantai</div></button>' +
+            '</div>' +
+
+            '<div class="tabs mb-md" style="margin-top:-6px">' +
+              '<button type="button" class="tab-btn ' + (pubState.lantaiFisik === 'all' ? 'active' : '') + '" data-pfloor="all" onclick="GS.applyPubFloor(\'all\')">Semua Lantai <span class="tab-count">' + totalCnt + '</span></button>' +
+              Array.from(new Set((pub.rooms || []).map(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai); }))).sort().map(function (fl) {
+                const flList = (pub.rooms || []).filter(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai) === fl; });
+                const flKosong = flList.filter(function (r) { return r.status === 'Kosong'; }).length;
+                return '<button type="button" class="tab-btn ' + (pubState.lantaiFisik === fl ? 'active' : '') + '" data-pfloor="' + fl + '" onclick="GS.applyPubFloor(\'' + fl + '\')">Lantai ' + GS.esc(fl) + ' <span class="tab-count">' + flKosong + ' Kosong</span></button>';
+              }).join('') +
             '</div>' +
 
             '<div class="flex items-center justify-between flex-wrap gap-sm mb-md">' +

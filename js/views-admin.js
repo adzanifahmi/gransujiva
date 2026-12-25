@@ -9,6 +9,7 @@
 
   const admState = {
     roomView: 'map',     // 'map' | 'table'
+    roomFloor: 'all',    // 'all' | '1' | '2' | '3'
     billTab: 'all',      // 'all' | 'due' | 'verify' | 'unpaid' | 'paid'
     billSearch: '',
     contractTab: 'Aktif',
@@ -336,14 +337,15 @@
       '<div class="unpaid-panel">' +
         '<div class="flex items-center justify-between flex-wrap gap-sm">' +
           '<strong style="color:#991B1B;font-size:15px">Perhatian: ' + unpaid.length + ' Tagihan Belum Lunas</strong>' +
-          '<div class="flex gap-xs">' +
+          '<div class="flex gap-xs items-center flex-wrap">' +
+            (unpaid.length > 3 ? '<button type="button" class="btn btn-outline btn-sm" title="Geser kiri" onclick="(function(){var g=document.getElementById(\'adm-unpaid-grid\');if(g)g.scrollBy({left:-310,behavior:\'smooth\'});})()">‹</button><button type="button" class="btn btn-outline btn-sm" title="Geser kanan" onclick="(function(){var g=document.getElementById(\'adm-unpaid-grid\');if(g)g.scrollBy({left:310,behavior:\'smooth\'});})()">›</button>' : '') +
             '<a href="#/admin/tagihan" class="btn btn-outline btn-sm">Kelola Semua Tagihan</a>' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admBulkBillsPrompt()">' + GS.icon('zap', 14) + ' Terbit Massal 1-Klik</button>' +
           '</div>' +
         '</div>' +
         (!unpaid.length
           ? '<p style="margin:10px 0 0;color:#166534;font-weight:600">✓ Seluruh tagihan penghuni saat ini sudah lunas!</p>'
-          : '<div class="unpaid-grid">' + unpaid.slice(0, 6).map(function (b) {
+          : '<div id="adm-unpaid-grid" class="unpaid-grid">' + unpaid.map(function (b) {
               return '<div class="unpaid-card">' +
                 '<div>' +
                   '<span class="badge badge-over mb-sm">Kamar ' + GS.esc(b.no_kamar) + '</span>' +
@@ -936,6 +938,10 @@
   // ==========================================================================
   function renderAdmKamar_(el, adm) {
     const rooms = adm.rooms || [];
+    const visRooms = admState.roomFloor === 'all'
+      ? rooms
+      : rooms.filter(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai) === admState.roomFloor; });
+    const floorNums = Array.from(new Set(rooms.map(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai); }))).sort();
     const users = adm.users || [];
     const contracts = adm.contracts || [];
     const bookings = adm.bookings || [];
@@ -977,7 +983,8 @@
     let viewHtml = '';
     if (admState.roomView === 'map') {
       viewHtml = [1, 2, 3].map(function (lt) {
-        const flRooms = rooms.filter(function (r) { return Number(r.lantai) === lt; });
+        const flRooms = visRooms.filter(function (r) { return Number(r.lantai) === lt; });
+        if (admState.roomFloor !== 'all' && !flRooms.length) return '';
         const rng = flRooms.length ? ('Kamar ' + GS.roomRangeLabel(flRooms, ' s/d ') + ' (' + flRooms.length + ' Unit)') : 'Belum ada kamar (0 Unit)';
         return '<div class="floor-section">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm">' +
@@ -1008,7 +1015,7 @@
       }).join('');
     } else {
       viewHtml = '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar</th><th>Lantai &amp; Ukuran</th><th>Harga Asli</th><th>Harga Promo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
-        rooms.map(function (r) {
+        visRooms.map(function (r) {
           const tTag = roomTimeBadge(r);
           return '<tr>' +
             '<td><strong>Kamar ' + GS.esc(r.no_kamar) + '</strong></td>' +
@@ -1034,10 +1041,20 @@
           '<button type="button" class="btn btn-sm ' + (admState.roomView === 'map' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admSetRoomView(\'map\')">' + GS.icon('grid', 14) + ' Denah Visual</button>' +
           '<button type="button" class="btn btn-sm ' + (admState.roomView === 'table' ? 'btn-primary' : 'btn-outline') + '" onclick="GS.admSetRoomView(\'table\')">' + GS.icon('checklist', 14) + ' Daftar Tabel</button>' +
         '</div>' +
-      '</div>' + viewHtml;
+      '</div>' +
+      '<div class="tabs mb-md">' +
+        '<button type="button" class="tab-btn ' + (admState.roomFloor === 'all' ? 'active' : '') + '" onclick="GS.admSetRoomFloor(\'all\')">Semua Lantai <span class="tab-count">' + rooms.length + '</span></button>' +
+        floorNums.map(function (fl) {
+          const listFl = rooms.filter(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai) === fl; });
+          const kFl = listFl.filter(function (r) { return r.status === 'Kosong'; }).length;
+          return '<button type="button" class="tab-btn ' + (admState.roomFloor === fl ? 'active' : '') + '" onclick="GS.admSetRoomFloor(\'' + fl + '\')">Lantai ' + GS.esc(fl) + ' <span class="tab-count">' + listFl.length + ' (' + kFl + ' Kosong)</span></button>';
+        }).join('') +
+      '</div>' +
+      viewHtml;
   }
 
   GS.admSetRoomView = function (v) { admState.roomView = v; GS.renderAdminPanel('kamar'); };
+  GS.admSetRoomFloor = function (fl) { admState.roomFloor = fl || 'all'; GS.renderAdminPanel('kamar'); };
 
   // Picker Tombol Toggle Fasilitas Kamar & Fasilitas Publik (Klik Aktif / Nonaktif + Tambah Custom)
   function bindFacilityPicker_(containerId, initialRaw) {
@@ -1145,6 +1162,10 @@
   GS.admBulkFloor = function (defaultLantai) {
     const adm = getAdm_();
     const rooms = adm.rooms || [];
+    const visRooms = admState.roomFloor === 'all'
+      ? rooms
+      : rooms.filter(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai) === admState.roomFloor; });
+    const floorNums = Array.from(new Set(rooms.map(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai); }))).sort();
     let selectedLt = String(defaultLantai || '1');
     const getSample_ = function (lt) {
       return rooms.find(function (r) { return lt === 'all' ? true : String(r.lantai) === String(lt); }) || rooms[0] || { ukuran: '3 x 4 m', harga_asli: 1900000, harga_promo: 1700000, is_promo_aktif: true, fasilitas: '', deskripsi: '', fotos: [] };
@@ -3829,6 +3850,10 @@
     const series = lapSeries_(list, sel);
     const nIn = list.filter(function (t) { return t.tipe === 'in'; }).length;
     const rooms = adm.rooms || [];
+    const visRooms = admState.roomFloor === 'all'
+      ? rooms
+      : rooms.filter(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai) === admState.roomFloor; });
+    const floorNums = Array.from(new Set(rooms.map(function (r) { return GS.lantaiDariKamar(r.no_kamar, r.lantai); }))).sort();
     const floors = [1, 2, 3].map(function (lt) {
       const rs = rooms.filter(function (r) { return Number(r.lantai) === lt; });
       return {
