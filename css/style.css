@@ -658,9 +658,9 @@ input[type="time"].input {
   background: var(--st-over-surf); border: 1px solid var(--st-over-bdr);
   border-radius: var(--r-xl); padding: 18px 20px; margin-top: 20px;
 }
-.unpaid-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 12px; margin-top: 12px; padding-bottom: 6px; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+.unpaid-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 285px; overflow-x: auto; gap: 12px; margin-top: 12px; padding-bottom: 6px; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
 .unpaid-card {
-  flex: 0 0 285px; scroll-snap-align: start;
+  scroll-snap-align: start;
   background: #fff; border: 1px solid var(--st-over-bdr); border-radius: var(--r-lg);
   padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
