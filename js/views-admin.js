@@ -853,9 +853,42 @@
   function renderAdmKamar_(el, adm) {
     const rooms = adm.rooms || [];
     const users = adm.users || [];
+    const contracts = adm.contracts || [];
+    const bookings = adm.bookings || [];
     const cnt = function (st) { return rooms.filter(function (r) { return r.status === st; }).length; };
     const occByRoom = {};
-    users.forEach(function (u) { if (u.no_kamar_aktif) occByRoom[String(u.no_kamar_aktif)] = u.nama_lengkap; });
+    users.forEach(function (u) { if (u.no_kamar_aktif) occByRoom[String(u.no_kamar_aktif)] = u; });
+    const ctrByRoom = {};
+    contracts.forEach(function (c) {
+      if (c.status_kontrak !== 'Selesai' && c.no_kamar && !ctrByRoom[String(c.no_kamar)]) ctrByRoom[String(c.no_kamar)] = c;
+    });
+    const bkByRoom = {};
+    bookings.forEach(function (b) {
+      if ((b.status_booking === 'Menunggu Verifikasi' || b.status_booking === 'Menunggu Bayar') && b.no_kamar && !bkByRoom[String(b.no_kamar)]) {
+        bkByRoom[String(b.no_kamar)] = b;
+      }
+    });
+    const roomTimeBadge = function (r) {
+      const rmNo = String(r.no_kamar);
+      const c = ctrByRoom[rmNo];
+      const u = occByRoom[rmNo];
+      const bk = bkByRoom[rmNo];
+      const startYmd = (c && c.tgl_mulai) || (u && u.tgl_mulai_huni) || (r.status === 'Dipesan' && bk && bk.tgl_rencana_huni) || '';
+      const dStart = startYmd ? GS.calendarDayDiff(startYmd) : null;
+      if (dStart !== null && dStart > 0) {
+        return { cls: 'tag-soon', txt: 'Masuk H-' + dStart };
+      }
+      if (r.status === 'Terisi' && c && c.tgl_selesai) {
+        const dEnd = GS.calendarDayDiff(c.tgl_selesai);
+        if (dEnd !== null) {
+          if (dEnd < 0) return { cls: 'tag-warn', txt: 'Lewat ' + Math.abs(dEnd) + ' hr' };
+          if (dEnd === 0) return { cls: 'tag-warn', txt: 'Selesai H-0' };
+          if (dEnd <= 7) return { cls: 'tag-warn', txt: 'Selesai H-' + dEnd };
+          return { cls: 'tag-run', txt: 'Selesai H-' + dEnd };
+        }
+      }
+      return null;
+    };
 
     let viewHtml = '';
     if (admState.roomView === 'map') {
@@ -873,12 +906,16 @@
           '<div class="floor-grid">' +
             flRooms.map(function (r) {
               const hasPromo = r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli;
-              const sub = occByRoom[r.no_kamar] || GS.rp(hasPromo ? r.harga_promo : r.harga_asli);
+              const u = occByRoom[String(r.no_kamar)];
+              const bk = bkByRoom[String(r.no_kamar)];
+              const sub = (u && u.nama_lengkap) || (r.status === 'Dipesan' && bk && bk.nama_pemesan) || GS.rp(hasPromo ? r.harga_promo : r.harga_asli);
+              const tTag = roomTimeBadge(r);
               return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">' +
                 (hasPromo ? '<span class="room-tile-promo" title="Promo Aktif"></span>' : '') +
                 '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
                 '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
                 '<div class="room-tile-sub">' + GS.esc(sub) + '</div>' +
+                (tTag ? ('<span class="room-tile-tag ' + tTag.cls + '">' + GS.esc(tTag.txt) + '</span>') : '') +
               '</button>';
             }).join('') +
           '</div>' +
@@ -887,12 +924,13 @@
     } else {
       viewHtml = '<div class="table-wrap"><table class="data-table"><thead><tr><th>Kamar</th><th>Lantai &amp; Ukuran</th><th>Harga Asli</th><th>Harga Promo</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
         rooms.map(function (r) {
+          const tTag = roomTimeBadge(r);
           return '<tr>' +
             '<td><strong>Kamar ' + GS.esc(r.no_kamar) + '</strong></td>' +
             '<td>Lantai ' + GS.esc(GS.lantaiDariKamar(r.no_kamar, r.lantai)) + ' • ' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + '</td>' +
             '<td class="tabular-nums">' + GS.rp(r.harga_asli) + '</td>' +
             '<td class="tabular-nums">' + (r.is_promo_aktif ? ('<strong style="color:var(--primary)">' + GS.rp(r.harga_promo) + '</strong> <span class="badge badge-promo">Aktif</span>') : '<span class="text-muted">Nonaktif</span>') + '</td>' +
-            '<td>' + GS.statusBadge(r.status) + '</td>' +
+            '<td>' + GS.statusBadge(r.status) + (tTag ? ('<br><span class="room-tile-tag ' + tTag.cls + '">' + GS.esc(tTag.txt) + '</span>') : '') + '</td>' +
             '<td><div class="flex gap-xs"><button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">Edit</button><button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(r.no_kamar) + '\',\'\')">Inventaris</button></div></td>' +
           '</tr>';
         }).join('') + '</tbody></table></div>';

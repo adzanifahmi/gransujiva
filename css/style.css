@@ -683,6 +683,10 @@ input[type="time"].input {
 .room-tile-num { font-size: 16px; font-weight: 700; color: var(--dark); }
 .room-tile-st { font-size: 11px; font-weight: 600; margin-top: 2px; }
 .room-tile-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+.room-tile-tag { display: inline-block; margin-top: 5px; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; line-height: 1.2; }
+.room-tile-tag.tag-soon { background: #FEF3C7; color: #92400E; }
+.room-tile-tag.tag-run  { background: #DBEAFE; color: #1E40AF; }
+.room-tile-tag.tag-warn { background: #FEE2E2; color: #991B1B; }
 .room-tile-promo {
   position: absolute; top: 6px; right: 6px; width: 8px; height: 8px;
   border-radius: 50%; background: var(--secondary);
