@@ -228,6 +228,37 @@ window.GS = window.GS || {};
     return n === 1 ? 'Tipe A' : (n === 2 ? 'Tipe B' : (n === 3 ? 'Tipe C' : ('Tipe ' + lt)));
   };
 
+  // Lantai fisik selalu mengikuti angka awal nomor kamar (102 -> Lantai 1, 201 -> Lantai 2, 314 -> Lantai 3)
+  GS.lantaiDariKamar = function (noKamar, fallback) {
+    const s = String(noKamar || '').trim();
+    const m = s.match(/^(\d)/);
+    return m ? m[1] : String(fallback || '1');
+  };
+
+  // Hitung rentang nomor kamar aktual untuk sekelompok kamar (misal "101–108" atau "201–317")
+  GS.roomRangeLabel = function (rooms, sep) {
+    const list = (rooms || []).slice().sort(function (a, b) {
+      return Number(a.no_kamar) - Number(b.no_kamar);
+    });
+    if (!list.length) return '0 Unit';
+    if (list.length === 1) return String(list[0].no_kamar);
+    return String(list[0].no_kamar) + (sep || '–') + String(list[list.length - 1].no_kamar);
+  };
+
+  // Kembalikan daftar tipe aktif (Tipe A/B/C) berdasarkan data kamar dari Admin (tipe kosong otomatis disembunyikan di umum)
+  GS.activeRoomTypes = function (rooms) {
+    return [1, 2, 3].map(function (lt) {
+      const flRooms = (rooms || []).filter(function (r) { return Number(r.lantai) === lt; });
+      return {
+        lt: lt,
+        label: GS.tipeLantai(lt),
+        rooms: flRooms,
+        count: flRooms.length,
+        range: GS.roomRangeLabel(flRooms, '–')
+      };
+    }).filter(function (g) { return g.count > 0; });
+  };
+
   GS.DEFAULT_FAS_KAMAR = ['AC', 'KM Dalam', 'Water Heater', 'Spring Bed', 'Lemari Pakaian', 'Meja & Kursi', 'Smart TV', 'Free WiFi & Air', 'Listrik Token (Non Listrik)'];
   GS.DEFAULT_FAS_PUBLIK = ['Pantry & Kulkas Tiap Lantai', 'Laundry Room & Mesin Cuci', 'Parkiran Aman & Luas', 'Akses Mobil', 'CCTV 24 Jam', 'Khusus Putri'];
 

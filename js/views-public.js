@@ -114,9 +114,16 @@
             '<div>' +
               '<div class="footer-h">Distribusi 42 Kamar</div>' +
               '<ul class="footer-links">' +
-                '<li>Tipe A: Kamar 101 – 108 (8 Unit)</li>' +
-                '<li>Tipe B: Kamar 201 – 217 (17 Unit)</li>' +
-                '<li>Tipe C: Kamar 301 – 317 (17 Unit)</li>' +
+                (function () {
+                  const pubRooms = (GS.state.publicData && GS.state.publicData.rooms) || [];
+                  const groups = GS.activeRoomTypes(pubRooms);
+                  if (!groups.length) {
+                    return '<li>Tipe A: Kamar 101 – 108 (8 Unit)</li><li>Tipe B: Kamar 201 – 217 (17 Unit)</li><li>Tipe C: Kamar 301 – 317 (17 Unit)</li>';
+                  }
+                  return groups.map(function (g) {
+                    return '<li>' + GS.esc(g.label) + ': Kamar ' + GS.esc(g.range.replace('–', ' – ')) + ' (' + g.count + ' Unit)</li>';
+                  }).join('');
+                })() +
               '</ul>' +
             '</div>' +
             '<div>' +
@@ -148,7 +155,8 @@
       if (pubState.promoOnly && !(r.is_promo_aktif && r.harga_promo > 0 && r.harga_promo < r.harga_asli)) return false;
       if (pubState.wideOnly && String(r.ukuran).indexOf('3,5') === -1 && String(r.ukuran).indexOf('3.5') === -1) return false;
       if (q) {
-        const hay = (r.no_kamar + ' ' + r.ukuran + ' ' + r.fasilitas + ' lantai ' + r.lantai).toLowerCase();
+        const flNum = GS.lantaiDariKamar(r.no_kamar, r.lantai);
+        const hay = (r.no_kamar + ' ' + r.ukuran + ' ' + r.fasilitas + ' lantai ' + flNum + ' ' + GS.tipeLantai(r.lantai)).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
@@ -170,7 +178,7 @@
       return [1, 2, 3].map(function (lt) {
         const list = filtered.filter(function (r) { return Number(r.lantai) === lt; });
         if (!list.length) return '';
-        const range = lt === 1 ? '101 s/d 108' : (lt === 2 ? '201 s/d 217' : '301 s/d 317');
+        const range = GS.roomRangeLabel(list, ' s/d ');
         return '<div class="floor-section">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm">' +
             '<strong>' + GS.tipeLantai(lt) + ' <span class="text-muted">(Kamar ' + range + ')</span></strong>' +
@@ -212,7 +220,7 @@
           '<div class="room-title-row">' +
             '<h3 class="room-name">Kamar ' + GS.esc(r.no_kamar) + '</h3>' +
             '<div class="flex gap-xs">' +
-              '<span class="badge badge-sand">Lantai ' + GS.esc(String(r.no_kamar || '').charAt(0) || String(r.lantai || '1')) + ' • ' + GS.tipeLantai(r.lantai) + '</span>' +
+              '<span class="badge badge-sand">Lantai ' + GS.esc(GS.lantaiDariKamar(r.no_kamar, r.lantai)) + ' • ' + GS.tipeLantai(r.lantai) + '</span>' +
               '<span class="badge ' + (String(r.ukuran).indexOf('3,5') > -1 ? 'badge-promo' : 'badge-sand') + '">' + GS.esc(r.ukuran) + '</span>' +
             '</div>' +
           '</div>' +
@@ -429,10 +437,10 @@
             '<div class="floating-search">' +
               '<div class="fs-col"><label for="fs-lantai">Pilih Tipe Kamar</label>' +
                 '<select id="fs-lantai" class="select">' +
-                  '<option value="all">Semua Tipe (42 Unit)</option>' +
-                  '<option value="1">Tipe A (101 – 108)</option>' +
-                  '<option value="2">Tipe B (201 – 217)</option>' +
-                  '<option value="3">Tipe C (301 – 317)</option>' +
+                  '<option value="all">Semua Tipe (' + totalCnt + ' Unit)</option>' +
+                  GS.activeRoomTypes(pub.rooms).map(function (g) {
+                    return '<option value="' + g.lt + '">' + GS.esc(g.label) + ' (' + GS.esc(g.range.replace('–', ' – ')) + ')</option>';
+                  }).join('') +
                 '</select>' +
               '</div>' +
               '<div class="fs-col"><label for="fs-status">Status Kamar</label>' +
@@ -518,9 +526,9 @@
             '</div>' +
 
             '<div class="cat-grid mb-lg">' +
-              '<button type="button" class="cat-pill" data-cat="lt1" onclick="GS.applyPubCategory(\'lt1\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Tipe A</div><div class="cat-pill-sub">Kamar 101–108</div></button>' +
-              '<button type="button" class="cat-pill" data-cat="lt2" onclick="GS.applyPubCategory(\'lt2\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Tipe B</div><div class="cat-pill-sub">Kamar 201–217</div></button>' +
-              '<button type="button" class="cat-pill" data-cat="lt3" onclick="GS.applyPubCategory(\'lt3\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">Tipe C</div><div class="cat-pill-sub">Kamar 301–317</div></button>' +
+              GS.activeRoomTypes(pub.rooms).map(function (g) {
+                return '<button type="button" class="cat-pill" data-cat="lt' + g.lt + '" onclick="GS.applyPubCategory(\'lt' + g.lt + '\')"><div class="cat-pill-icon">' + GS.icon('building', 18) + '</div><div class="cat-pill-title">' + GS.esc(g.label) + '</div><div class="cat-pill-sub">Kamar ' + GS.esc(g.range) + '</div></button>';
+              }).join('') +
               '<button type="button" class="cat-pill" data-cat="promo" onclick="GS.applyPubCategory(\'promo\')"><div class="cat-pill-icon">' + GS.icon('tag', 18) + '</div><div class="cat-pill-title">Kamar Promo</div><div class="cat-pill-sub">Harga Spesial</div></button>' +
               '<button type="button" class="cat-pill" data-cat="galeri" onclick="GS.scrollToSection(event,\'sec-galeri\')"><div class="cat-pill-icon">' + GS.icon('camera', 18) + '</div><div class="cat-pill-title">Galeri Sujiva</div><div class="cat-pill-sub">Foto Hunian &amp; Area</div></button>' +
               '<button type="button" class="cat-pill" data-cat="map" onclick="GS.applyPubCategory(\'map\')"><div class="cat-pill-icon">' + GS.icon('grid', 18) + '</div><div class="cat-pill-title">Denah 42 Unit</div><div class="cat-pill-sub">Mode Peta Lantai</div></button>' +
@@ -1011,7 +1019,7 @@
               '<strong style="font-size:15px;color:var(--primary)">Kamar ' + GS.esc(r.no_kamar) + '</strong>' +
               '<span class="badge badge-avail" style="font-size:10px;padding:2px 6px">Kosong</span>' +
             '</div>' +
-            '<div class="text-muted" style="font-size:11.5px;margin-top:4px">' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran || '3 × 4 m') + '</div>' +
+            '<div class="text-muted" style="font-size:11.5px;margin-top:4px">Lantai ' + GS.esc(GS.lantaiDariKamar(r.no_kamar, r.lantai)) + ' • ' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran || '3 × 4 m') + '</div>' +
             '<div style="font-size:12px;font-weight:700;color:var(--secondary-text);margin-top:8px">Booking →</div>' +
           '</button>';
         }).join('') +
@@ -1131,7 +1139,7 @@
             '<div class="card mt-md"><div class="card-body">' +
               '<div class="flex items-center justify-between flex-wrap gap-sm mb-sm">' +
                 '<h1 class="font-display" style="margin:0;font-size:30px">Kamar ' + GS.esc(room.no_kamar) + '</h1>' +
-                  '<div class="flex gap-xs"><span class="badge badge-sand">Lantai ' + GS.esc(String(room.no_kamar || '').charAt(0) || String(room.lantai || '1')) + ' • ' + GS.tipeLantai(room.lantai) + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
+                  '<div class="flex gap-xs"><span class="badge badge-sand">Lantai ' + GS.esc(GS.lantaiDariKamar(room.no_kamar, room.lantai)) + ' • ' + GS.tipeLantai(room.lantai) + '</span><span class="badge badge-promo">' + GS.esc(room.ukuran) + '</span></div>' +
               '</div>' +
               '<p class="text-muted" style="margin:0 0 16px">' + GS.esc(room.deskripsi) + '</p>' +
               '<h3 style="margin:0 0 10px;font-size:15px">Fasilitas Lengkap Kamar</h3>' +
@@ -1410,7 +1418,7 @@
                   '</div>' +
                   '<div class="field"><label>Kamar yang Diminati (Opsional)</label>' +
                     '<select id="sv-kamar" class="select"><option value="Rekomendasi Admin">Bebas / Rekomendasi Admin</option>' +
-                      emptyRooms.map(function (r) { return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' (' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + ')</option>'; }).join('') +
+                      emptyRooms.map(function (r) { return '<option value="' + GS.esc(r.no_kamar) + '">Kamar ' + GS.esc(r.no_kamar) + ' (Lantai ' + GS.esc(GS.lantaiDariKamar(r.no_kamar, r.lantai)) + ' • ' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + ')</option>'; }).join('') +
                     '</select>' +
                   '</div>' +
                   '<div class="form-grid-2">' +

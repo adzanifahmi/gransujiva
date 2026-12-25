@@ -861,10 +861,10 @@
     if (admState.roomView === 'map') {
       viewHtml = [1, 2, 3].map(function (lt) {
         const flRooms = rooms.filter(function (r) { return Number(r.lantai) === lt; });
-        const rng = lt === 1 ? '101 s/d 108 (8 Unit)' : (lt === 2 ? '201 s/d 217 (17 Unit)' : '301 s/d 317 (17 Unit)');
+        const rng = flRooms.length ? ('Kamar ' + GS.roomRangeLabel(flRooms, ' s/d ') + ' (' + flRooms.length + ' Unit)') : 'Belum ada kamar (0 Unit)';
         return '<div class="floor-section">' +
           '<div class="flex items-center justify-between flex-wrap gap-sm">' +
-            '<h3 style="margin:0;font-size:16px">' + GS.tipeLantai(lt) + ' <span class="text-muted" style="font-weight:500">— Kamar ' + rng + '</span></h3>' +
+            '<h3 style="margin:0;font-size:16px">' + GS.tipeLantai(lt) + ' <span class="text-muted" style="font-weight:500">— ' + rng + '</span></h3>' +
             '<div class="flex items-center gap-xs">' +
               '<button type="button" class="btn btn-outline-primary btn-sm" onclick="GS.admBulkFloor(' + lt + ')">' + GS.icon('zap', 13) + ' Atur Massal ' + GS.tipeLantai(lt) + '</button>' +
               '<span class="badge badge-avail">' + flRooms.filter(function (r) { return r.status === 'Kosong'; }).length + ' Kosong</span>' +
@@ -889,7 +889,7 @@
         rooms.map(function (r) {
           return '<tr>' +
             '<td><strong>Kamar ' + GS.esc(r.no_kamar) + '</strong></td>' +
-            '<td>' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + '</td>' +
+            '<td>Lantai ' + GS.esc(GS.lantaiDariKamar(r.no_kamar, r.lantai)) + ' • ' + GS.tipeLantai(r.lantai) + ' • ' + GS.esc(r.ukuran) + '</td>' +
             '<td class="tabular-nums">' + GS.rp(r.harga_asli) + '</td>' +
             '<td class="tabular-nums">' + (r.is_promo_aktif ? ('<strong style="color:var(--primary)">' + GS.rp(r.harga_promo) + '</strong> <span class="badge badge-promo">Aktif</span>') : '<span class="text-muted">Nonaktif</span>') + '</td>' +
             '<td>' + GS.statusBadge(r.status) + '</td>' +
@@ -1378,6 +1378,9 @@
               }).join('') +
             '</select>' +
           '</div>' +
+          '<div class="field"><label>Tipe Kamar (Pengelompokan Fasilitas)</label><select id="er-tipe" class="select">' +
+            [1, 2, 3].map(function (t) { return '<option value="' + t + '" ' + (Number(r.lantai) === t ? 'selected' : '') + '>' + GS.tipeLantai(t) + '</option>'; }).join('') +
+          '</select></div>' +
           '<div class="field"><label>Ukuran Kamar</label><input id="er-uk" class="input" value="' + GS.esc(r.ukuran) + '"></div>' +
         '</div>' +
         '<div class="form-grid-2">' +
@@ -1494,6 +1497,7 @@
       const payload = {
         id_kamar: r.id_kamar,
         status: document.getElementById('er-st').value,
+        lantai: Number(document.getElementById('er-tipe') ? document.getElementById('er-tipe').value : r.lantai) || 1,
         ukuran: document.getElementById('er-uk').value,
         harga_asli: Number(document.getElementById('er-asli').value),
         harga_promo: Number(document.getElementById('er-promo').value),

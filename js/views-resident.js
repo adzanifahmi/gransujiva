@@ -195,7 +195,7 @@
         '<div class="kpi-card kpi-navy">' +
           '<div class="kpi-label">UNIT KAMAR AKTIF</div>' +
           '<div class="kpi-val">' + (rd.profile.no_kamar_aktif ? ('Kamar ' + GS.esc(rd.profile.no_kamar_aktif)) : 'Belum Ada') + '</div>' +
-          '<div class="kpi-sub">' + (rd.room ? (GS.tipeLantai(rd.room.lantai) + ' • ' + GS.esc(rd.room.ukuran)) : 'Pilih kamar di Katalog 42 Kamar') + '</div>' +
+          '<div class="kpi-sub">' + (rd.room ? ('Lantai ' + GS.esc(GS.lantaiDariKamar(rd.room.no_kamar, rd.room.lantai)) + ' • ' + GS.tipeLantai(rd.room.lantai) + ' • ' + GS.esc(rd.room.ukuran)) : 'Pilih kamar di Katalog 42 Kamar') + '</div>' +
         '</div>' +
         '<div class="kpi-card"' + (isNearEnd ? ' style="background:linear-gradient(135deg,#FEF2F2,#FEE2E2);border:1.5px solid #EF4444"' : '') + '>' +
           '<div class="kpi-label"' + (isNearEnd ? ' style="color:#B91C1C;display:flex;align-items:center;justify-content:space-between;gap:6px"' : '') + '><span>MASA SEWA &amp; KONTRAK</span>' + (isNearEnd ? '<span style="background:#DC2626;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:700;letter-spacing:.3px">H-' + Math.max(0, daysLeft) + '</span>' : '') + '</div>' +
@@ -1499,7 +1499,7 @@
           const mapHtml = [1, 2, 3].map(function (lt) {
             const flRooms = roomsList.filter(function (r) { return Number(r.lantai) === lt; });
             if (!flRooms.length) return '';
-            const rng = lt === 1 ? 'Kamar 101 s/d 108' : (lt === 2 ? 'Kamar 201 s/d 217' : 'Kamar 301 s/d 317');
+            const rng = 'Kamar ' + GS.roomRangeLabel(flRooms, ' s/d ');
             const kosongCnt = flRooms.filter(function (r) { return r.status === 'Kosong' && String(r.no_kamar) !== String(k.no_kamar); }).length;
             return '<div class="floor-section" style="margin-bottom:14px">' +
               '<div class="flex items-center justify-between flex-wrap gap-xs" style="margin-bottom:8px">' +
