@@ -1498,6 +1498,7 @@
     const curOcc = (getAdm_().users || []).find(function (u) { return String(u.no_kamar_aktif || '') === String(r.no_kamar); });
     const curContract = (getAdm_().contracts || []).find(function (c) { return String(c.no_kamar) === String(r.no_kamar) && c.status_kontrak !== 'Selesai'; });
     const initMulai = (curContract && curContract.tgl_mulai) ? String(curContract.tgl_mulai).slice(0, 10) : ((curOcc && curOcc.tgl_mulai_huni) ? String(curOcc.tgl_mulai_huni).slice(0, 10) : new Date().toISOString().slice(0, 10));
+    const initSelesai = (curContract && curContract.tgl_selesai) ? String(curContract.tgl_selesai).slice(0, 10) : GS.addMonthsYMD(initMulai, 1);
 
     GS.openDrawer(
       'Kelola Kamar ' + r.no_kamar + ' (' + GS.tipeLantai(r.lantai) + ')',
@@ -1528,12 +1529,12 @@
           '<div class="field"><label>Ukuran Kamar</label><input id="er-uk" class="input" value="' + GS.esc(r.ukuran) + '"></div>' +
         '</div>' +
         '<div class="form-grid-2">' +
-          '<div class="field"><label>Tanggal Mulai Masuk</label><input id="er-mulai" type="date" class="input" value="' + GS.esc(initMulai) + '" onchange="GS.syncErDates()"></div>' +
+          '<div class="field"><label>Tanggal Mulai Masuk</label><input id="er-mulai" type="date" class="input" value="' + GS.esc(initMulai) + '" oninput="GS.syncErDates()" onchange="GS.syncErDates()"></div>' +
           '<div class="field" style="grid-column:1/-1"><label>Nominal DP (Rp) — Opsional</label><input id="er-dp" type="number" class="input" placeholder="Misal: 500000 (kosongkan jika tidak ada DP)"><small class="text-muted">Jika diisi &gt; 0, otomatis terbit kwitansi DP (Lunas) &amp; tagihan pelunasan sisa.</small></div>' +
           '<div class="field"><label>Durasi &amp; Berakhir (Otomatis)</label>' +
             '<div class="flex gap-xs">' +
               '<select id="er-durasi" class="select" style="width:110px" onchange="GS.syncErDates()"><option value="1">1 Bln</option><option value="3">3 Bln</option><option value="6">6 Bln</option><option value="12">12 Bln</option></select>' +
-              '<input id="er-selesai" type="date" class="input" value="' + (function () { const d = new Date(); d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 10); })() + '">' +
+              '<input id="er-selesai" type="date" class="input" value="' + GS.esc(initSelesai) + '">' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1654,7 +1655,10 @@
       const uid = document.getElementById('er-user') ? document.getElementById('er-user').value : '';
       const tglMulai = document.getElementById('er-mulai') ? document.getElementById('er-mulai').value : '';
       const durasiBulan = document.getElementById('er-durasi') ? (Number(document.getElementById('er-durasi').value) || 1) : 1;
-      const tglSelesai = document.getElementById('er-selesai') ? document.getElementById('er-selesai').value : '';
+      let tglSelesai = document.getElementById('er-selesai') ? document.getElementById('er-selesai').value : '';
+      if (tglMulai && (!tglSelesai || tglSelesai <= tglMulai)) {
+        tglSelesai = GS.addMonthsYMD(tglMulai, durasiBulan);
+      }
       const nominalDp = document.getElementById('er-dp') ? (Number(document.getElementById('er-dp').value) || 0) : 0;
       if (uid) payload.status = 'Terisi';
       // Optimistic UI 0ms! Langsung perbarui galeri foto & status kamar seketika
