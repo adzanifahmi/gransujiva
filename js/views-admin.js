@@ -931,7 +931,8 @@
               const bk = bkByRoom[String(r.no_kamar)];
               const sub = (u && u.nama_lengkap) || (r.status === 'Dipesan' && bk && bk.nama_pemesan) || GS.rp(hasPromo ? r.harga_promo : r.harga_asli);
               const tTag = roomTimeBadge(r);
-              return '<button type="button" class="room-tile st-' + GS.esc(r.status) + '" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">' +
+              const tileSt = (tTag && tTag.cls === 'tag-soon') ? 'Dipesan' : r.status;
+              return '<button type="button" class="room-tile st-' + GS.esc(tileSt) + '" onclick="GS.admEditRoom(\'' + GS.esc(r.id_kamar) + '\')">' +
                 (hasPromo ? '<span class="room-tile-promo" title="Promo Aktif"></span>' : '') +
                 '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
                 '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
