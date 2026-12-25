@@ -527,6 +527,7 @@
               '<td><div class="flex gap-xs flex-wrap">' +
                 (c.status_kontrak === 'Pengajuan Offline' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admOpenActivateOfflineModal(\'' + GS.esc(c.id_kontrak) + '\')">⚙ Setting &amp; Aktifkan</button>' : '') +
                 (c.status_kontrak === 'Pengajuan Perpanjang' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'APPROVE_RENEWAL\')">Setujui Perpanjang</button>' : '') +
+                (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-primary btn-sm" onclick="GS.admExtendContract(\'' + GS.esc(c.id_kontrak) + '\')">🔄 Perpanjang</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline btn-sm" onclick="GS.admEditContract(\'' + GS.esc(c.id_kontrak) + '\')">' + GS.icon('edit', 13) + ' Edit Masa Sewa</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-gold btn-sm" onclick="GS.admOpenInventory(\'' + GS.esc(c.no_kamar) + '\',\'' + GS.esc(c.id_kontrak) + '\')">Inventaris</button>' : '') +
                 (c.status_kontrak !== 'Selesai' ? '<button type="button" class="btn btn-outline-danger btn-sm" onclick="GS.admContractAct(\'' + GS.esc(c.id_kontrak) + '\',\'COMPLETE_MOVEOUT\')">Check-out</button>' : '') +
@@ -773,6 +774,68 @@
       GS.refreshAdmin(true);
     }
   };
+  GS.admExtendContract = function (idKontrak) {
+    const adm = getAdm_();
+    const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
+    if (!c) return;
+    const rm = (adm.rooms || []).find(function (r) { return String(r.no_kamar) === String(c.no_kamar); });
+    const defRate = Number(c.harga_flat_bulanan) || (rm ? ((rm.is_promo_aktif && Number(rm.harga_promo) > 0) ? Number(rm.harga_promo) : Number(rm.harga_asli)) : 0) || 1300000;
+    const prevEnd = String(c.tgl_selesai || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+
+    GS.openModal(
+      'Perpanjang Hunian — Kamar ' + c.no_kamar,
+      '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
+        '<div><strong>' + GS.esc(c.nama_penghuni) + '</strong> • Kamar ' + GS.esc(c.no_kamar) + '</div>' +
+        '<div>Berakhir saat ini: <strong>' + GS.fmtDate(prevEnd) + '</strong></div>' +
+      '</div>' +
+      '<div class="form-grid-2">' +
+        '<div class="field"><label>Tambah Durasi</label><select id="ex-dur" class="select">' +
+          '<option value="1">1 Bulan</option><option value="2" selected>2 Bulan</option><option value="3">3 Bulan</option><option value="6">6 Bulan</option><option value="12">12 Bulan</option>' +
+        '</select></div>' +
+        '<div class="field"><label>Tarif per Bulan (Rp)</label><input id="ex-rate" type="number" min="1" step="50000" class="input" value="' + defRate + '"></div>' +
+      '</div>' +
+      '<div id="ex-preview" style="background:var(--secondary-tint);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--primary);margin-bottom:12px"></div>' +
+      '<label class="flex items-center gap-sm mb-sm" style="font-size:13px;cursor:pointer"><input id="ex-split" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--primary)"> Terbitkan nota terpisah per bulan (misal 2 bln = 2 Kwitansi QR)</label>' +
+      '<label class="flex items-center gap-sm" style="font-size:13px;cursor:pointer"><input id="ex-lunas" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--primary)"> Langsung tandai <strong>Lunas</strong> &amp; terbitkan Kwitansi QR</label>',
+      '<button type="button" class="btn btn-outline" onclick="GS.closeModal()">Batal</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-ex-go">🔄 Perpanjang &amp; Terbitkan Nota</button>'
+    );
+
+    const durEl = document.getElementById('ex-dur'), rateEl = document.getElementById('ex-rate'), splitEl = document.getElementById('ex-split'), lunasEl = document.getElementById('ex-lunas'), prevEl = document.getElementById('ex-preview');
+    const upd = function () {
+      const d = Number(durEl.value) || 1;
+      const r = Math.round(Number(rateEl.value) || 0);
+      const nextEnd = GS.addMonthsYMD(prevEnd, d);
+      const notaCnt = splitEl.checked ? d : 1;
+      prevEl.innerHTML = 'Masa sewa baru berakhir: <strong>' + GS.fmtDate(nextEnd) + '</strong><br>' +
+        'Akan diterbitkan: <strong>' + notaCnt + ' nota</strong> (' + (splitEl.checked ? (GS.rp(r) + '/nota') : ('Total ' + GS.rp(r * d))) + ') • Status: <strong>' + (lunasEl.checked ? 'Lunas (Kwitansi QR)' : 'Belum Lunas') + '</strong>.';
+    };
+    durEl.onchange = upd; rateEl.oninput = upd; splitEl.onchange = upd; lunasEl.onchange = upd; upd();
+
+    document.getElementById('btn-ex-go').onclick = async function () {
+      const d = Number(durEl.value) || 1;
+      const r = Math.round(Number(rateEl.value) || 0);
+      if (r <= 0) return GS.toast('Tarif per bulan harus lebih dari 0.', 'warning');
+      this.disabled = true; this.textContent = 'Memproses...';
+      const res = await GS.api('adminContractAction', {
+        id_kontrak: idKontrak,
+        mode: 'ADMIN_EXTEND',
+        durasi_bulan: d,
+        nominal_per_bulan: r,
+        per_bulan: splitEl.checked,
+        is_lunas: lunasEl.checked
+      });
+      if (res.success) {
+        GS.closeModal();
+        GS.toast(res.message, 'success');
+        await GS.refreshAdmin(true);
+      } else {
+        this.disabled = false; this.textContent = '🔄 Perpanjang & Terbitkan Nota';
+        GS.toast(res.message || 'Gagal memperpanjang hunian.', 'error');
+      }
+    };
+  };
+
   GS.admEditContract = function (idKontrak) {
     const adm = getAdm_();
     const c = (adm.contracts || []).find(function (x) { return x.id_kontrak === idKontrak; });
