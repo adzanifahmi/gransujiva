@@ -194,7 +194,7 @@
               return '<button type="button" class="room-tile st-' + GS.esc(tileSt) + '" onclick="location.hash=\'#/kamar/' + GS.esc(r.no_kamar) + '\'">' +
                 (!isOcc && r.is_promo_aktif && r.harga_promo < r.harga_asli ? '<span class="room-tile-promo" title="Harga Promo"></span>' : '') +
                 '<div class="room-tile-num">' + GS.esc(r.no_kamar) + '</div>' +
-                '<div class="room-tile-st">' + GS.esc(r.status) + '</div>' +
+                '<div class="room-tile-st">' + GS.esc((isOcc && r.belum_mulai_huni) ? 'Dipesan' : r.status) + '</div>' +
                 '<div class="room-tile-sub">' + (isOcc ? (r.belum_mulai_huni ? 'Akan Dihuni' : 'Sedang Dihuni') : GS.rp(finalP)) + '</div>' +
               '</button>';
             }).join('') +

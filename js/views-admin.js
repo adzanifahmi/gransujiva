@@ -2580,13 +2580,20 @@
     if (!b) return;
     const isDp = String(b.catatan || '').indexOf('DP Booking') === 0;
     GS.openModal(
-      'Edit Nominal — ' + b.id_tagihan,
+      'Edit Nominal &amp; Jenis — ' + b.id_tagihan,
       '<div style="background:var(--surface);border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:14px">' +
         '<div><strong>Kamar ' + GS.esc(b.no_kamar) + '</strong> — ' + GS.esc(b.nama_penghuni) + '</div>' +
         '<div>' + GS.esc(b.jenis_tagihan) + ' • Saat ini <strong>' + GS.rp(b.nominal_tagihan) + '</strong> ' + GS.statusBadge(b.status_bayar) + '</div>' +
       '</div>' +
+      '<div class="field"><label>Jenis Tagihan</label><input id="en-jenis" class="input" value="' + GS.esc(b.jenis_tagihan || '') + '" placeholder="Misal: Pelunasan Sewa Bulanan">' +
+        '<div class="flex gap-xs flex-wrap" style="margin-top:6px">' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'en-jenis\').value=\'Pelunasan Sewa Bulanan\'">Pelunasan Sewa Bulanan</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'en-jenis\').value=\'DP Sewa Bulanan\'">DP Sewa Bulanan</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById(\'en-jenis\').value=\'Sewa Bulanan\'">Sewa Bulanan</button>' +
+        '</div>' +
+      '</div>' +
       '<div class="field"><label>Nominal Baru (Rp)</label><input id="en-nom" type="number" min="1" class="input" value="' + (Number(b.nominal_tagihan) || 0) + '"></div>' +
-      '<div class="field"><label>Alasan (wajib)</label><input id="en-alasan" class="input" placeholder="Misal: user salah input nominal DP"></div>' +
+      '<div class="field"><label>Alasan (wajib)</label><input id="en-alasan" class="input" placeholder="Misal: ubah label pelunasan / koreksi nominal"></div>' +
       '<div style="background:var(--secondary-tint);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--primary)">' +
         (isDp ? 'Ini tagihan <strong>DP Booking</strong>: sisa pelunasan, tampilan penghuni, kwitansi QR, dan laporan keuangan ikut menyesuaikan otomatis. ' : 'Tampilan penghuni, kwitansi QR (jika Lunas), dan laporan keuangan ikut menyesuaikan. ') +
         'Kwitansi QR lama yang sudah dicetak/dikirim menjadi tidak valid. Perubahan tercatat di Log Aktivitas.' +
@@ -2595,12 +2602,14 @@
       '<button type="button" class="btn btn-primary" id="btn-en-go">Simpan Koreksi</button>'
     );
     document.getElementById('btn-en-go').onclick = async function () {
+      const jenisBaru = document.getElementById('en-jenis').value.trim();
       const nom = Math.round(Number(document.getElementById('en-nom').value) || 0);
       const alasan = document.getElementById('en-alasan').value.trim();
+      if (!jenisBaru) return GS.toast('Jenis tagihan tidak boleh kosong.', 'warning');
       if (nom <= 0) return GS.toast('Nominal baru harus lebih dari 0.', 'warning');
       if (alasan.length < 3) return GS.toast('Alasan wajib diisi.', 'warning');
       this.disabled = true;
-      const res = await GS.api('adminEditBillNominal', { id_tagihan: idTagihan, nominal_baru: nom, alasan: alasan });
+      const res = await GS.api('adminEditBillNominal', { id_tagihan: idTagihan, nominal_baru: nom, jenis_baru: jenisBaru, alasan: alasan });
       if (res.success) {
         GS.closeModal();
         GS.toast(res.message, 'success');
